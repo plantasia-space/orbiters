@@ -16,15 +16,25 @@
  *
  * Renders nothing when no panel manager is wired (empty list) — safe in every mode.
  */
+import { useContext } from 'react';
 import { ActionButtonGroup, type ActionOption } from 'plantasia.space-design/react';
 import { usePortalContainer } from '../PortalContainerProvider';
 import { Icon, type IconName } from 'plantasia.space-design/icons';
-import { useEnginePanels } from '../../../react/engine/EngineContext';
-import { useEngineSubscription } from '../../../react/engine/useEngineSubscription';
-import { useTriggerGroup } from '../../../react/parameters';
-import { useNavViewportState } from './useNavViewportState';
+import { KeyboardMusic } from 'lucide-react';
+import { useEnginePanels } from '../engine/EngineContext';
+import { useEngineSubscription } from '../engine/useEngineSubscription';
+import { useTriggerGroup } from '../parameters';
+import { useStageSize } from './stageSize';
 import { CollapsedMidiAnchors } from './CollapsedMidiAnchors';
-import { getT } from '../../../i18n/index.js';
+import { useInstrumentSurface } from './useInstrumentSurfaces';
+import { MixerJammingContext, isPanelOffered, useActivePanel, usePanelsOffered } from './useActivePanel';
+import { useMixerOpen } from './PlayFrame';
+import { getT } from '../../../i18n/index';
+import { shortcutLabelOf, useShortcutOverrides } from './shortcutsHelp';
+
+/** The catalogue's action for a rail panel (its key: A, S, D, F from the bottom up). */
+const panelShortcut = (action: string) =>
+  `orbiters.play.panel.${action === 'cosmic-lfo' ? 'cosmicLfo' : action}`;
 
 /** Each panel's icon, mirroring the legacy interaction-menu SVGs. */
 const PANEL_ICONS: Record<string, IconName> = {
@@ -36,11 +46,20 @@ const PANEL_ICONS: Record<string, IconName> = {
 
 export function InteractionMenu() {
   const panels = useEnginePanels();
+  // The playback panel shows Keys or the step editor for a notes instrument: its icon follows.
+  const surface = useInstrumentSurface();
   // Theme the collapsed menu (Sensors/Cosmic/Playback/Jamming) from the orbiter, not the host.
   const portalContainer = usePortalContainer();
 
   // Re-read the active panel whenever ANYTHING switches it (React or WAC chrome).
   useEngineSubscription(panels);
+  // Under the open mixer the panel shows as Jamming: picking it again brings it back, so the mixer closes.
+  const [, setMixer] = useMixerOpen();
+  const underMixer = useContext(MixerJammingContext);
+  const pick = (id: string) => {
+    if (underMixer && id === panels.active()) setMixer(false);
+    else panels.activate(id);
+  };
 
   const list = panels.list();
   // MIDI-learn: one GLOBAL momentary trigger per panel, under the LEGACY action key (`sensors`
@@ -48,39 +67,50 @@ export function InteractionMenu() {
   // mapping. Fired via the per-option action-stack button (desktop). Called unconditionally
   // (rules of hooks) — empty list registers nothing.
   const getMidiProps = useTriggerGroup(
-    list.map((p) => ({ componentId: p.action, onTrigger: () => panels.activate(p.id), scope: 'GLOBAL' as const })),
+    list.map((p) => ({ componentId: p.action, onTrigger: () => pick(p.id), scope: 'GLOBAL' as const })),
   );
 
-  // Collapsing the action stack is a VERTICAL decision, not a horizontal one: prefer the expanded
-  // icon stack, and drop to ONE drop-up button only when there isn't enough vertical room for it.
-  // `isShort` keys off this orbiter's own box height — which in the multi-stage grid is effectively
-  // the screen height divided by the number of orbiter rows — against the same height threshold the
-  // single orbiter uses. So a tall narrow tile (e.g. side-by-side) keeps the expanded stack instead
-  // of collapsing just because it's narrow.
-  const collapsed = useNavViewportState().isShort;
+  // Collapsing the action stack is a VERTICAL decision: below a tall box the stack folds into ONE
+  // drop-up button, so the mix rail above it keeps its fader (it must always be there, even shorter).
+  // The box is this Orbiter's own (a tile, a stage), so a tall narrow tile keeps the expanded stack.
+  const collapsed = useStageSize().h !== 'tall';
+  // With a Moon or Star dimension picked the World-only panels are not offered, nor Playback in a
+  // dimension without an instrument (`useActivePanel`).
+  const offered = usePanelsOffered();
+  const shown = list.filter((p) => isPanelOffered(p.action, offered));
+  const showing = useActivePanel();
+  // The collapsed rows say their keys: say them again when the person changes them.
+  useShortcutOverrides();
 
-  if (list.length === 0) {
+  if (shown.length === 0) {
     return null;
   }
 
-  const options: ActionOption[] = list.map((p) => ({
+  const options: ActionOption[] = shown.map((p) => ({
     value: p.id,
     label: p.label,
     kind: 'select',
-    icon: PANEL_ICONS[p.action] ? <Icon name={PANEL_ICONS[p.action]} /> : undefined,
+    icon: p.action === 'playback' && surface !== 'waveform'
+      ? <KeyboardMusic size={16} aria-hidden />
+      : PANEL_ICONS[p.action] ? <Icon name={PANEL_ICONS[p.action]} /> : undefined,
     // EXPANDED: the always-rendered action-stack button is the per-panel MIDI-learn target (it owns
     // the id). COLLAPSED: the menu rows are transient (Radix mounts them only while open), so the id
     // must NOT live here — the always-present `CollapsedMidiAnchors` below own it instead. Exactly
     // one element per id, or the learn overlay's getElementById would shadow (CollapsedMidiAnchors §).
-    domProps: collapsed ? undefined : getMidiProps(p.action),
+    domProps: collapsed ? undefined : { ...getMidiProps(p.action), 'data-shortcut': panelShortcut(p.action) },
+    // Collapsed, a menu row says its key at its end (expanded, the button's tooltip does).
+    shortcut: shortcutLabelOf(panelShortcut(p.action)) ?? undefined,
   }));
-  const active = panels.active() ?? options[0]?.value;
+  // What the screen shows: a World-only panel left open on a Moon or Star shows as Jamming.
+  const active = showing?.id ?? options[0]?.value;
 
   return (
     <div
       className="orbiters-react-ui__interaction-menu"
       data-ui-interactive
       data-ui-react-region="interaction-menu"
+      // Where Sensors and the Cosmic LFO open: a guided tutorial points here first.
+      data-tutorial="orbiter-panels"
     >
       {/* Desktop+tall → expanded vertical icon stack (each a stable MIDI target). Compressed/mobile
           → one drop-up trigger + menu, with the anchors below preserving per-panel MIDI. */}
@@ -88,7 +118,7 @@ export function InteractionMenu() {
         container={portalContainer}
         options={options}
         value={active}
-        onChange={(id) => panels.activate(id)}
+        onChange={pick}
         expandable
         collapsed={collapsed}
         orientation="vertical"

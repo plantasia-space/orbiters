@@ -4,8 +4,8 @@
  *
  * Drives the `dims` EngineContext surface. Moved (Bruna's device feedback 2026-06-17) OUT
  * of the header — where it crowded the mobile top bar and had no room to expand in MIDI-learn mode
- * — into the bottom-left VIEW rail, where it now sits above the camera's world/moon button as one
- * column of identical cells (see `orbitersUI.css`). Buttons (not tabs/dropdown): they are ALWAYS
+ * — into the bottom-left VIEW rail, where it sits on top of the body switcher as one column of
+ * identical cells, I to III read downwards (see `orbitersUI.css`). Buttons (not tabs/dropdown): they are ALWAYS
  * visible, so each is a stable per-dimension MIDI-learn target (no collapsed-menu transience).
  *
  * Each dimension is a TALLY — one stroke, two, three. They were roman numerals, and numerals could
@@ -20,13 +20,13 @@
  * Renders nothing when no dimension provider is wired (non-edit modes → empty list).
  */
 import { Tally1, Tally2, Tally3, Tally4, Tally5 } from 'lucide-react';
-import { useEngineDims } from '../../../react/engine/EngineContext';
-import { useEngineSubscription } from '../../../react/engine/useEngineSubscription';
-import { useTriggerGroup } from '../../../react/parameters';
+import { useEngineDims } from '../engine/EngineContext';
+import { useEngineSubscription } from '../engine/useEngineSubscription';
+import { useTriggerGroup } from '../parameters';
 
 /** The legacy per-dimension MIDI key (`dimension-<sanitized-id>`), matching
  *  ButtonGroup.sanitizeDimensionKey so a React button inherits the legacy mapping. */
-function dimensionComponentId(dimensionId: string): string {
+export function dimensionComponentId(dimensionId: string): string {
   const slug =
     String(dimensionId ?? '')
       .toLowerCase()
@@ -50,7 +50,7 @@ function romanLabel(index: number): string {
  * read as one set. It also still counts, which is the whole job — one dimension, one more stroke.
  * Beyond the fifth (no tally exists for it) the numeral comes back rather than nothing.
  */
-const TALLY = [Tally1, Tally2, Tally3, Tally4, Tally5];
+export const TALLY = [Tally1, Tally2, Tally3, Tally4, Tally5];
 
 export function DimensionSelector() {
   const dims = useEngineDims();
@@ -74,20 +74,14 @@ export function DimensionSelector() {
 
   const active = dims.active() ?? options[0]?.id ?? '';
 
-  // Drawn from the BOTTOM up: I nearest the foot of the column, III at the top. The column is
-  // read from where the hand rests, and the first dimension should be the first thing under it —
-  // so the DOM order (I, II, III) is reversed for painting, and only for painting. The numeral a
-  // button carries still comes from its own index, so III stays III wherever it is drawn.
-  const painted = [...options].reverse();
-
   return (
     <div
       className="orbiters-react-ui__dimension-selector"
       data-ui-interactive
       data-ui-react-region="dimension-selector"
+      data-tutorial="orbiter-dimensions"
     >
-      {painted.map((o) => {
-        const i = options.indexOf(o);
+      {options.map((o, i) => {
         const Tally = TALLY[i];
         return (
           <button
@@ -99,6 +93,7 @@ export function DimensionSelector() {
             aria-pressed={o.id === active}
             aria-label={o.label}
             title={o.label}
+            data-shortcut={`orbiters.play.dimension.${i + 1}`}
             onClick={() => dims.setActive(o.id)}
           >
             {Tally ? <Tally aria-hidden="true" /> : romanLabel(i)}

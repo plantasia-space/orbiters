@@ -1,55 +1,89 @@
 /**
  * @file src/ui/react/regions/Transport.tsx
- * @description The transport region (strategy §5) — play / stop / record / loop.
+ * @description The transport region (strategy §5) — play / stop / loop.
  *
  * Bruna's mockup (2026-06-17): the transport moved to the HEADER CENTRE (replacing the
- * removed title), rendered as a HORIZONTAL row of icons (play / stop / record / loop).
+ * removed title), rendered as a HORIZONTAL row of icons (play / stop / loop / REC). Screen capture lives in
+ * the More menu (HeaderBar), not here: it is not a play control. REC records notes and control moves
+ * into the armed modules, never sound (`voice/recorder.ts`).
  *
  * Buttons are the lib `CornerButton` (icon-only, no label) — the SAME primitive the sensor
  * calibrate/connect buttons use, so the transport matches the rest of the header chrome
- * (Bruna 2026-06-20): play/stop/record are `kick` (momentary, bracket-flash), loop is `toggle`.
+ * (Bruna 2026-06-20): play/stop are `kick` (momentary, bracket-flash), loop is `toggle`.
  *
  * Wiring:
  *   - play  → `transport.toggle()` (play↔pause), icon swaps from the transport subscription so it
  *     tracks playback regardless of what changed it.
  *   - stop  → `transport.stop()`.
- *   - record → opens the CaptureDialog (capture-format picker → openCaptureWindow).
  *   - loop  → the `waveform` surface (`setLoopActive`), the SAME owner the Playback LOOP button drives.
- *   - MIDI: play/stop = GLOBAL momentary triggers (`play-toggle`/`stop`); loop = the GLOBAL latching
- *     toggle (`loop-toggle`). The learn DOM attrs ride on each button via `{...midiProps}`.
+ *   - rec   → the voice's REC (`modules.setRec`): red while on.
+ *   - MIDI: play/stop = GLOBAL momentary triggers (`play-toggle`/`stop`); loop and REC = GLOBAL latching
+ *     toggles (`loop-toggle`, `rec-toggle`). The learn DOM attrs ride on each button via `{...midiProps}`.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { CornerButton } from 'plantasia.space-design/react';
 import { Icon } from 'plantasia.space-design/icons';
-import { useTrigger, useToggle } from '../../../react/parameters';
-import { useEngine, useEngineTransport, useEngineWaveform } from '../../../react/engine/EngineContext';
-import type { TransportState, TransportCountIn } from '../../../react/engine/engineTypes';
-import { openCaptureDialog } from './captureDialogStore';
-import { captureControl } from '../../../export/capture.js';
-import { isMobileDevice } from '../../../config/Constants.js';
-import { getT } from '../../../i18n/index.js';
+import { useTrigger, useToggle } from '../parameters';
+import { useEngineModules, useEngineTransport, useEngineWaveform } from '../engine/EngineContext';
+import { useRec } from './useRec';
+import type { TransportState, TransportCountIn } from '../engine/engineTypes';
+import { getT } from '../../../i18n/index';
+import { playPressStops } from '../../../room/playPressStops';
+import { tutorialSignal } from '../../../utils/tutorialSignal';
+import { useStageSlots, type StageTransportKey, type StageTransportMapping } from './stageSlots';
 
+/**
+ * A transport button the Studio can map: while map mode offers it, the Studio's badge fills the button
+ * and takes the press, so the button itself is never pressed (it is inert under the badge); a right-click
+ * on a mapped one opens its mapping menu. Without a Studio (play mode): the button, untouched.
+ */
+function MapTarget({ name, mapping, children }: { name: StageTransportKey; mapping: StageTransportMapping | undefined; children: ReactNode }) {
+  if (!mapping) return <>{children}</>;
+  const overlay = mapping.overlay(name);
+  return (
+    <span className="orbiters-react-ui__transport-pick" onContextMenu={(event) => mapping.onMenu(name, event)}>
+      <span className="orbiters-react-ui__transport-pick-body" inert={overlay ? true : undefined}>{children}</span>
+      {overlay && <span className="orbiters-react-ui__transport-pick-badge">{overlay}</span>}
+    </span>
+  );
+}
 export function Transport() {
-  const { voiceId } = useEngine();
   const transport = useEngineTransport();
   const waveform = useEngineWaveform();
   const t = getT();
-  // Screen-capture support is static per browser (it gates on `getDisplayMedia`). Hide RECORD when
-  // unsupported (e.g. iOS Safari) — parity with the legacy transport, which hid the record item when
-  // `captureControl.isSupported()` was false rather than showing a button that can't work.
-  // Record is a DESKTOP screen-capture affordance: also hide it on mobile devices (Android exposes
-  // `getDisplayMedia`, so the capability check alone would surface a phone-hostile control) and reclaim
-  // its slot in the compressed mobile header. Mirrors the device-based sensor gating (Constants).
-  const captureSupported = captureControl.isSupported() && !isMobileDevice();
+  const map = useStageSlots()?.mapping?.transport;
 
   // Playback state → the play button shows play↔pause (legacy play-toggle), driven by the
   // surface's window-event subscription so it tracks any source (this button, MIDI, keyboard, EOT).
   const [state, setState] = useState<TransportState>(() => transport.getState());
   useEffect(() => {
-    setState(transport.getState());
-    return transport.subscribe(setState);
+    let last = transport.getState();
+    setState(last);
+    return transport.subscribe((next) => {
+      // A guided tutorial hears the Orbiter start, however it was started (the button, a key, MIDI).
+      // Said here, as the state changes, not from a render effect: a card re-rendering on the same
+      // change would be between its listeners then.
+      if (next === 'playing' && last !== 'playing') tutorialSignal('orbiter-played');
+      last = next;
+      setState(next);
+    });
   }, [transport]);
   const isPlaying = state === 'playing';
+
+  // Room mode: the play control keeps normal player behavior — the icon flips to the playing state
+  // exactly as it does outside a room. But a local pause is unrouted and would stop only this client
+  // (a silent divergence), so pressing the control WHILE PLAYING in a room performs the routed,
+  // beat-quantized stop instead — the same synced stop the Stop control publishes on both sides —
+  // rather than the local pause `toggle()` would do. Starting and the outside-room case are the
+  // normal play↔pause toggle. The handler reads the store live so a learned MIDI press obeys the
+  // same rule.
+  const handlePlay = useCallback(() => {
+    if (playPressStops(transport.getState())) {
+      transport.stop();
+      return;
+    }
+    transport.toggle();
+  }, [transport]);
 
   // First-gesture hint — pulse the Play button in the success ink (the design-lib
   // `ps-attention` breathe) while the orbiter is freshly opened and playback hasn't begun, so the
@@ -71,6 +105,8 @@ export function Transport() {
   }, [waveform]);
   const onLoop = useCallback(
     (pressed: boolean) => {
+      // Loop is routed now — a slot holder's toggle publishes and mirrors to the room (the engine's
+      // loop bridge owns the ownership gate + publish), so it stays live in a room.
       waveform.setLoopActive(pressed);
       setLoopOn(pressed);
     },
@@ -116,13 +152,22 @@ export function Transport() {
 
   // MIDI-learn targets: play/stop are GLOBAL momentary triggers under the legacy flat keys (the
   // learn target is the always-visible button); loop is the GLOBAL latching toggle.
-  const playMidi = useTrigger({ componentId: 'play-toggle', scope: 'GLOBAL', onTrigger: () => transport.toggle() });
+  const playMidi = useTrigger({ componentId: 'play-toggle', scope: 'GLOBAL', onTrigger: () => handlePlay() });
   const stopMidi = useTrigger({ componentId: 'stop', scope: 'GLOBAL', onTrigger: () => transport.stop() });
   const { midiProps: loopMidiProps } = useToggle({ componentId: 'loop-toggle', scope: 'GLOBAL', value: loopOn, onToggle: onLoop });
 
+  // REC: the armed modules record while it is on and the transport plays (with nothing armed, it arms
+  // the module shown).
+  const modules = useEngineModules();
+  const rec = useRec(modules);
+  const onRec = useCallback((on: boolean) => { modules.setRec(on); }, [modules]);
+  const { midiProps: recMidiProps } = useToggle({ componentId: 'rec-toggle', scope: 'GLOBAL', value: rec.on, onToggle: onRec });
+  const recLabel = rec.on ? t('transport.recOff') : t('transport.recOn');
+
   return (
     <div className="orbiters-react-ui__transport" data-ui-interactive data-ui-react-region="transport">
-      <span className="orbiters-react-ui__play-wrap">
+      <MapTarget name="play" mapping={map}>
+      <span className="orbiters-react-ui__play-wrap" data-tutorial="orbiter-play">
         <CornerButton
           kind="kick"
           className={`orbiters-react-ui__header-corner-btn${hintPlay ? ' ps-attention' : ''}`}
@@ -130,12 +175,13 @@ export function Transport() {
           // SensorConnectionButton's `--corner-active`), NOT `as CSSProperties` — the cast resolved to
           // the app's React.CSSProperties, which lacks the custom-property index signature the lib's
           // CornerButton style prop expects (dual @types/react under the live-linked design-lib).
-          style={hintPlay ? { ['--attention' as string]: 'var(--success)' } : undefined}
+          style={hintPlay ? { ['--attention' as string]: 'var(--highlight)' } : undefined}
           icon={<Icon name={isPlaying ? 'pause' : 'play'} />}
           aria-label={isPlaying ? t('transport.pause') : t('transport.play')}
           title={isPlaying ? t('transport.pause') : t('transport.play')}
+          data-shortcut="orbiters.play.transport.toggle"
           {...playMidi.midiProps}
-          onClick={() => transport.toggle()}
+          onClick={handlePlay}
         />
         {/* Count-in under the play button — the wait to the next launch bar. `aria-live` so a
             screen reader announces "armed"; `aria-hidden` number is decorative (the live region speaks). */}
@@ -150,6 +196,8 @@ export function Transport() {
           </span>
         )}
       </span>
+      </MapTarget>
+      <MapTarget name="stop" mapping={map}>
       <CornerButton
         kind="kick"
         className="orbiters-react-ui__header-corner-btn"
@@ -159,18 +207,8 @@ export function Transport() {
         {...stopMidi.midiProps}
         onClick={() => transport.stop()}
       />
-      {captureSupported && (
-        <CornerButton
-          kind="kick"
-          className="orbiters-react-ui__header-corner-btn"
-          icon={<Icon name="video" />}
-          aria-label={t('capture.recordCta')}
-          title={t('capture.recordCtaTitle')}
-          // Record opens the capture-format dialog (CaptureDialog); the dialog's CTA is the user
-          // gesture that opens the capture window (so window.open isn't pop-up-blocked).
-          onClick={() => openCaptureDialog(voiceId)}
-        />
-      )}
+      </MapTarget>
+      <MapTarget name="loop" mapping={map}>
       <CornerButton
         kind="toggle"
         className="orbiters-react-ui__header-corner-btn"
@@ -181,6 +219,22 @@ export function Transport() {
         title={t('topBar.loopLabel')}
         {...loopMidiProps}
       />
+      </MapTarget>
+      <MapTarget name="rec" mapping={map}>
+      <CornerButton
+        kind="toggle"
+        className="orbiters-react-ui__header-corner-btn"
+        pressed={rec.on}
+        onPressedChange={onRec}
+        style={rec.on ? { color: 'var(--destructive)', ['--corner-active' as string]: 'var(--destructive)' } : undefined}
+        icon={<Icon name="rec-circle" />}
+        aria-label={recLabel}
+        title={recLabel}
+        data-shortcut="orbiters.play.rec.toggle"
+        {...recMidiProps}
+      />
+      </MapTarget>
+      {map?.menu}
     </div>
   );
 }

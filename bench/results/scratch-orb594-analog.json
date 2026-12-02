@@ -1,0 +1,555 @@
+{
+  "ranAt": "2026-10-08T19:44:18.191Z",
+  "machine": {
+    "cpu": "Apple M1 Max",
+    "cores": 10,
+    "memoryGb": 32,
+    "platform": "darwin",
+    "release": "23.6.0",
+    "arch": "arm64"
+  },
+  "browser": {
+    "version": "Google Chrome 154.0.8037.98"
+  },
+  "conditions": {
+    "sampleRate": 44100,
+    "renderQuantum": 128,
+    "renderSecondsPerPass": 10,
+    "passesPerCase": 5,
+    "trackSeconds": 30,
+    "bufferingMode": "buffered — one full-track chunk, as the mobile path uploads it",
+    "automationHz": 30,
+    "dimensionStages": [
+      "EW::I",
+      "EW::II",
+      "EW::III"
+    ],
+    "axesPerStage": [
+      "x",
+      "y",
+      "z"
+    ],
+    "axisSubjects": {
+      "x": "bitcrusher",
+      "y": "compressor",
+      "z": "filter"
+    },
+    "maxModulesPerAxis": 1,
+    "worstCaseSimultaneousEffects": 9,
+    "hardwareConcurrency": 10
+  },
+  "implementations": [
+    {
+      "id": "native",
+      "label": "Web Audio",
+      "note": "The browser's own processors at the compiled modules' working points: the reference.",
+      "unavailable": null
+    },
+    {
+      "id": "app-js",
+      "label": "The app's own JavaScript DSP",
+      "note": "Hand-written DSP that never came from Tone. Its fate is a separate decision from the catalogue port.",
+      "unavailable": null
+    },
+    {
+      "id": "faust",
+      "label": "FAUST",
+      "note": "Compiled DSP: the modules the app ships.",
+      "unavailable": null
+    },
+    {
+      "id": "faust-voice",
+      "label": "FAUST voice (play mode)",
+      "note": "The same compiled modules, each dimension stage composed into one program and one AudioWorklet.",
+      "unavailable": null
+    }
+  ],
+  "skipped": [
+    {
+      "implementation": "native",
+      "label": "Web Audio — chain cases",
+      "reason": "only 2 of 3 axes are provided, so stage, worst and orbiters3 are not comparable with a fully populated chain and were not run"
+    }
+  ],
+  "cases": [
+    {
+      "id": "floor",
+      "kind": "graph",
+      "subject": "floor",
+      "variant": null,
+      "implementation": "none",
+      "what": "One voice, no effects, no dimension stages. The cost of playback itself, and the baseline every effect cost is measured against.",
+      "cpuPerAudioSecond": {
+        "median": 0.002579999999701977,
+        "min": 0.002529999999701977,
+        "max": 0.00265,
+        "samples": [
+          0.002529999999701977,
+          0.002529999999701977,
+          0.002579999999701977,
+          0.0026,
+          0.00265
+        ]
+      },
+      "outputRms": 0.24888220200688727,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 0,
+        "effectsTotal": 0,
+        "automatedParams": 0,
+        "automationHz": 0,
+        "workingPoints": [],
+        "graph": [
+          "Player",
+          "Gain(normalization)",
+          "Gain(input level)",
+          "Gain(body level)",
+          "Gain(-0.5dB master)",
+          "Limiter(-1dB)",
+          "Meter",
+          "Destination"
+        ]
+      }
+    },
+    {
+      "id": "faust-voice.notes8.subtractive",
+      "kind": "graph",
+      "subject": "notes8.subtractive",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: subtractive, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.06312000000029802,
+        "min": 0.06275,
+        "max": 0.06518000000119209,
+        "samples": [
+          0.06275,
+          0.06300999999940396,
+          0.06312000000029802,
+          0.06397999999970198,
+          0.06518000000119209
+        ]
+      },
+      "outputRms": 0.22222522978860837,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 0,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "subtractive",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "subtractive",
+        "modules": [],
+        "values": {},
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 2796,
+        "wasmKB": 62
+      }
+    },
+    {
+      "id": "faust-voice.notes8.drums-hybridDrumSynth",
+      "kind": "graph",
+      "subject": "notes8.drums-hybridDrumSynth",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: Drum Sequencer → hybridDrumSynth, its default beat, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.03525,
+        "min": 0.034580000001192095,
+        "max": 0.03874000000059605,
+        "samples": [
+          0.034580000001192095,
+          0.034740000000596044,
+          0.03525,
+          0.035540000000596046,
+          0.03874000000059605
+        ]
+      },
+      "outputRms": 0.01979544345737993,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 0,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "hybridDrumSynth",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "hybridDrumSynth",
+        "modules": [],
+        "values": {},
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 1866,
+        "wasmKB": 198
+      }
+    },
+    {
+      "id": "faust-voice.notes8.drums-analogDrumSynth",
+      "kind": "graph",
+      "subject": "notes8.drums-analogDrumSynth",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: Drum Sequencer → analogDrumSynth, its default beat, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.10465,
+        "min": 0.10065,
+        "max": 0.11697000000029803,
+        "samples": [
+          0.10065,
+          0.10355,
+          0.10465,
+          0.11582999999970198,
+          0.11697000000029803
+        ]
+      },
+      "outputRms": 0.027916081274168836,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 0,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "analogDrumSynth",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "analogDrumSynth",
+        "modules": [],
+        "values": {},
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 4180,
+        "wasmKB": 133
+      }
+    },
+    {
+      "id": "faust-voice.notes8.drums-analogDrumSynth-heavy",
+      "kind": "graph",
+      "subject": "notes8.drums-analogDrumSynth-heavy",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: Drum Sequencer → analogDrumSynth, its default beat, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.10313999999910593,
+        "min": 0.10254000000059604,
+        "max": 0.10852999999970198,
+        "samples": [
+          0.10254000000059604,
+          0.10289000000059605,
+          0.10313999999910593,
+          0.10572999999970198,
+          0.10852999999970198
+        ]
+      },
+      "outputRms": 0.06042709589217166,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 0,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "analogDrumSynth",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "analogDrumSynth",
+        "modules": [],
+        "values": {},
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 4180,
+        "wasmKB": 133
+      }
+    },
+    {
+      "id": "faust-voice.notes8.drums-analogDrumSynth-x9",
+      "kind": "graph",
+      "subject": "notes8.drums-analogDrumSynth-x9",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "9 8-lane note heads: Drum Sequencer → analogDrumSynth, its default beat, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.882960000000894,
+        "min": 0.8722900000005961,
+        "max": 0.939470000000298,
+        "samples": [
+          0.8722900000005961,
+          0.878169999998808,
+          0.882960000000894,
+          0.889379999999702,
+          0.939470000000298
+        ]
+      },
+      "outputRms": 0.251244731466684,
+      "detail": {
+        "voices": 9,
+        "effectsPerVoice": 0,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "analogDrumSynth",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 9,
+        "instrument": "analogDrumSynth",
+        "modules": [],
+        "values": {},
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 4180,
+        "wasmKB": 133
+      }
+    },
+    {
+      "id": "faust-voice.notes16.subtractive",
+      "kind": "graph",
+      "subject": "notes16.subtractive",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 16-lane note head: subtractive, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.11057999999970197,
+        "min": 0.10841000000089407,
+        "max": 0.11573999999910593,
+        "samples": [
+          0.10841000000089407,
+          0.11025,
+          0.11057999999970197,
+          0.11215,
+          0.11573999999910593
+        ]
+      },
+      "outputRms": 0.22222522978860837,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 0,
+        "automatedParams": 0,
+        "graph": [
+          "16 note lanes",
+          "subtractive",
+          "out"
+        ],
+        "lanes": 16,
+        "heads": 1,
+        "instrument": "subtractive",
+        "modules": [],
+        "values": {},
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 3718,
+        "wasmKB": 104
+      }
+    },
+    {
+      "id": "faust-voice.notes16.drums-hybridDrumSynth",
+      "kind": "graph",
+      "subject": "notes16.drums-hybridDrumSynth",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 16-lane note head: Drum Sequencer → hybridDrumSynth, its default beat, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.07114000000059605,
+        "min": 0.06918999999910593,
+        "max": 0.08005,
+        "samples": [
+          0.06918999999910593,
+          0.07087000000029803,
+          0.07114000000059605,
+          0.0718,
+          0.08005
+        ]
+      },
+      "outputRms": 0.019507859734111715,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 0,
+        "automatedParams": 0,
+        "graph": [
+          "16 note lanes",
+          "hybridDrumSynth",
+          "out"
+        ],
+        "lanes": 16,
+        "heads": 1,
+        "instrument": "hybridDrumSynth",
+        "modules": [],
+        "values": {},
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 3683,
+        "wasmKB": 395
+      }
+    },
+    {
+      "id": "faust-voice.notes16.drums-analogDrumSynth",
+      "kind": "graph",
+      "subject": "notes16.drums-analogDrumSynth",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 16-lane note head: Drum Sequencer → analogDrumSynth, its default beat, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.20504000000059605,
+        "min": 0.1995,
+        "max": 0.23795,
+        "samples": [
+          0.1995,
+          0.20068999999910592,
+          0.20504000000059605,
+          0.210229999999702,
+          0.23795
+        ]
+      },
+      "outputRms": 0.02798382696472679,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 0,
+        "automatedParams": 0,
+        "graph": [
+          "16 note lanes",
+          "analogDrumSynth",
+          "out"
+        ],
+        "lanes": 16,
+        "heads": 1,
+        "instrument": "analogDrumSynth",
+        "modules": [],
+        "values": {},
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 7763,
+        "wasmKB": 262
+      }
+    },
+    {
+      "id": "faust-voice.notes16.drums-analogDrumSynth-heavy",
+      "kind": "graph",
+      "subject": "notes16.drums-analogDrumSynth-heavy",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 16-lane note head: Drum Sequencer → analogDrumSynth, its default beat, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.19620999999940394,
+        "min": 0.19389000000059606,
+        "max": 0.210620000000298,
+        "samples": [
+          0.19389000000059606,
+          0.1960800000011921,
+          0.19620999999940394,
+          0.19960999999940396,
+          0.210620000000298
+        ]
+      },
+      "outputRms": 0.06042709589217166,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 0,
+        "automatedParams": 0,
+        "graph": [
+          "16 note lanes",
+          "analogDrumSynth",
+          "out"
+        ],
+        "lanes": 16,
+        "heads": 1,
+        "instrument": "analogDrumSynth",
+        "modules": [],
+        "values": {},
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 7763,
+        "wasmKB": 262
+      }
+    },
+    {
+      "id": "faust-voice.notes16.drums-analogDrumSynth-x9",
+      "kind": "graph",
+      "subject": "notes16.drums-analogDrumSynth-x9",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "9 16-lane note heads: Drum Sequencer → analogDrumSynth, its default beat, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 1.683879999999702,
+        "min": 1.680430000001192,
+        "max": 1.73905,
+        "samples": [
+          1.680430000001192,
+          1.682029999999702,
+          1.683879999999702,
+          1.68735,
+          1.73905
+        ]
+      },
+      "outputRms": 0.2518544426585285,
+      "detail": {
+        "voices": 9,
+        "effectsPerVoice": 0,
+        "automatedParams": 0,
+        "graph": [
+          "16 note lanes",
+          "analogDrumSynth",
+          "out"
+        ],
+        "lanes": 16,
+        "heads": 9,
+        "instrument": "analogDrumSynth",
+        "modules": [],
+        "values": {},
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 7763,
+        "wasmKB": 262
+      }
+    }
+  ]
+}

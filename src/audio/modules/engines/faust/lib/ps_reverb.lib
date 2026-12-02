@@ -1,0 +1,159 @@
+//################################## ps_reverb.lib ########################################
+// The reverb core shared by the Reverb (`ps.reverb`) and the One Reverb (`ps.oneReverb`): input
+// cuts, a pre-delay and our fork of Fons Adriaensen's zita-rev1 FDN (`re.zita_rev_fdn` and
+// `re.zita_in_delay` in reverbs.lib).
+//
+//   psrv = library("ps_reverb.lib");
+//
+// Spec: ps-fe/planning/audio-modules/audio-effects/reverb/SPEC.md §5
+//
+// ## Why a fork
+//
+// 1. Coefficients, not controls, are smoothed. Each line's gains and damping pole come from the
+//    controls through exp, log, cos and sqrt. FAUST runs those once per block only while the controls
+//    are not smoothed: smoothing a control moves them into every sample (measured 7.2 % per unit, and
+//    NaN from a smoother starting at 0 s). So the gains, the shelf ratio and the pole are computed from
+//    the unsmoothed controls and the results are smoothed (psmb.smoo, which starts at its target: a
+//    smoother starting at 0 would make the ratio 0/0 on the first sample). The pole is an input of the
+//    damping low-pass, never recomputed from a smoothed gain.
+// 2. Freeze is its own coefficient path, picked before the smoothing: loop gain 1 − 1e-5 (about 36 h
+//    to fade by 60 dB, so it holds, and float roundoff can't grow it), shelf ratio 1, pole 0. The
+//    stay-normal offset is gated off while frozen (at unity it would only accumulate; -ftz 2 already
+//    flushes denormals).
+// 3. The pre-delay holds 2^15 samples per channel: 200 ms up to 96 kHz. Its length is smoothed and
+//    read with linear interpolation, so a sweep glides instead of clicking.
+// 4. fsmax is 96 kHz.
+//
+// Unchanged from zita: the 8 delay lengths, the ±0.6 allpass diffusers, the Hadamard feedback, the
+// 200 Hz low / mid crossover, the input × 0.3 and output × 0.37 calibration.
+//##########################################################################################
+
+declare name "ps_reverb";
+declare version "1.0.0";
+declare author "Plantasia Space";
+
+import("stdfaust.lib");
+psmb = library("ps_mixbus.lib");
+
+FSMAX = 96000;
+N = 8;
+// The low / mid crossover (zita's f1), fixed.
+F1 = 200;
+// Freeze's loop gain: a hair below unity.
+FROZEN = 1 - 1e-5;
+// Zita's stay-normal offset (lets a tail decay well below the LSB without reaching 0).
+STAYNORMAL = 1e-20;
+
+// ── The FDN (zita_rev_fdn, coefficients smoothed) ───────────────────────────
+
+// Delay-line lengths in seconds (zita-rev1).
+APDELAYS = (0.020346, 0.024421, 0.031604, 0.027333, 0.022904, 0.029291, 0.013458, 0.019123);
+TDELAYS = (0.153129, 0.210389, 0.127837, 0.256891, 0.174713, 0.192303, 0.125000, 0.219991);
+tdelay(i) = floor(0.5 + ma.SR * ba.take(i + 1, TDELAYS));
+apdelay(i) = floor(0.5 + ma.SR * ba.take(i + 1, APDELAYS));
+fbdelay(i) = tdelay(i) - apdelay(i);
+nextpow2(x) = ceil(log(x) / log(2.0));
+maxapdelay(i) = int(2.0 ^ max(1.0, nextpow2(floor(0.5 + FSMAX * ba.take(i + 1, APDELAYS)))));
+maxfbdelay(i) = int(2.0 ^ max(1.0, nextpow2(floor(0.5 + FSMAX * ba.take(i + 1, TDELAYS)) - floor(0.5 + FSMAX * ba.take(i + 1, APDELAYS)))));
+apcoeff(i) = select2(i & 1, 0.6, -0.6);
+
+// Line i's loop gain for a decay of t60 s: −60 dB after t60 of round trips.
+lineGain(i, t60) = exp(-3.0 * log(10.0) * tdelay(i) / (max(0.01, t60) * ma.SR));
+
+// The pole of zita's unity-DC one-pole that gives gain g at f Hz (its special_lowpass, solved for p).
+// Needs |g| < 1, which a finite decay gives.
+dampPole(g, f) = mbo2 - sqrt(max(0, mbo2 * mbo2 - 1.0))
+with {
+  gs = g * g;
+  c = cos(2.0 * ma.PI * min(f, 0.45 * ma.SR) / ma.SR);
+  mbo2 = (1.0 - gs * c) / (1.0 - gs);
+};
+
+// Line i's three coefficients, from the unsmoothed controls (block rate), freeze picked before the
+// smoothing, then each smoothed and snapped onto its target: (mid gain, low shelf ratio g0 / gM,
+// damping pole). The snap matters: float32 smoothing stalls about 1e-4 short, which held under
+// Freeze would fade the tail far faster than FROZEN says.
+SNAP = 1e-4;
+coeffs(i, t60dc, t60m, damp, frz) = psmb.smooth(SNAP, select2(frz, gM, FROZEN)),
+  psmb.smooth(SNAP, select2(frz, lineGain(i, t60dc) / gM, 1)),
+  psmb.smooth(SNAP, select2(frz, dampPole(gM, damp), 0))
+with {
+  gM = lineGain(i, t60m);
+};
+
+// One line's filter: the low shelf (×ratio below F1), the mid gain, the damping one-pole, the
+// Hadamard's 1/√N, and the stay-normal offset while not frozen.
+lineFilter(i, t60dc, t60m, damp, frz) = shelf : *(gM) : lowpass : /(sqrt(float(N))) : +(STAYNORMAL * (1 - frz))
+with {
+  gM = coeffs(i, t60dc, t60m, damp, frz) : _, !, !;
+  ratio = coeffs(i, t60dc, t60m, damp, frz) : !, _, !;
+  p = coeffs(i, t60dc, t60m, damp, frz) : !, !, _;
+  shelf(x) = x + (ratio - 1) * fi.lowpass(1, F1, x);
+  lowpass = *(1 - p) : + ~ *(p);
+};
+
+// The 8 × 8 FDN: t60dc the low decay, t60m the mid decay (s), damp the frequency above F1 where
+// the decay halves (Hz), frz 0 / 1 (a control: it picks the coefficient path).
+fdn(t60dc, t60m, damp, frz) =
+  ((si.bus(2 * N) :> par(i, N, fi.allpass_comb(maxapdelay(i), apdelay(i), apcoeff(i))) : ro.hadamard(N))
+    ~ (par(i, N, lineFilter(i, t60dc, t60m, damp, frz)) : par(i, N, de.delay(maxfbdelay(i), fbdelay(i)))));
+
+// zita_distrib2: the stereo input fanned to the 8 lines, every other pair inverted.
+distrib = _, _ <: fanflip(N)
+with {
+  fanflip(4) = _, _, *(-1), *(-1);
+  fanflip(n) = fanflip(n / 2), fanflip(n / 2);
+};
+
+// zita_rev1_stereo's output: lines 1 and 2 through a butterfly, × 0.37.
+outmix = _, _, par(i, N - 2, !) : ro.butterfly(2) : *(0.37), *(0.37);
+
+// ── Input ───────────────────────────────────────────────────────────────────
+
+PRE_MAX = 32768;
+// The pre-delay (ms), its length smoothed in samples and read with linear interpolation, × 0.3
+// (zita's input calibration).
+preDelay(ms) = de.fdelay(PRE_MAX, d) : *(0.3)
+with {
+  d = max(0, min(PRE_MAX - 2, ms * 0.001 * ma.SR)) : psmb.smoo;
+};
+
+// A 2-pole Butterworth cut as a TPT state-variable filter: g = tan(π f / SR) at block rate, then
+// smoothed, so a sweep has no zipper and no tan per sample. `on` (0 … 1, glided) crossfades it
+// out: at 0 the output is the input, bit for bit (x + (y − x)·0).
+SVF_K = 1.4142135623730951;
+svf(fc) = loop ~ (_, _) : !, !, _, _
+with {
+  g = tan(ma.PI * min(fc, 0.45 * ma.SR) / ma.SR) : psmb.smoo;
+  loop(s1, s2, x) = 2 * v1 - s1, 2 * v2 - s2, x - SVF_K * v1 - v2, v2
+  with {
+    a1 = 1 / (1 + g * (g + SVF_K));
+    v1 = a1 * s1 + g * a1 * (x - s2);
+    v2 = s2 + g * v1;
+  };
+};
+lowCut(fc, on, x) = x + ((x : svf(fc) : _, !) - x) * on;
+highCut(fc, on, x) = x + ((x : svf(fc) : !, _) - x) * on;
+
+// The tail's stereo width (0 … 1, smoothed): mid/side on the wet.
+width(w, l, r) = m + s * w, m - s * w
+with {
+  m = (l + r) * 0.5;
+  s = (l - r) * 0.5;
+};
+
+// ── The core ────────────────────────────────────────────────────────────────
+
+// Stereo in → the wet tail, stereo. Controls unsmoothed except where noted:
+//   preMs     pre-delay, ms (smoothed here, as a length)
+//   t60dc     low decay, s · t60m mid decay, s · damp Hz (coefficients, smoothed here)
+//   frz       0 / 1, a control (picks the freeze path)
+//   w         width 0 … 1, a signal (the caller smooths it)
+//   lcHz, lcOn, hcHz, hcOn   the input cuts: cutoffs (smoothed here) and their glided on-states
+// The input fade-out for Freeze is the caller's.
+core(preMs, t60dc, t60m, damp, frz, w, lcHz, lcOn, hcHz, hcOn) =
+  par(i, 2, lowCut(lcHz, lcOn) : highCut(hcHz, hcOn) : preDelay(preMs))
+  : distrib : fdn(t60dc, t60m, damp, frz) : outmix : width(w);
+
+// The unit's own clock, for its screen's motion (ps_mixbus.lib).
+clock = psmb.clock;

@@ -1,0 +1,167 @@
+//################################## ps_modal.lib #########################################
+// A struck body as a bank of modes: a mallet's strike, the resonators, and the bodies' tables.
+//
+//   md = library("ps_modal.lib");
+//   pulse = (h, gate) : md.mallet;                       // the strike, hardness h 0 … 1
+//   body = (wires) : md.bank(12, W, modeIn);             // modeIn(j) turns the wires into (e, r, u)
+//
+// Nothing here knows about keys or pads: an instrument turns its key into each mode's angle and
+// decay, a drum its pad's tuning.
+//
+// ## The mode
+//
+// Each mode is a two-pole resonator in the coupled form ("magic circle"):
+//
+//   x' = r · (x + e · y) + u,   y' = r · y − e · x',   e = 2 · sin(π · f / SR)
+//
+// Its poles are r · e^(±iθ) exactly, θ = 2π · f / SR. The direct form (`tf2`, a `cos` coefficient)
+// is mistuned in float32 below about 60 Hz (measured: −18 cents at 8 Hz, −7 at 20, +2.6 at 33, with
+// an exact cosine): its coefficient sits next to 2 where a float has no room for a small angle. The
+// coupled form keeps e itself, small and exact, so every mode is in tune down to the bottom key.
+//
+// ## Per sample, nothing transcendental
+//
+// In wasm `sin`, `cos`, `exp`, `pow` are calls out to JavaScript. `e` comes from an odd polynomial
+// (under half a cent up to 0.45 · SR); the pole radius r = exp(y) from 1 + y + y²/2 (y is a block-
+// rate exponent times the key's factor, |y| small: within 1e-6 of the exponential for any decay
+// over 10 ms); a decay share raised to the damping comes from a table over (damping, mode).
+// Every table is filled when the unit starts and none depends on the sample rate.
+//##########################################################################################
+
+declare name "ps_modal";
+declare version "1.0.0";
+declare author "Plantasia Space";
+
+ma = library("maths.lib");
+ba = library("basics.lib");
+si = library("signals.lib");
+syn = library("ps_synth.lib");
+
+//---------------------------------- the mallet --------------------------------------------
+// A raised-cosine pulse started by the gate's rising edge: contact time T from 4 ms (h = 0, soft)
+// to 0.1 ms (h = 1, hard), exponential between. A shorter contact reaches higher modes (its
+// spectrum's first null is at 2 / T): a harder mallet is brighter. h is latched at the strike.
+// The pulse is scaled so a mode at C3 (MIDI 60) of gain 1 rings at amplitude 1 whatever the
+// hardness: its area times its reach at C3 is 1. No noise: every room peer hears the same strike.
+C3 = 261.6256;
+H_SIZE = 256;
+invT(h) = 250 * pow(40, h);                    // 1 / T, Hz
+// How strongly a raised-cosine pulse of length T reaches a frequency f, x = f · T (its spectrum).
+reach(x) = select2(abs(1 - x) < 0.001, abs(sin(ma.PI * x) / (ma.PI * x * (1 - x * x))), 0.5);
+hOf = float(ba.time) / (H_SIZE - 1);
+INV_T = invT(hOf);
+NORM = 2 * invT(hOf) / reach(C3 / invT(hOf));  // 1 / (area · reach), in Hz: divided by SR
+
+mallet = \(h, gate).(pulse
+with {
+  strike = gate > gate';
+  hi = (\(p).(select2(strike, p, int(max(0, min(1, h)) * (H_SIZE - 1) + 0.5)))) ~ _;
+  inc = rdtable(H_SIZE, INV_T, hi) / ma.SR;
+  ph = (\(p).(select2(strike, min(2, p + inc), 0))) ~ _;
+  pulse = (ph < 1) * 0.5 * (1 - syn.sine(ph + 0.25)) * rdtable(H_SIZE, NORM, hi) / ma.SR;
+});
+
+//---------------------------------- the mode ----------------------------------------------
+// x = π · f / SR, kept inside LO … TOP by the caller (a mode outside gets no input: it is muted).
+TOP = 0.45 * ma.PI;
+LO = 20 * ma.PI / ma.SR;
+// e = 2 · sin(x), x in 0 … TOP. The square is written abs(x) · x: FAUST would fold x · x into a
+// `pow` call.
+eOf(x) = x * (2 + q * (-1 / 3 + q * (1 / 60 - q / 2520)))
+with {
+  q = abs(x) * x;
+};
+// The pole radius exp(y), y ≤ 0, as 1 + y + y²/2 (no square: y · (1 + y / 2)). Below Y_MIN the
+// polynomial stops falling: a mode that short (≈ 10 samples) is clamped there.
+Y_MIN = -0.6;
+rOf(y) = 1 + yc * (1 + 0.5 * yc)
+with {
+  yc = max(Y_MIN, y);
+};
+// One mode, input u: its angle's e and its pole radius r, put in by composition.
+mode = \(e, r, u).((loop ~ (_, _)) : (!, _)
+with {
+  loop(xp, yp) = xn, r * yp - e * xn
+  with {
+    xn = r * (xp + e * yp) + u;
+  };
+});
+
+// M modes from a bus of W wires: `modeIn(j)` takes the W wires and gives mode j's (e, r, u).
+bank(M, W, modeIn) = si.bus(W) <: par(j, M, modeIn(j) : mode) :> _;
+
+//---------------------------------- the bodies --------------------------------------------
+// Twelve modes per body, body-major (cell b · 12 + i). Every body has all twelve: a mode it lacks
+// has gain 0. The order is the manifest's: marimba, vibraphone, glockenspiel, kalimba, tubular
+// bells, bowl.
+//   ratio − 1   each mode's distance from the key (Stretch scales it)
+//   share       each mode's part of the body's ring time (≤ 1; upper modes shorter); raised to
+//               damping / 50 %, so 50 % is the table and 100 % squares it
+//   centre, edge  the strike's gain on each mode at Position 0 and 100 % (crossfaded)
+//   t60         the body's ring time at C3, seconds
+//   level       each body's trim, so all six are about equally loud at the defaults
+BODIES = 6;
+MODES = 12;
+
+// Marimba: a tuned wooden bar (1 : 4 : 9.9, then the bar's bending modes), its tube folded into a
+// stronger, longer first mode. Vibraphone: tuned aluminium (1 : 4 : 10). Glockenspiel: a free steel
+// bar (free-free bending modes, (βₙ / β₁)²). Kalimba: a tine clamped at one end (cantilever modes).
+// Tubular bells: the free-free tube's modes scaled by 0.225, so modes 4–6 (≈ 2 : 3 : 4) make a
+// strike tone on the key and the two lowest sit under it. Bowl: a singing bowl's (wineglass) modes.
+RATIO_M1 = waveform{
+  0, 3, 8.9, 14.6, 18.9, 23.6, 28.8, 34.2, 39.4, 45.1, 51.3, 57.9,
+  0, 3, 9, 12.5, 19.1, 25.8, 33.5, 40.2, 48, 56.3, 65.1, 74.4,
+  0, 1.756, 4.404, 7.933, 12.345, 17.638, 23.81, 30.87, 38.81, 47.64, 57.34, 67.93,
+  0, 5.267, 16.55, 33.39, 55.84, 83.91, 117.6, 156.9, 201.8, 252.4, 308.5, 370.3,
+  -0.775, -0.38, 0.21, 1, 2, 3.19, 4.58, 6.16, 7.96, 9.94, 12.13, 14.51,
+  0, 1.71, 4.15, 7.43, 11.4, 16.1, 21.5, 27.6, 34.4, 41.9, 50.1, 59
+};
+SHARES = (
+  1, 0.32, 0.14, 0.08, 0.06, 0.045, 0.035, 0.03, 0.025, 0.02, 0.018, 0.015,
+  1, 0.5, 0.3, 0.2, 0.15, 0.1, 0.08, 0.06, 0.05, 0.04, 0.035, 0.03,
+  1, 0.7, 0.5, 0.35, 0.25, 0.18, 0.12, 0.09, 0.07, 0.055, 0.045, 0.035,
+  1, 0.25, 0.08, 0.04, 0.025, 0.018, 0.013, 0.01, 0.008, 0.007, 0.006, 0.005,
+  0.6, 0.8, 1, 0.9, 0.7, 0.5, 0.35, 0.25, 0.18, 0.13, 0.1, 0.08,
+  1, 0.8, 0.6, 0.4, 0.3, 0.2, 0.15, 0.11, 0.08, 0.06, 0.05, 0.04
+);
+// A bar struck in its centre sits on the nodes of every other mode (the antisymmetric ones): those
+// get little there and their full share at the end.
+CENTRE = waveform{
+  1, 0.15, 0.5, 0.06, 0.25, 0.03, 0.12, 0.02, 0.06, 0.01, 0.03, 0.01,
+  1, 0.15, 0.45, 0.1, 0.25, 0.06, 0.15, 0.04, 0.08, 0.03, 0.05, 0.02,
+  1, 0.15, 0.55, 0.1, 0.35, 0.07, 0.2, 0.05, 0.12, 0.04, 0.07, 0.03,
+  1, 0.45, 0.25, 0.14, 0.08, 0.05, 0.03, 0.02, 0.015, 0.01, 0.008, 0.006,
+  0.15, 0.35, 0.8, 1, 0.8, 0.55, 0.35, 0.2, 0.12, 0.08, 0.05, 0.03,
+  1, 0.45, 0.25, 0.15, 0.1, 0.06, 0.04, 0.03, 0.02, 0.015, 0.01, 0.008
+};
+EDGE = waveform{
+  0.6, 0.6, 0.55, 0.5, 0.45, 0.4, 0.35, 0.3, 0.25, 0.2, 0.15, 0.1,
+  0.6, 0.65, 0.6, 0.5, 0.5, 0.42, 0.38, 0.32, 0.27, 0.22, 0.18, 0.15,
+  0.7, 0.7, 0.65, 0.6, 0.55, 0.5, 0.42, 0.36, 0.3, 0.25, 0.2, 0.16,
+  0.5, 0.8, 0.7, 0.5, 0.35, 0.25, 0.18, 0.12, 0.08, 0.06, 0.04, 0.03,
+  0.12, 0.3, 0.6, 0.75, 0.9, 0.85, 0.7, 0.5, 0.35, 0.25, 0.17, 0.12,
+  0.6, 0.7, 0.55, 0.4, 0.3, 0.22, 0.15, 0.1, 0.07, 0.05, 0.035, 0.025
+};
+T60S = (1.2, 6, 4, 2, 8, 12);
+LEVEL = waveform{1.19, 0.81, 0.83, 1, 0.53, 0.71};
+
+ratioM1(j) = rdtable(RATIO_M1, int(j));
+centre(j) = rdtable(CENTRE, int(j));
+edge(j) = rdtable(EDGE, int(j));
+level(b) = rdtable(LEVEL, int(b));
+// The mode on the key, for a body's first cell b · 12: the fundamental, but the tubular bells' mode
+// 4 (their strike tone's octave), above two faint low modes.
+keyMode(b12) = 3 * (int(b12) == 4 * MODES);
+
+// The decay table: for damping d (whole %, 0 … 100) and cell j, share^(−d / 50) / t60. A mode's
+// exponent is then y = ln(0.001) / (SR · ring) · (the key's factor) · decay(d · 72 + j). Filled from
+// the lists (libfaust can't fill a table from another table).
+DAMPINGS = 101;
+CELLS = BODIES * MODES;
+DECAY = pow(ba.selectn(CELLS, n % CELLS, SHARES), 0 - float(int(n / CELLS)) / 50) / ba.selectn(BODIES, int((n % CELLS) / MODES), T60S)
+with {
+  n = ba.time;
+};
+decay(i) = rdtable(DAMPINGS * CELLS, DECAY, int(i));
+// The row of a damping (0 … 100 %) in the decay table.
+row(d) = int(max(0, min(100, d)) + 0.5) * CELLS;

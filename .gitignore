@@ -2,6 +2,8 @@
 node_modules
 .DS_Store
 dist/
+dist-perf/
+dist-perf-runner/
 temp-references.html
 out/
 .env
@@ -15,3 +17,16 @@ claude
 entangled-worlds/src/studio/inspector/.claude
 # Test coverage output
 coverage/
+
+# Assets for the browser-side Faust compile path (5.4 MB), written before every
+# dev server and build by `npm run faust:build -- --compiler-only` (predev /
+# prebuild): generated from node_modules, so never committed. `public/` is
+# copied into `dist/`, so this app's builds serve them; a browser fetches them
+# only for a note chain (a generator or MIDI effect before an instrument), which
+# today is the Studio's live compile. See "Where the
+# compile runs" in src/audio/modules/engines/faust/faustCompiler.ts.
+public/faust/
+
+# Partial benchmark runs (bench:audio --only): never the machine record.
+bench/results/*-only.json
+bench/results/*-only.md

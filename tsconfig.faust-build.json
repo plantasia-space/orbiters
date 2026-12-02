@@ -1,0 +1,12 @@
+{
+  // scripts/faust-build.mjs alone: the one permanent JavaScript file that is type-checked (through
+  // `// @ts-check` and JSDoc). `allowJs` is on for this program only; everywhere else TypeScript
+  // imports no JavaScript without a declaration.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "allowJs": true
+  },
+  "files": ["scripts/faust-build.mjs"]
+}

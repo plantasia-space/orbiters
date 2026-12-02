@@ -1,27 +1,18 @@
 {
-  // Incremental TS for the vanilla→React migration. tsc is type-check only
-  // (`noEmit`); Vite + @vitejs/plugin-react transpile via esbuild. `allowJs`/`checkJs:false`
-  // let new .tsx import the existing .js modules (ParameterManager, etc.) without dragging
-  // the whole JS codebase through the type-checker — migrate files to TS one at a time.
-  "compilerOptions": {
-    "target": "ESNext",
-    "useDefineForClassFields": true,
-    "lib": ["ESNext", "DOM", "DOM.Iterable"],
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "resolveJsonModule": true,
-    "isolatedModules": true,
-    "noEmit": true,
-    "jsx": "react-jsx",
-    "strict": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "noFallthroughCasesInSwitch": true,
-    "skipLibCheck": true,
-    "allowJs": true,
-    "checkJs": false
-  },
-  // Root only from TS/TSX during incremental adoption; .js is pulled in on demand via allowJs
-  // (checkJs:false → existing JS isn't type-error-reported). Widen as files migrate to TS.
-  "include": ["src/**/*.ts", "src/**/*.tsx", "dev/**/*.ts", "dev/**/*.tsx"]
+  // The repo's four type-check programs, for editors. `npm run typecheck` runs each one:
+  //   tsconfig.app.json   the browser code (src, dev): no Node types
+  //   tsconfig.test.json  every test under tests/ (DOM and Node)
+  //   tsconfig.node.json  scripts, perf, bench, figures and the Vite/Vitest configs
+  //   tsconfig.faust-build.json  scripts/faust-build.mjs, the one JavaScript file type-checked
+  // It also carries the shared options: esbuild (the FAUST build, the perf and bench runners) reads
+  // the nearest tsconfig.json and does not follow references, and the worklet runtime must stay
+  // strict mode.
+  "extends": "./tsconfig.base.json",
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.test.json" },
+    { "path": "./tsconfig.node.json" },
+    { "path": "./tsconfig.faust-build.json" }
+  ]
 }

@@ -1,0 +1,99 @@
+//################################## ps_drums.lib ##########################################
+// What a drum voice is made of, shared by the drum kits and pitched percussion: a struck lane's
+// counter, the envelopes that restart from where they are, a bank of struck modes, the six-square
+// metal, and the noise's bursts and tail.
+//
+//   dr = library("ps_drums.lib");
+//
+// A kit's lane is struck by a one-frame gate (the note layer's, instruments standard §3.8). Its
+// coefficients arrive ready from the note layer as lane values (block rate): nothing here computes
+// a transcendental function, per sample or per block. A coefficient that moves while a pad rings
+// is smoothed after it arrives (`glide`), snapped on the strike's sample.
+//##########################################################################################
+
+declare name "ps_drums";
+declare version "1.0.0";
+declare author "Plantasia Space";
+
+ma = library("maths.lib");
+ba = library("basics.lib");
+si = library("signals.lib");
+
+//---------------------------------- the strike -------------------------------------------
+// The strike's sample: the gate's rise.
+strike(g) = g > g';
+
+// Samples since the last strike (counting from 0 on it), held at `top` so it never loses precision.
+// Before the first strike it reads `top`: long ago, so nothing sounds as the lane starts.
+since(top, t) = (\(m).(select2(t, max(0, m - 1), top))) ~ _ : \(m).(top - m);
+
+// A coefficient that moves while a pad rings glides there (≈ 5 ms), and jumps on a strike: a new
+// pad on the lane sounds as itself from its first sample.
+glide(t) = si.smooth(ba.tau2pole(0.005) * (1 - t));
+
+//---------------------------------- envelopes --------------------------------------------
+// Attack then decay, restarting from where it is (a roll never drops to 0): for `attack` samples
+// after the strike it rises by kA of the way to 1 a sample, then falls by `k` a sample
+// (k = 0.001^(1 / samples to −60 dB)).
+ad(attack, kA, k) = \(n).((\(e).(select2(n < attack, e * k, e + (1 - e) * kA))) ~ _);
+
+// Attack, hold, decay, one-shot (a strike's gate falling does nothing), from the level it has when
+// struck (`n` samples since the strike, `t` the strike): a line to 1 over `attack` samples (at least 1),
+// 1 for `hold` samples, then e ← e · r, r = 0.001^(1 / samples to −60 dB) (linear in dB), and exactly 0
+// from −60 dB on, so a strike's length is exact. Before the first strike it is 0.
+ahd(attack, hold, r, n, t) = (\(e).(next(e, ba.sAndH(t, e)))) ~ _
+with {
+  a = max(1, attack);
+  next(e, from) = select2(n < a, select2(n < a + hold, fall(e), 1), from + (1 - from) * (n + 1) / a);
+  fall(e) = e * r * (e * r >= 0.001);
+};
+// The fall a sample that takes an envelope to −60 dB in `samples` (block rate: from controls only).
+fallOf(samples) = pow(0.001, 1 / max(1, samples));
+
+// A one-pole fall from 1 at each strike: e ← e · k (the pitch sweep's curve).
+fall(k) = \(t).((\(e).(select2(t, e * k, 1))) ~ _);
+
+// The noise's envelope: `count` bursts `gap` samples apart, each jumping to 1 and falling by
+// `kb` a sample; then from `tailAt` a tail of level `tail`, rising over 1 / `swell` samples
+// (swell 1: at once) and falling by `kt` a sample. A counter from the strike, no draw: the same on
+// every peer of a room.
+noiseEnv(count, gap, kb, tailAt, swell, kt, tail) = \(n).(max(burst(n), tail * rise(n) * fallT(n)))
+with {
+  // Whole numbers: an integer remainder (a float one is a call out to JavaScript in wasm).
+  hit(n) = (n < count * gap) & ((int(n) % int(max(1, gap))) == 0);
+  burst(n) = (\(e).(select2(hit(n), e * kb, 1))) ~ _;
+  rise(n) = min(1, (max(0, n - tailAt) + 1) * swell) * (n >= tailAt);
+  fallT(n) = (\(e).(select2(n == tailAt, e * kt, 1))) ~ _;
+};
+
+//---------------------------------- the modal bank ---------------------------------------
+// One struck mode: `pm.modeFilter`'s resonator, (1 − z⁻²) / (1 + c·z⁻¹ + r·z⁻²) with
+// c = −2R·cos w and r = R². Struck by a short excitation its ring starts at ≈ 2 × its input
+// whatever its decay, so a longer decay rings longer, never louder. `clear` (one sample: a lane
+// struck after a fade) forgets its ring from before: a stolen pad's ring never sounds in the new one.
+mode(c, r, clear, x) = x - x@2 : (+ ~ (\(y1).((0 - c * y1 - r * y1' * (1 - clear')) * (1 - clear))));
+
+// Eight modes on one excitation, each its own input gain, c and r (the gains need no glide: they
+// only scale what a strike puts in).
+bank8(clear, x, g0, c0, r0, g1, c1, r1, g2, c2, r2, g3, c3, r3, g4, c4, r4, g5, c5, r5, g6, c6, r6, g7, c7, r7) =
+    mode(c0, r0, clear, x * g0) + mode(c1, r1, clear, x * g1) + mode(c2, r2, clear, x * g2) + mode(c3, r3, clear, x * g3)
+  + mode(c4, r4, clear, x * g4) + mode(c5, r5, clear, x * g5) + mode(c6, r6, clear, x * g6) + mode(c7, r7, clear, x * g7);
+
+//---------------------------------- oscillators ------------------------------------------
+// A phase that runs at dt a sample, and starts at 0 on a strike when `reset` holds (from silence).
+phase(dt, reset) = (\(p).(select2(reset, ma.frac(p + dt), 0))) ~ _;
+
+// The sine from a table: no interpolation needed at 65 536 cells.
+SINE = 65536;
+sine(p) = rdtable(SINE, os_sinwave, int(p * SINE))
+with { os_sinwave = sin(2 * ma.PI * float(ba.time) / SINE); };
+
+// The classic drum machine metal: six naive squares at fixed ratios of `hz`, summed (the aliasing is part of the
+// sound; a band-pass after it keeps the top). −1 … 1.
+METAL = (1, 1.4829, 1.8049, 2.5512, 2.6341, 3.9024);
+metal(hz, reset) = par(i, 6, sq(ba.take(i + 1, METAL))) :> /(6)
+with { sq(ratio) = phase(hz * ratio / ma.SR, reset) : \(p).(select2(p < 0.5, -1, 1)); };
+
+// White noise, its own sequence per lane (an LCG with its own increment): lanes are uncorrelated.
+// A timbre, not a choice: not sample-identical between room peers.
+laneNoise(i) = (+(12345 + 2 * 104729 * i) : *(1103515245)) ~ _ : /(2147483647.0);

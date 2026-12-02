@@ -1,0 +1,1845 @@
+{
+  "date": "2026-09-25T16:20:16.450Z",
+  "commit": "e1203487",
+  "dirty": true,
+  "mode": "diag",
+  "url": "https://local.plantasia.space:5184",
+  "chrome": "Chrome/153.0.8010.53",
+  "machine": "darwin-arm64-apple-m1-max",
+  "viewport": {
+    "width": 390,
+    "height": 844,
+    "deviceScaleFactor": 3,
+    "mobile": true
+  },
+  "windows": 5,
+  "seconds": 4,
+  "audio": {
+    "state": "running",
+    "sampleRate": 44100,
+    "baseLatencyMs": 10,
+    "outputLatencyMs": 24,
+    "renderCapacity": false,
+    "underrunEvents": 0,
+    "underrunMs": 0,
+    "playedMs": 4039.6,
+    "averageLatencyMs": 26.9,
+    "maximumLatencyMs": 64.1
+  },
+  "results": [
+    {
+      "scenario": "edit.sweep.mappings-0",
+      "cpu": 4,
+      "setup": {
+        "modules": 3,
+        "mappings": 0
+      },
+      "windows": [
+        {
+          "mode": "diag",
+          "elapsedMs": 4041,
+          "counters": {
+            "params.write": 1205,
+            "params.write.x": 241,
+            "params.source.PerfSweep": 723,
+            "params.notify": 5543,
+            "params.write.sync-bpm": 241,
+            "params.source.sync-bpm-display-mirror": 241,
+            "params.write.sync-track-bpm": 241,
+            "params.source.none": 241,
+            "params.write.y": 241,
+            "params.write.z": 241,
+            "react.studio.stage.commits": 241,
+            "react.module.axes.commits": 241,
+            "react.studio.dock.commits": 241,
+            "react.ui.root.commits": 241
+          },
+          "series": {
+            "react.studio.stage.ms": {
+              "count": 241,
+              "sum": 139.6,
+              "p50": 0.6,
+              "p95": 1.1,
+              "max": 1.7
+            },
+            "react.module.axes.ms": {
+              "count": 241,
+              "sum": 100.5,
+              "p50": 0.4,
+              "p95": 0.9,
+              "max": 1.2
+            },
+            "react.studio.dock.ms": {
+              "count": 241,
+              "sum": 102.8,
+              "p50": 0.4,
+              "p95": 0.9,
+              "max": 1.2
+            },
+            "react.ui.root.ms": {
+              "count": 241,
+              "sum": 251.3,
+              "p50": 1,
+              "p95": 1.8,
+              "max": 2.8
+            },
+            "frame.ms": {
+              "count": 241,
+              "sum": 4016.6,
+              "p50": 16.7,
+              "p95": 16.8,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4039.6,
+              "averageLatencyMs": 26.9,
+              "maximumLatencyMs": 64.1
+            },
+            "scene": {
+              "available": true,
+              "fps": 60.0040002666844,
+              "frameTimeMs": 16.665555555555567,
+              "calls": 50,
+              "triangles": 12524,
+              "geometries": 45,
+              "textures": 9,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 63,
+              "totalMB": 78
+            }
+          }
+        },
+        {
+          "mode": "diag",
+          "elapsedMs": 4038.6,
+          "counters": {
+            "params.write": 1205,
+            "params.write.x": 241,
+            "params.source.PerfSweep": 723,
+            "params.notify": 5543,
+            "params.write.sync-bpm": 241,
+            "params.source.sync-bpm-display-mirror": 241,
+            "params.write.sync-track-bpm": 241,
+            "params.source.none": 241,
+            "params.write.y": 241,
+            "params.write.z": 241,
+            "react.studio.stage.commits": 241,
+            "react.module.axes.commits": 241,
+            "react.studio.dock.commits": 241,
+            "react.ui.root.commits": 241
+          },
+          "series": {
+            "react.studio.stage.ms": {
+              "count": 241,
+              "sum": 144.5,
+              "p50": 0.6,
+              "p95": 1.2,
+              "max": 2.2
+            },
+            "react.module.axes.ms": {
+              "count": 241,
+              "sum": 91.2,
+              "p50": 0.3,
+              "p95": 0.9,
+              "max": 1.1
+            },
+            "react.studio.dock.ms": {
+              "count": 241,
+              "sum": 93.6,
+              "p50": 0.3,
+              "p95": 0.9,
+              "max": 1.2
+            },
+            "react.ui.root.ms": {
+              "count": 241,
+              "sum": 245.2,
+              "p50": 1,
+              "p95": 1.7,
+              "max": 2.9
+            },
+            "frame.ms": {
+              "count": 241,
+              "sum": 4016.5,
+              "p50": 16.7,
+              "p95": 16.7,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4036.7,
+              "averageLatencyMs": 26.9,
+              "maximumLatencyMs": 64.1
+            },
+            "scene": {
+              "available": true,
+              "fps": 60.00400026668448,
+              "frameTimeMs": 16.665555555555546,
+              "calls": 50,
+              "triangles": 12524,
+              "geometries": 45,
+              "textures": 9,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 72,
+              "totalMB": 89
+            }
+          }
+        },
+        {
+          "mode": "diag",
+          "elapsedMs": 4017.9,
+          "counters": {
+            "params.write": 1195,
+            "params.write.x": 239,
+            "params.source.PerfSweep": 717,
+            "params.notify": 5497,
+            "params.write.sync-bpm": 239,
+            "params.source.sync-bpm-display-mirror": 239,
+            "params.write.sync-track-bpm": 239,
+            "params.source.none": 239,
+            "params.write.y": 239,
+            "params.write.z": 239,
+            "react.studio.stage.commits": 239,
+            "react.module.axes.commits": 239,
+            "react.studio.dock.commits": 239,
+            "react.ui.root.commits": 239,
+            "frame.dropped": 2
+          },
+          "series": {
+            "react.studio.stage.ms": {
+              "count": 239,
+              "sum": 135.3,
+              "p50": 0.6,
+              "p95": 1.1,
+              "max": 1.5
+            },
+            "react.module.axes.ms": {
+              "count": 239,
+              "sum": 75.1,
+              "p50": 0.2,
+              "p95": 0.8,
+              "max": 1.1
+            },
+            "react.studio.dock.ms": {
+              "count": 239,
+              "sum": 77.5,
+              "p50": 0.2,
+              "p95": 0.8,
+              "max": 1.1
+            },
+            "react.ui.root.ms": {
+              "count": 239,
+              "sum": 223.3,
+              "p50": 0.9,
+              "p95": 1.6,
+              "max": 1.9
+            },
+            "frame.ms": {
+              "count": 238,
+              "sum": 3999.8,
+              "p50": 16.7,
+              "p95": 16.8,
+              "max": 33.4
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 32,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4039.6,
+              "averageLatencyMs": 26.9,
+              "maximumLatencyMs": 64.1
+            },
+            "scene": {
+              "available": true,
+              "fps": 60.0040002666844,
+              "frameTimeMs": 16.665555555555567,
+              "calls": 50,
+              "triangles": 12524,
+              "geometries": 45,
+              "textures": 9,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 62,
+              "totalMB": 87
+            }
+          }
+        },
+        {
+          "mode": "diag",
+          "elapsedMs": 4036.3,
+          "counters": {
+            "params.write": 1205,
+            "params.write.x": 241,
+            "params.source.PerfSweep": 723,
+            "params.notify": 5543,
+            "params.write.sync-bpm": 241,
+            "params.source.sync-bpm-display-mirror": 241,
+            "params.write.sync-track-bpm": 241,
+            "params.source.none": 241,
+            "params.write.y": 241,
+            "params.write.z": 241,
+            "react.studio.stage.commits": 241,
+            "react.module.axes.commits": 241,
+            "react.studio.dock.commits": 241,
+            "react.ui.root.commits": 241
+          },
+          "series": {
+            "react.studio.stage.ms": {
+              "count": 241,
+              "sum": 136.3,
+              "p50": 0.6,
+              "p95": 1.1,
+              "max": 1.7
+            },
+            "react.module.axes.ms": {
+              "count": 241,
+              "sum": 79.5,
+              "p50": 0.2,
+              "p95": 0.8,
+              "max": 1
+            },
+            "react.studio.dock.ms": {
+              "count": 241,
+              "sum": 80.5,
+              "p50": 0.2,
+              "p95": 0.8,
+              "max": 1
+            },
+            "react.ui.root.ms": {
+              "count": 241,
+              "sum": 225.2,
+              "p50": 0.9,
+              "p95": 1.5,
+              "max": 2.1
+            },
+            "frame.ms": {
+              "count": 241,
+              "sum": 4016.5,
+              "p50": 16.7,
+              "p95": 16.7,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 32,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4039.6,
+              "averageLatencyMs": 26.9,
+              "maximumLatencyMs": 64.1
+            },
+            "scene": {
+              "available": true,
+              "fps": 60.0040002666844,
+              "frameTimeMs": 16.665555555555567,
+              "calls": 50,
+              "triangles": 12524,
+              "geometries": 45,
+              "textures": 9,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 61,
+              "totalMB": 89
+            }
+          }
+        },
+        {
+          "mode": "diag",
+          "elapsedMs": 4034.5,
+          "counters": {
+            "params.write": 1205,
+            "params.write.x": 241,
+            "params.source.PerfSweep": 723,
+            "params.notify": 5543,
+            "params.write.sync-bpm": 241,
+            "params.source.sync-bpm-display-mirror": 241,
+            "params.write.sync-track-bpm": 241,
+            "params.source.none": 241,
+            "params.write.y": 241,
+            "params.write.z": 241,
+            "react.studio.stage.commits": 241,
+            "react.module.axes.commits": 241,
+            "react.studio.dock.commits": 241,
+            "react.ui.root.commits": 241
+          },
+          "series": {
+            "react.studio.stage.ms": {
+              "count": 241,
+              "sum": 144.9,
+              "p50": 0.6,
+              "p95": 1.1,
+              "max": 1.5
+            },
+            "react.module.axes.ms": {
+              "count": 241,
+              "sum": 83.8,
+              "p50": 0.2,
+              "p95": 0.9,
+              "max": 1.1
+            },
+            "react.studio.dock.ms": {
+              "count": 241,
+              "sum": 85.2,
+              "p50": 0.3,
+              "p95": 0.9,
+              "max": 1.1
+            },
+            "react.ui.root.ms": {
+              "count": 241,
+              "sum": 236.6,
+              "p50": 1,
+              "p95": 1.5,
+              "max": 2.3
+            },
+            "frame.ms": {
+              "count": 240,
+              "sum": 3999.9,
+              "p50": 16.7,
+              "p95": 16.7,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4039.6,
+              "averageLatencyMs": 26.9,
+              "maximumLatencyMs": 64.1
+            },
+            "scene": {
+              "available": true,
+              "fps": 60.0040002666844,
+              "frameTimeMs": 16.665555555555567,
+              "calls": 50,
+              "triangles": 12524,
+              "geometries": 45,
+              "textures": 9,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 62,
+              "totalMB": 89
+            }
+          }
+        }
+      ],
+      "summary": {
+        "rates": {
+          "frame.dropped": 0,
+          "params.notify": 1372.51,
+          "params.source.PerfSweep": 179.02,
+          "params.source.none": 59.67,
+          "params.source.sync-bpm-display-mirror": 59.67,
+          "params.write": 298.37,
+          "params.write.sync-bpm": 59.67,
+          "params.write.sync-track-bpm": 59.67,
+          "params.write.x": 59.67,
+          "params.write.y": 59.67,
+          "params.write.z": 59.67,
+          "react.module.axes.commits": 59.67,
+          "react.studio.dock.commits": 59.67,
+          "react.studio.stage.commits": 59.67,
+          "react.ui.root.commits": 59.67
+        },
+        "series": {
+          "frame.ms": {
+            "p50": 16.7,
+            "p95": 16.7,
+            "max": 33.4,
+            "perSecond": 59.64,
+            "msPerSecond": 994.53
+          },
+          "react.module.axes.ms": {
+            "p50": 0.2,
+            "p95": 0.9,
+            "max": 1.2,
+            "perSecond": 59.67,
+            "msPerSecond": 20.77
+          },
+          "react.studio.dock.ms": {
+            "p50": 0.3,
+            "p95": 0.9,
+            "max": 1.2,
+            "perSecond": 59.67,
+            "msPerSecond": 21.12
+          },
+          "react.studio.stage.ms": {
+            "p50": 0.6,
+            "p95": 1.1,
+            "max": 2.2,
+            "perSecond": 59.67,
+            "msPerSecond": 34.55
+          },
+          "react.ui.root.ms": {
+            "p50": 1,
+            "p95": 1.6,
+            "max": 2.9,
+            "perSecond": 59.67,
+            "msPerSecond": 58.64
+          }
+        },
+        "readings": {
+          "audio.averageLatencyMs": {
+            "median": 26.9,
+            "max": 26.9
+          },
+          "audio.baseLatencyMs": {
+            "median": 10,
+            "max": 10
+          },
+          "audio.maximumLatencyMs": {
+            "median": 64.1,
+            "max": 64.1
+          },
+          "audio.outputLatencyMs": {
+            "median": 24,
+            "max": 32
+          },
+          "audio.playedMs": {
+            "median": 4039.6,
+            "max": 4039.6
+          },
+          "audio.sampleRate": {
+            "median": 44100,
+            "max": 44100
+          },
+          "audio.underrunEvents": {
+            "median": 0,
+            "max": 0
+          },
+          "audio.underrunMs": {
+            "median": 0,
+            "max": 0
+          },
+          "memory.totalMB": {
+            "median": 89,
+            "max": 89
+          },
+          "memory.usedMB": {
+            "median": 62,
+            "max": 72
+          },
+          "scene.calls": {
+            "median": 50,
+            "max": 50
+          },
+          "scene.fps": {
+            "median": 60.004,
+            "max": 60.004
+          },
+          "scene.frameTimeMs": {
+            "median": 16.666,
+            "max": 16.666
+          },
+          "scene.geometries": {
+            "median": 45,
+            "max": 45
+          },
+          "scene.textures": {
+            "median": 9,
+            "max": 9
+          },
+          "scene.triangles": {
+            "median": 12524,
+            "max": 12524
+          }
+        }
+      }
+    },
+    {
+      "scenario": "edit.sweep.mappings-9",
+      "cpu": 4,
+      "setup": {
+        "modules": 3,
+        "mappings": 9
+      },
+      "windows": [
+        {
+          "mode": "diag",
+          "elapsedMs": 4064.1,
+          "counters": {
+            "params.write": 640,
+            "params.write.x": 128,
+            "params.source.PerfSweep": 384,
+            "params.notify": 3328,
+            "params.write.sync-bpm": 128,
+            "params.source.sync-bpm-display-mirror": 128,
+            "params.write.sync-track-bpm": 128,
+            "params.source.none": 128,
+            "modules.setParam": 613,
+            "params.write.y": 128,
+            "params.write.z": 128,
+            "react.studio.stage.commits": 128,
+            "react.module.axes.commits": 255,
+            "react.module.panel.commits": 242,
+            "react.studio.dock.commits": 255,
+            "react.ui.root.commits": 255,
+            "frame.dropped": 100
+          },
+          "series": {
+            "react.studio.stage.ms": {
+              "count": 128,
+              "sum": 86.5,
+              "p50": 0.7,
+              "p95": 1.4,
+              "max": 3.2
+            },
+            "react.module.axes.ms": {
+              "count": 255,
+              "sum": 183.2,
+              "p50": 0.8,
+              "p95": 1.2,
+              "max": 3.1
+            },
+            "react.module.panel.ms": {
+              "count": 242,
+              "sum": 366.2,
+              "p50": 1.5,
+              "p95": 2.1,
+              "max": 4.7
+            },
+            "react.studio.dock.ms": {
+              "count": 255,
+              "sum": 771.8,
+              "p50": 2.5,
+              "p95": 6.7,
+              "max": 8.1
+            },
+            "react.ui.root.ms": {
+              "count": 255,
+              "sum": 868.8,
+              "p50": 3,
+              "p95": 6.7,
+              "max": 8.1
+            },
+            "frame.ms": {
+              "count": 127,
+              "sum": 4016.5,
+              "p50": 33.3,
+              "p95": 50,
+              "max": 50
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4039.6,
+              "averageLatencyMs": 26.8,
+              "maximumLatencyMs": 30.1
+            },
+            "scene": {
+              "available": true,
+              "fps": 31.396078978580857,
+              "frameTimeMs": 31.851111111111152,
+              "calls": 50,
+              "triangles": 12524,
+              "geometries": 45,
+              "textures": 9,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 84,
+              "totalMB": 136
+            }
+          }
+        },
+        {
+          "mode": "diag",
+          "elapsedMs": 4067.8,
+          "counters": {
+            "params.write": 720,
+            "params.write.x": 144,
+            "params.source.PerfSweep": 432,
+            "params.notify": 3744,
+            "params.write.sync-bpm": 144,
+            "params.source.sync-bpm-display-mirror": 144,
+            "params.write.sync-track-bpm": 144,
+            "params.source.none": 144,
+            "modules.setParam": 688,
+            "params.write.y": 144,
+            "params.write.z": 144,
+            "react.studio.stage.commits": 144,
+            "react.module.axes.commits": 287,
+            "react.module.panel.commits": 274,
+            "react.studio.dock.commits": 287,
+            "react.ui.root.commits": 287,
+            "frame.dropped": 94
+          },
+          "series": {
+            "react.studio.stage.ms": {
+              "count": 144,
+              "sum": 92.3,
+              "p50": 0.7,
+              "p95": 1.2,
+              "max": 1.5
+            },
+            "react.module.axes.ms": {
+              "count": 287,
+              "sum": 188.4,
+              "p50": 0.7,
+              "p95": 1.2,
+              "max": 2.7
+            },
+            "react.module.panel.ms": {
+              "count": 274,
+              "sum": 361.7,
+              "p50": 1.3,
+              "p95": 2,
+              "max": 3.7
+            },
+            "react.studio.dock.ms": {
+              "count": 287,
+              "sum": 758.8,
+              "p50": 2.6,
+              "p95": 5.5,
+              "max": 7
+            },
+            "react.ui.root.ms": {
+              "count": 287,
+              "sum": 859.9,
+              "p50": 2.6,
+              "p95": 5.5,
+              "max": 7
+            },
+            "frame.ms": {
+              "count": 143,
+              "sum": 4033.1,
+              "p50": 33.3,
+              "p95": 33.4,
+              "max": 50.1
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4039.6,
+              "averageLatencyMs": 26.8,
+              "maximumLatencyMs": 30.1
+            },
+            "scene": {
+              "available": true,
+              "fps": 36.24501631025729,
+              "frameTimeMs": 27.59000000000004,
+              "calls": 50,
+              "triangles": 12524,
+              "geometries": 45,
+              "textures": 9,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 77,
+              "totalMB": 135
+            }
+          }
+        },
+        {
+          "mode": "diag",
+          "elapsedMs": 4055.2,
+          "counters": {
+            "params.write": 730,
+            "params.write.x": 146,
+            "params.source.PerfSweep": 438,
+            "params.notify": 3796,
+            "params.write.sync-bpm": 146,
+            "params.source.sync-bpm-display-mirror": 146,
+            "params.write.sync-track-bpm": 146,
+            "params.source.none": 146,
+            "modules.setParam": 693,
+            "params.write.y": 146,
+            "params.write.z": 146,
+            "react.studio.stage.commits": 146,
+            "react.module.axes.commits": 292,
+            "react.studio.dock.commits": 292,
+            "react.ui.root.commits": 292,
+            "react.module.panel.commits": 277,
+            "frame.dropped": 91
+          },
+          "series": {
+            "react.studio.stage.ms": {
+              "count": 146,
+              "sum": 81.5,
+              "p50": 0.5,
+              "p95": 1.1,
+              "max": 1.3
+            },
+            "react.module.axes.ms": {
+              "count": 292,
+              "sum": 177.9,
+              "p50": 0.7,
+              "p95": 1.2,
+              "max": 1.8
+            },
+            "react.studio.dock.ms": {
+              "count": 292,
+              "sum": 744.5,
+              "p50": 1.8,
+              "p95": 5.5,
+              "max": 7.1
+            },
+            "react.ui.root.ms": {
+              "count": 292,
+              "sum": 835.5,
+              "p50": 2.5,
+              "p95": 5.5,
+              "max": 7.1
+            },
+            "frame.ms": {
+              "count": 146,
+              "sum": 4016.5,
+              "p50": 33.3,
+              "p95": 33.4,
+              "max": 50
+            },
+            "react.module.panel.ms": {
+              "count": 277,
+              "sum": 364.3,
+              "p50": 1.3,
+              "p95": 2,
+              "max": 3.3
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4039.6,
+              "averageLatencyMs": 26.8,
+              "maximumLatencyMs": 30.1
+            },
+            "scene": {
+              "available": true,
+              "fps": 36.2435567010309,
+              "frameTimeMs": 27.591111111111136,
+              "calls": 50,
+              "triangles": 12524,
+              "geometries": 45,
+              "textures": 9,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 80,
+              "totalMB": 134
+            }
+          }
+        },
+        {
+          "mode": "diag",
+          "elapsedMs": 4073.5,
+          "counters": {
+            "params.write": 730,
+            "params.write.x": 146,
+            "params.source.PerfSweep": 438,
+            "params.notify": 3796,
+            "params.write.sync-bpm": 146,
+            "params.source.sync-bpm-display-mirror": 146,
+            "params.write.sync-track-bpm": 146,
+            "params.source.none": 146,
+            "modules.setParam": 706,
+            "params.write.y": 146,
+            "params.write.z": 146,
+            "react.studio.stage.commits": 146,
+            "react.module.axes.commits": 291,
+            "react.module.panel.commits": 279,
+            "react.studio.dock.commits": 291,
+            "react.ui.root.commits": 291,
+            "frame.dropped": 92
+          },
+          "series": {
+            "react.studio.stage.ms": {
+              "count": 146,
+              "sum": 87.9,
+              "p50": 0.6,
+              "p95": 1.2,
+              "max": 3.5
+            },
+            "react.module.axes.ms": {
+              "count": 291,
+              "sum": 177.6,
+              "p50": 0.7,
+              "p95": 1.1,
+              "max": 7.7
+            },
+            "react.module.panel.ms": {
+              "count": 279,
+              "sum": 362.5,
+              "p50": 1.3,
+              "p95": 2,
+              "max": 3
+            },
+            "react.studio.dock.ms": {
+              "count": 291,
+              "sum": 743.5,
+              "p50": 2.3,
+              "p95": 5.4,
+              "max": 12.8
+            },
+            "react.ui.root.ms": {
+              "count": 291,
+              "sum": 839.5,
+              "p50": 2.6,
+              "p95": 5.4,
+              "max": 13.8
+            },
+            "frame.ms": {
+              "count": 145,
+              "sum": 4033.1,
+              "p50": 33.3,
+              "p95": 33.4,
+              "max": 50
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4030.9,
+              "averageLatencyMs": 26.8,
+              "maximumLatencyMs": 30.1
+            },
+            "scene": {
+              "available": true,
+              "fps": 36.487472634395495,
+              "frameTimeMs": 27.406666666666688,
+              "calls": 50,
+              "triangles": 12524,
+              "geometries": 45,
+              "textures": 9,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 81,
+              "totalMB": 134
+            }
+          }
+        },
+        {
+          "mode": "diag",
+          "elapsedMs": 4052.2,
+          "counters": {
+            "params.write": 720,
+            "params.write.x": 144,
+            "params.source.PerfSweep": 432,
+            "params.notify": 3744,
+            "params.write.sync-bpm": 144,
+            "params.source.sync-bpm-display-mirror": 144,
+            "params.write.sync-track-bpm": 144,
+            "params.source.none": 144,
+            "modules.setParam": 686,
+            "params.write.y": 144,
+            "params.write.z": 144,
+            "react.studio.stage.commits": 144,
+            "react.module.axes.commits": 287,
+            "react.module.panel.commits": 272,
+            "react.studio.dock.commits": 287,
+            "react.ui.root.commits": 287,
+            "frame.dropped": 96
+          },
+          "series": {
+            "react.studio.stage.ms": {
+              "count": 144,
+              "sum": 89.8,
+              "p50": 0.6,
+              "p95": 1.2,
+              "max": 1.7
+            },
+            "react.module.axes.ms": {
+              "count": 287,
+              "sum": 194.7,
+              "p50": 0.7,
+              "p95": 1.2,
+              "max": 8.4
+            },
+            "react.module.panel.ms": {
+              "count": 272,
+              "sum": 349.4,
+              "p50": 1.3,
+              "p95": 1.9,
+              "max": 2.3
+            },
+            "react.studio.dock.ms": {
+              "count": 287,
+              "sum": 744.1,
+              "p50": 2.4,
+              "p95": 5.3,
+              "max": 14.2
+            },
+            "react.ui.root.ms": {
+              "count": 287,
+              "sum": 843.2,
+              "p50": 2.4,
+              "p95": 5.4,
+              "max": 15.4
+            },
+            "frame.ms": {
+              "count": 143,
+              "sum": 4016.5,
+              "p50": 33.3,
+              "p95": 33.4,
+              "max": 50
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4039.6,
+              "averageLatencyMs": 26.8,
+              "maximumLatencyMs": 30.1
+            },
+            "scene": {
+              "available": true,
+              "fps": 36.00144005760229,
+              "frameTimeMs": 27.776666666666678,
+              "calls": 50,
+              "triangles": 12524,
+              "geometries": 45,
+              "textures": 9,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 80,
+              "totalMB": 135
+            }
+          }
+        }
+      ],
+      "summary": {
+        "rates": {
+          "frame.dropped": 23.11,
+          "modules.setParam": 169.29,
+          "params.notify": 923.94,
+          "params.source.PerfSweep": 106.61,
+          "params.source.none": 35.54,
+          "params.source.sync-bpm-display-mirror": 35.54,
+          "params.write": 177.68,
+          "params.write.sync-bpm": 35.54,
+          "params.write.sync-track-bpm": 35.54,
+          "params.write.x": 35.54,
+          "params.write.y": 35.54,
+          "params.write.z": 35.54,
+          "react.module.axes.commits": 70.83,
+          "react.module.panel.commits": 67.36,
+          "react.studio.dock.commits": 70.83,
+          "react.studio.stage.commits": 35.54,
+          "react.ui.root.commits": 70.83
+        },
+        "series": {
+          "frame.ms": {
+            "p50": 33.3,
+            "p95": 33.4,
+            "max": 50.1,
+            "perSecond": 35.29,
+            "msPerSecond": 990.46
+          },
+          "react.module.axes.ms": {
+            "p50": 0.7,
+            "p95": 1.2,
+            "max": 8.4,
+            "perSecond": 70.83,
+            "msPerSecond": 45.08
+          },
+          "react.module.panel.ms": {
+            "p50": 1.3,
+            "p95": 2,
+            "max": 4.7,
+            "perSecond": 67.36,
+            "msPerSecond": 88.99
+          },
+          "react.studio.dock.ms": {
+            "p50": 2.4,
+            "p95": 5.5,
+            "max": 14.2,
+            "perSecond": 70.83,
+            "msPerSecond": 183.63
+          },
+          "react.studio.stage.ms": {
+            "p50": 0.6,
+            "p95": 1.2,
+            "max": 3.5,
+            "perSecond": 35.54,
+            "msPerSecond": 21.58
+          },
+          "react.ui.root.ms": {
+            "p50": 2.6,
+            "p95": 5.5,
+            "max": 15.4,
+            "perSecond": 70.83,
+            "msPerSecond": 208.08
+          }
+        },
+        "readings": {
+          "audio.averageLatencyMs": {
+            "median": 26.8,
+            "max": 26.8
+          },
+          "audio.baseLatencyMs": {
+            "median": 10,
+            "max": 10
+          },
+          "audio.maximumLatencyMs": {
+            "median": 30.1,
+            "max": 30.1
+          },
+          "audio.outputLatencyMs": {
+            "median": 24,
+            "max": 24
+          },
+          "audio.playedMs": {
+            "median": 4039.6,
+            "max": 4039.6
+          },
+          "audio.sampleRate": {
+            "median": 44100,
+            "max": 44100
+          },
+          "audio.underrunEvents": {
+            "median": 0,
+            "max": 0
+          },
+          "audio.underrunMs": {
+            "median": 0,
+            "max": 0
+          },
+          "memory.totalMB": {
+            "median": 135,
+            "max": 136
+          },
+          "memory.usedMB": {
+            "median": 80,
+            "max": 84
+          },
+          "scene.calls": {
+            "median": 50,
+            "max": 50
+          },
+          "scene.fps": {
+            "median": 36.244,
+            "max": 36.487
+          },
+          "scene.frameTimeMs": {
+            "median": 27.591,
+            "max": 31.851
+          },
+          "scene.geometries": {
+            "median": 45,
+            "max": 45
+          },
+          "scene.textures": {
+            "median": 9,
+            "max": 9
+          },
+          "scene.triangles": {
+            "median": 12524,
+            "max": 12524
+          }
+        }
+      }
+    },
+    {
+      "scenario": "edit.sweep.mappings-9.dock-closed",
+      "cpu": 4,
+      "setup": {
+        "modules": 3,
+        "mappings": 9,
+        "dockMounted": false,
+        "mappingsDriving": 9
+      },
+      "windows": [
+        {
+          "mode": "diag",
+          "elapsedMs": 4013.8,
+          "counters": {
+            "params.write": 1205,
+            "params.write.x": 241,
+            "params.source.PerfSweep": 723,
+            "params.notify": 5543,
+            "params.write.sync-bpm": 241,
+            "params.source.sync-bpm-display-mirror": 241,
+            "params.write.sync-track-bpm": 241,
+            "params.source.none": 241,
+            "modules.setParam": 1117,
+            "params.write.y": 241,
+            "params.write.z": 241,
+            "react.studio.stage.commits": 241,
+            "react.ui.root.commits": 241
+          },
+          "series": {
+            "react.studio.stage.ms": {
+              "count": 241,
+              "sum": 168,
+              "p50": 0.7,
+              "p95": 1.3,
+              "max": 3.2
+            },
+            "react.ui.root.ms": {
+              "count": 241,
+              "sum": 174.4,
+              "p50": 0.7,
+              "p95": 1.3,
+              "max": 3.2
+            },
+            "frame.ms": {
+              "count": 240,
+              "sum": 3999.8,
+              "p50": 16.7,
+              "p95": 16.7,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4030.9,
+              "averageLatencyMs": 26.8,
+              "maximumLatencyMs": 30.1
+            },
+            "scene": {
+              "available": true,
+              "fps": 60.00400026668444,
+              "frameTimeMs": 16.665555555555557,
+              "calls": 50,
+              "triangles": 12524,
+              "geometries": 45,
+              "textures": 9,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 66,
+              "totalMB": 133
+            }
+          }
+        },
+        {
+          "mode": "diag",
+          "elapsedMs": 4014.9,
+          "counters": {
+            "params.write": 1205,
+            "params.write.x": 241,
+            "params.source.PerfSweep": 723,
+            "params.notify": 5543,
+            "params.write.sync-bpm": 241,
+            "params.source.sync-bpm-display-mirror": 241,
+            "params.write.sync-track-bpm": 241,
+            "params.source.none": 241,
+            "modules.setParam": 1117,
+            "params.write.y": 241,
+            "params.write.z": 241,
+            "react.studio.stage.commits": 241,
+            "react.ui.root.commits": 241
+          },
+          "series": {
+            "react.studio.stage.ms": {
+              "count": 241,
+              "sum": 131.2,
+              "p50": 0.6,
+              "p95": 1.1,
+              "max": 1.6
+            },
+            "react.ui.root.ms": {
+              "count": 241,
+              "sum": 140.8,
+              "p50": 0.6,
+              "p95": 1.2,
+              "max": 1.6
+            },
+            "frame.ms": {
+              "count": 240,
+              "sum": 4000,
+              "p50": 16.7,
+              "p95": 16.8,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 32,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4036.7,
+              "averageLatencyMs": 26.8,
+              "maximumLatencyMs": 30.1
+            },
+            "scene": {
+              "available": true,
+              "fps": 59.999999999999986,
+              "frameTimeMs": 16.66666666666667,
+              "calls": 50,
+              "triangles": 12524,
+              "geometries": 45,
+              "textures": 9,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 62,
+              "totalMB": 129
+            }
+          }
+        },
+        {
+          "mode": "diag",
+          "elapsedMs": 4014.5,
+          "counters": {
+            "params.write": 1205,
+            "params.write.x": 241,
+            "params.source.PerfSweep": 723,
+            "params.notify": 5543,
+            "params.write.sync-bpm": 241,
+            "params.source.sync-bpm-display-mirror": 241,
+            "params.write.sync-track-bpm": 241,
+            "params.source.none": 241,
+            "modules.setParam": 1113,
+            "params.write.y": 241,
+            "params.write.z": 241,
+            "react.studio.stage.commits": 241,
+            "react.ui.root.commits": 241
+          },
+          "series": {
+            "react.studio.stage.ms": {
+              "count": 241,
+              "sum": 128.9,
+              "p50": 0.6,
+              "p95": 1.1,
+              "max": 1.6
+            },
+            "react.ui.root.ms": {
+              "count": 241,
+              "sum": 136.2,
+              "p50": 0.6,
+              "p95": 1.1,
+              "max": 1.6
+            },
+            "frame.ms": {
+              "count": 240,
+              "sum": 3999.8,
+              "p50": 16.7,
+              "p95": 16.7,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4039.6,
+              "averageLatencyMs": 26.8,
+              "maximumLatencyMs": 30.1
+            },
+            "scene": {
+              "available": true,
+              "fps": 60.004000266684365,
+              "frameTimeMs": 16.665555555555578,
+              "calls": 50,
+              "triangles": 12524,
+              "geometries": 45,
+              "textures": 9,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 77,
+              "totalMB": 129
+            }
+          }
+        },
+        {
+          "mode": "diag",
+          "elapsedMs": 4018.3,
+          "counters": {
+            "params.write": 1205,
+            "params.write.x": 241,
+            "params.source.PerfSweep": 723,
+            "params.notify": 5543,
+            "params.write.sync-bpm": 241,
+            "params.source.sync-bpm-display-mirror": 241,
+            "params.write.sync-track-bpm": 241,
+            "params.source.none": 241,
+            "modules.setParam": 1117,
+            "params.write.y": 241,
+            "params.write.z": 241,
+            "react.studio.stage.commits": 241,
+            "react.ui.root.commits": 241
+          },
+          "series": {
+            "react.studio.stage.ms": {
+              "count": 241,
+              "sum": 142.5,
+              "p50": 0.6,
+              "p95": 1.1,
+              "max": 3.6
+            },
+            "react.ui.root.ms": {
+              "count": 241,
+              "sum": 149.6,
+              "p50": 0.6,
+              "p95": 1.1,
+              "max": 3.6
+            },
+            "frame.ms": {
+              "count": 240,
+              "sum": 3999.8,
+              "p50": 16.7,
+              "p95": 16.8,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 32,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4039.6,
+              "averageLatencyMs": 26.8,
+              "maximumLatencyMs": 30.1
+            },
+            "scene": {
+              "available": true,
+              "fps": 60.004000266684365,
+              "frameTimeMs": 16.665555555555578,
+              "calls": 50,
+              "triangles": 12524,
+              "geometries": 45,
+              "textures": 9,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 65,
+              "totalMB": 129
+            }
+          }
+        },
+        {
+          "mode": "diag",
+          "elapsedMs": 4077.4,
+          "counters": {
+            "params.write": 1150,
+            "params.write.x": 230,
+            "params.source.PerfSweep": 690,
+            "params.notify": 5290,
+            "params.write.sync-bpm": 230,
+            "params.source.sync-bpm-display-mirror": 230,
+            "params.write.sync-track-bpm": 230,
+            "params.source.none": 230,
+            "modules.setParam": 1062,
+            "params.write.y": 230,
+            "params.write.z": 230,
+            "react.studio.stage.commits": 229,
+            "react.ui.root.commits": 229,
+            "frame.dropped": 3,
+            "loaf.count": 2
+          },
+          "series": {
+            "react.studio.stage.ms": {
+              "count": 229,
+              "sum": 141.4,
+              "p50": 0.7,
+              "p95": 1.2,
+              "max": 1.9
+            },
+            "react.ui.root.ms": {
+              "count": 229,
+              "sum": 146.1,
+              "p50": 0.7,
+              "p95": 1.2,
+              "max": 1.9
+            },
+            "frame.ms": {
+              "count": 233,
+              "sum": 4066.5,
+              "p50": 16.7,
+              "p95": 16.8,
+              "max": 116.8
+            },
+            "loaf.ms": {
+              "count": 2,
+              "sum": 179.9,
+              "p50": 94.7,
+              "p95": 94.7,
+              "max": 94.7
+            },
+            "loaf.blockingMs": {
+              "count": 2,
+              "sum": 0,
+              "p50": 0,
+              "p95": 0,
+              "max": 0
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": [
+                {
+                  "script": "FrameRequestCallback @ ?",
+                  "ms": 28.8
+                }
+              ]
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4039.6,
+              "averageLatencyMs": 26.8,
+              "maximumLatencyMs": 30.1
+            },
+            "scene": {
+              "available": true,
+              "fps": 53.466405275351995,
+              "frameTimeMs": 18.70333333333333,
+              "calls": 50,
+              "triangles": 12524,
+              "geometries": 45,
+              "textures": 9,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 62,
+              "totalMB": 129
+            }
+          }
+        }
+      ],
+      "summary": {
+        "rates": {
+          "frame.dropped": 0,
+          "loaf.count": 0,
+          "modules.setParam": 277.98,
+          "params.notify": 1380.61,
+          "params.source.PerfSweep": 180.08,
+          "params.source.none": 60.03,
+          "params.source.sync-bpm-display-mirror": 60.03,
+          "params.write": 300.13,
+          "params.write.sync-bpm": 60.03,
+          "params.write.sync-track-bpm": 60.03,
+          "params.write.x": 60.03,
+          "params.write.y": 60.03,
+          "params.write.z": 60.03,
+          "react.studio.stage.commits": 60.03,
+          "react.ui.root.commits": 60.03
+        },
+        "series": {
+          "frame.ms": {
+            "p50": 16.7,
+            "p95": 16.8,
+            "max": 116.8,
+            "perSecond": 59.78,
+            "msPerSecond": 996.34
+          },
+          "loaf.blockingMs": {
+            "p50": 0,
+            "p95": 0,
+            "max": 0,
+            "perSecond": 0,
+            "msPerSecond": 0
+          },
+          "loaf.ms": {
+            "p50": 0,
+            "p95": 0,
+            "max": 94.7,
+            "perSecond": 0,
+            "msPerSecond": 0
+          },
+          "react.studio.stage.ms": {
+            "p50": 0.6,
+            "p95": 1.1,
+            "max": 3.6,
+            "perSecond": 60.03,
+            "msPerSecond": 34.68
+          },
+          "react.ui.root.ms": {
+            "p50": 0.6,
+            "p95": 1.2,
+            "max": 3.6,
+            "perSecond": 60.03,
+            "msPerSecond": 35.83
+          }
+        },
+        "readings": {
+          "audio.averageLatencyMs": {
+            "median": 26.8,
+            "max": 26.8
+          },
+          "audio.baseLatencyMs": {
+            "median": 10,
+            "max": 10
+          },
+          "audio.maximumLatencyMs": {
+            "median": 30.1,
+            "max": 30.1
+          },
+          "audio.outputLatencyMs": {
+            "median": 24,
+            "max": 32
+          },
+          "audio.playedMs": {
+            "median": 4039.6,
+            "max": 4039.6
+          },
+          "audio.sampleRate": {
+            "median": 44100,
+            "max": 44100
+          },
+          "audio.underrunEvents": {
+            "median": 0,
+            "max": 0
+          },
+          "audio.underrunMs": {
+            "median": 0,
+            "max": 0
+          },
+          "memory.totalMB": {
+            "median": 129,
+            "max": 133
+          },
+          "memory.usedMB": {
+            "median": 65,
+            "max": 77
+          },
+          "scene.calls": {
+            "median": 50,
+            "max": 50
+          },
+          "scene.fps": {
+            "median": 60.004,
+            "max": 60.004
+          },
+          "scene.frameTimeMs": {
+            "median": 16.666,
+            "max": 18.703
+          },
+          "scene.geometries": {
+            "median": 45,
+            "max": 45
+          },
+          "scene.textures": {
+            "median": 9,
+            "max": 9
+          },
+          "scene.triangles": {
+            "median": 12524,
+            "max": 12524
+          }
+        }
+      }
+    }
+  ]
+}

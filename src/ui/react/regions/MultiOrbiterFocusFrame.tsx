@@ -13,35 +13,27 @@
  */
 import { useEffect, useState } from 'react';
 import { FourCornerCard } from 'plantasia.space-design/react';
-import { useEngine } from '../../../react/engine/EngineContext';
-import { voiceRegistry } from '../../../voice/VoiceRegistry.js';
+import { useEngine, useEngineTile } from '../engine/EngineContext';
 
 export function MultiOrbiterFocusFrame() {
   const { voiceId } = useEngine();
-  const [activeId, setActiveId] = useState(() => voiceRegistry.activeId);
-  const [selected, setSelected] = useState<boolean>(() =>
-    voiceId != null && voiceRegistry.isSelected(voiceId),
-  );
-  // Follow the realm's focused voice (primary) AND the selection set; unsubscribe on cleanup.
+  const tile = useEngineTile();
+  const [isPrimary, setPrimary] = useState(() => tile.isPrimary());
+  const [selected, setSelected] = useState(() => tile.isSelected());
+  // Follow the realm's focused voice (primary) AND the selection set. Re-seed on (re)subscribe: the
+  // SAME component instance can be reused for a different voice (rearrange/reconcile), and must not
+  // keep the previous voice's state until the next selection change.
   useEffect(() => {
-    // Re-seed from current truth on (re)subscribe — this also fixes the case where the SAME component
-    // instance is reused for a different voiceId (rearrange/reconcile): without this the frame would keep
-    // the previous voice's state until the next selection change.
-    setActiveId(voiceRegistry.activeId);
-    setSelected(voiceId != null && voiceRegistry.isSelected(voiceId));
-    const offActive = voiceRegistry.onActiveChange(setActiveId);
-    const offSelection = voiceRegistry.onSelectionChange(() =>
-      setSelected(voiceId != null && voiceRegistry.isSelected(voiceId)),
-    );
-    return () => {
-      offActive();
-      offSelection();
+    const read = () => {
+      setPrimary(tile.isPrimary());
+      setSelected(tile.isSelected());
     };
-  }, [voiceId]);
+    read();
+    return tile.subscribe(read);
+  }, [tile]);
 
   if (voiceId == null || !selected) return null;
 
-  const isPrimary = activeId === voiceId;
   // Primary keeps the full-strength accent; secondary-selected tiles are dimmed so the primary (the tile
   // whose knobs echo out, and the theme/keyboard target) stays visually distinct within the selection.
   const cornerColors = isPrimary

@@ -1,0 +1,116 @@
+//################################## ps_delay.lib ########################################
+// The delay core shared by the Delay (`ps.delay`) and the One Echo (`ps.oneEcho`), its time and
+// guard also by the Frequency shifter's Spiral (`ps.frequencyShifter`): two lines
+// with a feedback matrix (Stereo ↔ Ping-pong), cuts and a fault guard inside the loop, the tape
+// glide when the time moves, and the One Echo's short slapback line.
+//
+//   psdl = library("ps_delay.lib");
+//
+// Spec: ps-fe/planning/audio-modules/audio-effects/delay/SPEC.md §4, §5
+//
+// ## The time, at block rate
+//
+// The target in samples is computed from the unsmoothed controls (the rate, the tempo, or the
+// milliseconds): its `log` / `pow` run once per block. Only the result is smoothed, by the tape
+// glide (a 150 ms one-pole snapped onto the target), so moving the time bends the repeats' pitch
+// and at rest the read is a whole sample. Never glide a control that goes into the target (Sync,
+// say): the target and its calls would then run per sample (measured ×3 the module).
+//
+// ## The loop
+//
+// A FAUST `~` adds one sample to the feedback path, so each line is read at `d − 1` from the
+// fed-back write: a repeat lands every `d` samples exactly, the first one too.
+//##########################################################################################
+
+declare name "ps_delay";
+declare version "1.0.0";
+declare author "Plantasia Space";
+
+import("stdfaust.lib");
+psmb = library("ps_mixbus.lib");
+
+// Each line holds 2^18 floats (5.46 s at 48 kHz, 2.73 s at 96 kHz): 1 MiB per side.
+N = 262144;
+// The window, 2.5 s at every sample rate the web plays (to 104.8 kHz), so a rack sounds the same
+// everywhere; above that the line is the limit (1.36 s at 192 kHz). The 4 samples are the Lagrange
+// read's margin.
+window = min(N - 4, 2.5 * ma.SR);
+
+// A time in samples halved until it fits the window: a synced time stays on the grid, an octave of
+// time faster, instead of drifting off it. Block rate only (log, pow). `fitIn` / `targetIn` take
+// another module's window (the Frequency shifter's Spiral: 1 s on its own 2^18 line); `fit` /
+// `target` are this lib's own.
+fitIn(win, x) = x / pow(2, max(0, ceil(log(max(x, 1) / win) / log(2) - 0.000001)));
+fit = fitIn(window);
+
+// The target in whole samples.
+targetIn(win, x) = x : fitIn(win) : rint : max(2);
+target = targetIn(window);
+
+// The tape glide: the read point travels to a new time on a 150 ms one-pole, then sits on it.
+// The pole runs on the distance still to travel, not on the time: a float32 one-pole on a value of
+// 20 000 samples stalls several samples short (its step falls under half an ulp), the distance
+// shrinks to 0 and snaps there. The jump is taken apart first (the `min` keeps FAUST from folding it
+// back into a sum with the time, which would round the distance away again). It starts at the
+// target: a fresh unit plays its time at once. `tapeIn(n)` for a line of `n` floats; `tape` is this
+// lib's own.
+TAPE = ba.tau2pole(0.15);
+tapeIn(n, t) = t + (rest ~ _)
+with {
+  jump = t - select2(1 - 1', t', t) : min(n);
+  rest(r) = TAPE * (r - jump) : \(v).(select2(abs(v) < 0.001, v, 0));
+};
+tape = tapeIn(N);
+
+// The cuts in the loop: 2-pole Butterworth (no resonance, so the loop gain never passes the
+// feedback), each crossfaded out at its Off end (`on` 0: the sample passes untouched). Their
+// cutoffs come from unsmoothed controls, so the coefficients' tan runs per block.
+cuts(lo, loOn, hi, hiOn) = low : high
+with {
+  low(x) = x + (fi.highpass(2, lo, x) - x) * loOn;
+  high(x) = x + (fi.lowpass(2, hi, x) - x) * hiOn;
+};
+
+// A fault guard, far above any valid signal: a tone coherent with the time builds up towards
+// 1 / (1 − feedback), 20× at 95 %. Only a fault ever reaches it: a NaN or an Inf becomes 0 (wasm's
+// min / max pass a NaN through, and one NaN in a loop would sound for ever), anything else past ±64
+// is held there. `abs(x) < 1e30` is false for both; FAUST folds `x == x` to 1, so it can't be the
+// test. It goes in front of the cuts: a filter's state fed an Inf turns NaN and keeps it.
+guard = \(x).(select2(abs(x) < 1e30, 0, x)) : max(-64) : min(64);
+
+// Freeze's loop gain: the largest float32 under 1. The loss is per trip, so at the 1 ms floor it
+// must hold 600 000 trips in ten minutes (1 − 1e-5 would lose 52 dB there; this loses 0.3 dB).
+FROZEN = 0.99999994;
+
+// What goes into the two lines: Stereo (p = 0) each side into its own; Ping-pong (p = 1) the mono
+// sum into the left line only, so the first echo lands left and then bounces.
+feed(p, l, r) = l * (1 - p) + (l + r) * 0.5 * p, r * (1 - p);
+
+// The two lines with their feedback matrix: Stereo L→L, R→R; Ping-pong L→R, R→L; one glided `p`
+// crossfades them. `g` the loop gain, `loop` what each trip passes through (the guard, the cuts).
+// In: the two line inputs; out: the two lines' outputs, every repeat (the wet, before Dry/wet).
+pair(d, p, g, loop) = core ~ (_, _) : !, !, _, _
+with {
+  core(wl, wr, il, ir) = loop(il + g * fl), loop(ir + g * fr), rl, rr
+  with {
+    rl = wl : de.fdelay3(N, d - 1);
+    rr = wr : de.fdelay3(N, d - 1);
+    fl = rl * (1 - p) + rr * p;
+    fr = rr * (1 - p) + rl * p;
+  };
+};
+
+// The One Echo's slapback: its own short mono line (2^14 floats: 170 ms at 96 kHz), so crossing 0
+// never retimes the dub echo's tail. In: the line input; out: its repeats.
+SLAP_N = 16384;
+slapWindow = SLAP_N - 4;
+slap(d, g, loop) = core ~ _ : !, _
+with {
+  core(w, x) = loop(x + g * r), r
+  with {
+    r = w : de.fdelay3(SLAP_N, min(slapWindow, d) - 1);
+  };
+};
+
+// A line's level for the screen and the echoes scene: one side, 0 … 1 in twentieths.
+side(x) = psmb.meter(x, 0);

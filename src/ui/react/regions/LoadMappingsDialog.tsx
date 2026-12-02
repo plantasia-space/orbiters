@@ -22,33 +22,45 @@ import {
   TabsList,
   TabsTrigger,
 } from 'plantasia.space-design/react';
-import { useEngine, useEngineMidi } from '../../../react/engine/EngineContext';
-import { useEngineSubscription, type EngineSubscribable } from '../../../react/engine/useEngineSubscription';
-import { voiceRegistry } from '../../../voice/VoiceRegistry.js';
-import { fetchMidiMappings, replaceScopedMappings } from '../../../api/midiLearnService.js';
-import notifications from '../../../core/AppNotifications.js';
-import { getT } from '../../../i18n/index.js';
+import { useEngineMidi, useEngineTile } from '../engine/EngineContext';
+import { useEngineSubscription, type EngineSubscribable } from '../engine/useEngineSubscription';
+import {
+  MIDI_SCOPE_PREFERENCE_PARAM_ID,
+  fetchMidiMappings,
+} from '../../../api/midiLearnService';
+import notifications from '../../../core/AppNotifications';
+import { getT } from '../../../i18n/index';
 import {
   isLoadMappingsDialogOpen,
   closeLoadMappingsDialog,
   subscribeLoadMappingsDialog,
 } from './loadMappingsDialogStore';
 import { usePortalContainer } from '../PortalContainerProvider';
+import { isNoteInputKey } from '../../../input/notes/noteInputs';
+import { stripSlotQualifier } from '../../../input/midi/sliceKeys';
+
+/** How many learned mappings a slice holds. A dimension's MIDI From rides in the same slice (and is
+ *  copied with it) but is not a mapping, so it isn't counted as one. */
+const mappingCount = (slice: Record<string, unknown> | undefined) =>
+  Object.keys(slice ?? {}).filter((key) => !isNoteInputKey(stripSlotQualifier(key))).length;
 
 /** Stable identity for `useEngineSubscription` (re-render on open/close). */
 const LOAD_MAPPINGS_SUBSCRIBABLE: EngineSubscribable = { subscribe: subscribeLoadMappingsDialog };
-
-/** Re-render when the ACTIVE voice changes — the ownership gate below keys off it. */
-const ACTIVE_VOICE_SUBSCRIBABLE: EngineSubscribable = {
-  subscribe: (listener) => voiceRegistry.onActiveChange(listener),
-};
 
 /** Show the name filter only once the list is long enough to need it — small lists stay clean.
  *  The whole tree is already fetched on open, so filtering is purely client-side. */
 const FILTER_THRESHOLD = 8;
 
 type SourceEntry = { id: string; name: string; count: number };
-/** Which slice a row copies into: orbiter parameter mappings, or collection shell mappings. */
+/**
+ * Which kind of thing a row copies. LIKE-TO-LIKE, and only two kinds: an orbiter's mappings load
+ * into an orbiter, a collection's load into a collection. A collection's mappings are its WHOLE
+ * control surface — every stage plus the studio controls — copied as one.
+ *
+ * No per-stage granularity on purpose. Keys carry their stage (`slot-N::`), so a source with more
+ * stages than the target just leaves keys the target never reads; they are inert, and they light
+ * up by themselves if the collection later grows. That costs nothing and needs no UI.
+ */
 type SourceKind = 'orbiter' | 'collection';
 type Status = 'loading' | 'ready' | 'error' | 'saving';
 type SliceBindings = Record<string, Record<string, object>>;
@@ -60,15 +72,16 @@ type MidiLearnResponse = {
 
 export function LoadMappingsDialog() {
   useEngineSubscription(LOAD_MAPPINGS_SUBSCRIBABLE);
-  useEngineSubscription(ACTIVE_VOICE_SUBSCRIBABLE);
   // One LoadMappingsDialog mounts per VOICE root (OrbitersUI), and every instance subscribes
   // to the same open-store — so in the collection studio N loaded orbiters used to open N
   // STACKED dialogs (visible as layers once their contents could differ) and fire N identical
   // full-tree fetches. Only the ACTIVE voice's instance owns the dialog: exactly one dialog,
   // one fetch, rendered in the portal that carries the theme of the orbiter whose header
   // opened it. Single-orbiter (voiceId null) is the sole instance and always owns it.
-  const { voiceId } = useEngine();
-  const isOwner = voiceId == null || voiceRegistry.activeId === voiceId;
+  // Re-render when the focused voice changes — the ownership gate keys off it.
+  const tile = useEngineTile();
+  useEngineSubscription(tile);
+  const isOwner = tile.isPrimary();
   const open = isLoadMappingsDialogOpen() && isOwner;
   const midi = useEngineMidi();
   const portalContainer = usePortalContainer();
@@ -141,7 +154,7 @@ export function LoadMappingsDialog() {
           // Names are the source of truth for "existing + viewable" orbiters; require a real name so
           // a raw id never shows (the backend already omits nameless ones — belt and braces).
           .filter(([id, name]) => id !== currentId && !!name)
-          .map(([id, name]) => ({ id, name, count: Object.keys(orbiters[id] ?? {}).length }))
+          .map(([id, name]) => ({ id, name, count: mappingCount(orbiters[id]) }))
           .filter((entry) => entry.count > 0)
           .sort((a, b) => a.name.localeCompare(b.name));
 
@@ -157,17 +170,31 @@ export function LoadMappingsDialog() {
         if (currentCollection) {
           const collections: SliceBindings = data?.midiLearn?.collections ?? {};
           const cNames: Record<string, string> = data?.collectionNames ?? {};
+          // A collection's slice also carries its MIDI-scope PREFERENCE, which is not a mapping:
+          // it must not be counted as one, and a load must not carry one collection's choice over
+          // to another. Strip it from every slice the dialog reads.
+          const mappingsOf = (id: string) => {
+            const { [MIDI_SCOPE_PREFERENCE_PARAM_ID]: _preference, ...mappings } = collections[id] ?? {};
+            return mappings;
+          };
+          const collectionMappings: SliceBindings = Object.fromEntries(
+            Object.keys(collections).map((id) => [id, mappingsOf(id)]),
+          );
           const cList: SourceEntry[] = Object.entries(cNames)
             .filter(([id, name]) => id !== currentCollection && !!name)
-            .map(([id, name]) => ({ id, name, count: Object.keys(collections[id] ?? {}).length }))
+            .map(([id, name]) => ({ id, name, count: mappingCount(collectionMappings[id]) }))
             .filter((entry) => entry.count > 0)
             .sort((a, b) => a.name.localeCompare(b.name));
-          setCollectionTree(collections);
-          setCurrentShellParamIds(Object.keys(collections[currentCollection] ?? {}));
+          setCollectionTree(collectionMappings);
+          setCurrentShellParamIds(Object.keys(collectionMappings[currentCollection] ?? {}));
           setCollectionEntries(cList);
         }
         setStatus('ready');
       } catch {
+        // Everything that is not the server answering arrives here, including a session it would
+        // not confirm — which used to come back as an empty tree and be listed as "no saved
+        // mappings", with nothing to retry. `fetchMidiMappings` surfaces the login prompt for that
+        // one; what this has to get right is simply not calling it an empty account.
         if (!cancelled) setStatus('error');
       }
     })();
@@ -196,7 +223,7 @@ export function LoadMappingsDialog() {
     setPending(null);
     setProgress({ done: 0, total: 0 });
     try {
-      await replaceScopedMappings({
+      await midi.replaceMappings({
         scope: kind,
         sourceBindings: (kind === 'orbiter' ? tree : collectionTree)[entry.id] ?? {},
         targetEntityId: currentId,
@@ -204,16 +231,12 @@ export function LoadMappingsDialog() {
         onProgress: (done, total) => setProgress({ done, total }),
       });
     } catch {
-      // Copy-first-then-clear means the orbiter is never empty mid-failure. Sync the live runtime
-      // to whatever actually persisted, surface the error, and keep the dialog open.
-      await midi.reloadPersistedMappings().catch(() => {});
+      // Copy-first-then-clear means the orbiter is never empty mid-failure, and the load has already
+      // synced the live runtime to whatever persisted. Surface the error and keep the dialog open.
       notifications.showToast(t('midiLoad.loadError'), 'warning', 4000);
       setStatus('ready');
       return;
     }
-    // The writes succeeded — re-apply into the live runtime as a best-effort step that must NOT
-    // downgrade a successful load to an error (its failure only delays the live refresh).
-    await midi.reloadPersistedMappings().catch(() => {});
     notifications.showToast(
       entry.count === 1
         ? t('midiLoad.successOne', { count: entry.count, name: entry.name })
@@ -235,7 +258,8 @@ export function LoadMappingsDialog() {
     <ul className="orbiters-load-mappings-dialog__list">
       {list.map((entry) => {
         const confirming = pending?.entry.id === entry.id && pending?.kind === kind;
-        const existingCount = kind === 'orbiter' ? currentParamIds.length : currentShellParamIds.length;
+        const existingCount = (kind === 'orbiter' ? currentParamIds : currentShellParamIds)
+          .filter((key) => !isNoteInputKey(stripSlotQualifier(key))).length;
         const confirmText =
           kind === 'orbiter'
             ? existingCount === 1

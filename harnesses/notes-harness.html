@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Notes harness</title>
+    <style>
+      :root { color-scheme: dark; }
+      body {
+        font: 13px/1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        background: #0e1014; color: #e6e8ec; margin: 0; padding: 24px; max-width: 900px;
+      }
+      h1 { font-size: 16px; margin: 0 0 4px; }
+      p.sub { color: #8b9099; margin: 0 0 16px; }
+      button {
+        background: #232834; color: #e6e8ec; border: 1px solid #39414f; border-radius: 6px;
+        padding: 8px 16px; cursor: pointer; font: inherit;
+      }
+      button:disabled { opacity: 0.4; cursor: default; }
+      #log { margin-top: 18px; white-space: pre-wrap; }
+      .pass { color: #7fd68a; }
+      .fail { color: #ff8b7a; }
+      .muted { color: #8b9099; }
+    </style>
+  </head>
+  <body>
+    <h1>Notes harness</h1>
+    <p class="sub">Plays the test instrument through the real worklet runtime and its note layer: chords, steals, a rebuild, bypass. Audio plays; keep the volume low.</p>
+    <button id="run">Run checks</button>
+    <div id="log"></div>
+    <script type="module" src="/src/harnesses/notes/harness.ts"></script>
+  </body>
+</html>

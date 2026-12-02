@@ -8,6 +8,7 @@
  * a URL flag — so toasts work whether or not `?ui=react` is on. Plain TS, no React import, so the
  * vanilla singleton can import it without pulling React into the base bundle.
  */
+import { prefsBag } from '../../config/deviceStorage';
 export type ToastType = 'info' | 'success' | 'warning' | 'error';
 
 /**
@@ -19,6 +20,13 @@ export interface ToastOptions {
   duration?: number;
   /** Category tag — a user-dismissed kind is muted for all future toasts (persisted). */
   kind?: string;
+  /** One button on the toast that does what it offers ("Turn MIDI on"). */
+  action?: ToastAction;
+}
+
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
 }
 
 export type ToastSink = (message: string, type: ToastType, options?: ToastOptions) => void;
@@ -42,24 +50,9 @@ export function getToastSink(): ToastSink | null {
 // vanilla `showToast` (skip-if-muted) and the React sink (mute-on-dismiss) share one store.
 const SUPPRESS_KEY = 'orbiters.suppressedToastKinds';
 
-/**
- * Acquire localStorage defensively. Merely READING `localStorage` can throw a SecurityError in some
- * privacy modes / sandboxed frames (a throwing getter), so the access itself must be guarded — not
- * just the `getItem`/`setItem` calls. Returns null when storage is unavailable; muting just won't persist.
- */
-function safeLocalStorage(): Storage | null {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
-}
-
 function readSuppressedKinds(): Set<string> {
-  const storage = safeLocalStorage();
-  if (!storage) return new Set();
   try {
-    const raw = storage.getItem(SUPPRESS_KEY);
+    const raw = prefsBag.getItem(SUPPRESS_KEY);
     return new Set(raw ? (JSON.parse(raw) as string[]) : []);
   } catch {
     return new Set();
@@ -73,14 +66,9 @@ export function isToastKindSuppressed(kind: string): boolean {
 
 /** Mute this kind of toast from now on — the user closed one deliberately. Persisted, best-effort. */
 export function suppressToastKind(kind: string): void {
-  const storage = safeLocalStorage();
-  if (!storage) return;
   const kinds = readSuppressedKinds();
   if (kinds.has(kind)) return;
   kinds.add(kind);
-  try {
-    storage.setItem(SUPPRESS_KEY, JSON.stringify([...kinds]));
-  } catch {
-    /* storage full / unavailable — best-effort; the toast just won't be muted */
-  }
+  // Storage blocked: muted for this page only.
+  prefsBag.setItem(SUPPRESS_KEY, JSON.stringify([...kinds]));
 }

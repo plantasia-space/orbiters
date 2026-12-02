@@ -4,17 +4,31 @@
 <head>
   <meta charset="UTF-8">
   <title>Orbiters</title>
+  <meta name="description" content="Regenerative music playground for Plantasia Space.">
+  <meta property="og:site_name" content="Plantasia Space">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Orbiters">
+  <meta property="og:description" content="Regenerative music playground for Plantasia Space.">
+  <meta property="og:image" content="https://plantasia.space/api/og?type=orbiter&amp;title=Orbiters&amp;description=Regenerative+music+playground+for+Plantasia+Space.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Orbiters">
+  <meta name="twitter:description" content="Regenerative music playground for Plantasia Space.">
+  <meta name="twitter:image" content="https://plantasia.space/api/og?type=orbiter&amp;title=Orbiters&amp;description=Regenerative+music+playground+for+Plantasia+Space.">
+  <link rel="icon" href="/favicon.ico?v=2" sizes="48x48">
+  <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <!-- Brand TITLE webfont (Orbit). The design-lib maps `--font-title: 'Orbit'` (tokens.css) but does
-       NOT bundle the @font-face into dist/styles.css — consumers own their font loading. The ONLY
-       play-UI element on `--font-title` is the dimension buttons, which render roman numerals
-       (I/II/III…/X → glyphs I, V, X) with a digit fallback. So instead of the full Orbit family we
-       SUBSET it to just those glyphs via the Google Fonts `&text=` param — a few-KB download that
-       still scales crisply as real text (better than shipping the whole font or hand-drawn SVGs,
-       which lose text semantics + need new assets per dimension). Preconnected + swap = non-blocking. -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbit:wght@400;700&text=IVX0123456789&display=swap">
+  <!-- Fonts are declared in src/css/fonts.css from files we ship in public/assets/fonts/, so this
+       page requests NO third-party font host. That is deliberate: a webfont request hands the host
+       every visitor's IP before they interact with anything, and this player is embedded on sites
+       that promise no third-party request fires on load.
+
+       The brand TITLE face is Orbit: the design-lib maps `--font-title: 'Orbit'` (tokens.css) but
+       does NOT bundle the @font-face into dist/styles.css — consumers own their font loading. The
+       ONLY play-UI element on `--font-title` is the dimension buttons, which render roman numerals
+       (I/II/III…/X → glyphs I, V, X) with a digit fallback — real text, so it stays crisp at any
+       size, keeps its text semantics, and needs no new asset per dimension. We used to fetch just
+       those glyphs from a font host via its `&text=` subsetting param; the whole latin face we ship
+       is ~15KB, close enough that subsetting no longer earns the third-party request. -->
   <!-- Custom CSS -->
   <link rel="stylesheet" href="/src/css/style.css">
   <script>
@@ -49,7 +63,7 @@
     <canvas id="canvas3D" class="webgl"></canvas>
   </div>
 
-  <!-- Boot loading screen (populated by Main.js showLoadingScreen; shown until uiReady, before the
+  <!-- Boot loading screen (populated by Main.ts showLoadingScreen; shown until uiReady, before the
        React shell mounts). Not legacy UI — React mounts after load, so this is the only boot feedback. -->
   <div id="loading-screen"></div>
 
@@ -99,7 +113,7 @@
       window.API_VERSION = apiVersion;
     })();
   </script>
-  <script type="module" src="/src/Main.js"></script>
+  <script type="module" src="/src/Main.ts"></script>
 </body>
 
 </html>

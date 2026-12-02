@@ -1,0 +1,91 @@
+//################################## ps_phaser.lib ########################################
+// The phaser core shared by the Phaser (`ps.phaser`) and the One Phaser (`ps.onePhaser`): equal
+// first-order all-pass stages whose break frequency an LFO sweeps in octaves, tapped so the stage
+// count crossfades live, fed back through a loop with a zero at Nyquist and one at DC, and the level
+// law that holds the loudness as feedback rises.
+//
+//   psph = library("ps_phaser.lib");
+//
+// Specs: ps-fe/planning/audio-modules/audio-effects/phaser/SPEC.md §3, §5 (and one/phaser/SPEC.md §3)
+//
+// ## Why all-pass stages, never a delay line
+//
+// N equal stages shift the phase by 2N·atan(f / fc); mixed 50/50 with the dry, a notch falls wherever
+// that is an odd multiple of 180°: fc·tan((2j + 1)·π / 2N), N/2 notches, unevenly spaced. That is a
+// phaser (a moving filter); a delay line's evenly spaced notches are a flanger (a pitched comb).
+//
+// Per sample nothing here calls a transcendental function (in wasm each one is a call out to
+// JavaScript): the break frequency goes through `psmb.pow2` (a polynomial and a table) and
+// `psch.tanPos` (a rational tan); the level law's `pow` runs once a block, from a raw control.
+//##########################################################################################
+
+declare name "ps_phaser";
+declare version "1.0.0";
+declare author "Plantasia Space";
+
+import("stdfaust.lib");
+psmb = library("ps_mixbus.lib");
+psch = library("ps_chorus.lib");
+
+//---------------------------------- the stage ---------------------------------------------
+// One first-order all-pass in TPT form (zero-delay feedback), G = g / (1 + g), g = tan(π·f / SR):
+// v = (x − s)·G, lp = v + s, s' = lp + v, y = 2·lp − x. Magnitude exactly 1 at every frequency, −90°
+// at f, −180° at Nyquist. One state, and well behaved when f moves every sample (`psmb.ap(c)`, a
+// direct form with two states, is meant for a fixed coefficient).
+ap(G) = (loop ~ _) : (!, _)
+with {
+  loop(s, x) = (lp + v, 2 * lp - x)
+  with { v = (x - s) * G; lp = v + s; };
+};
+
+// The break frequency in octaves (log2 Hz) → G, per sample, no call: held between 10 Hz and 0.45·SR
+// (the range `tanPos` is accurate over; the top is reached at Depth 100 % above a 2.7 kHz Centre and
+// rests there for that part of the cycle, SPEC §3.2), one division.
+gOf(oct) = oct : psmb.pow2 : max(10) : min(0.45 * ma.SR) : *(ma.PI / ma.SR) : psch.tanPos : \(g).(g / (1 + g));
+
+//---------------------------------- the taps ----------------------------------------------
+// Eight stages tapped after 2, 4, 6 and 8: one, two, three or four notches (each pair of equal stages
+// adds one). The Phaser picks any of them; the One reads the taps after 4 (the Swirl) and 8 (the
+// Throb), its other weights a constant 0 that FAUST folds away. Every stage runs all the time, so a
+// notch count is a crossfade between taps, never a recompile. Capped at eight (not twelve): about
+// 0.33 % less per unit.
+taps(G) = (ap(G) : ap(G)) <: (_, ((ap(G) : ap(G)) <: (_, ((ap(G) : ap(G)) <: (_, (ap(G) : ap(G)))))));
+
+// A tap's weight, 0 … 1, faded in ~30 ms (τ = 7.5 ms, the Flanger's mode fade) and exact at both ends.
+// The weights sum to 1, and a mix of two all-pass outputs has a gain ≤ 1, so the loop stays stable
+// mid-crossfade. 5 ms smeared when two taps of very different phase met (SPEC §3.3: 3.96× → 2.77×).
+tapFade(t) = t : psmb.smoothFromStart(ba.tau2pole(0.0075)) : psmb.snapTo(0.001, t);
+pick(w1, w2, w3, w4) = \(a, b, c, d).(a * w1 + b * w2 + c * w3 + d * w4);
+
+//---------------------------------- the loop ----------------------------------------------
+// The feedback path: (y + y′)/2, a zero at Nyquist, then a DC blocker at 20 Hz, then × fb. With an
+// even number of stages the chain is a whole number of half-turns at both ends of the band, so the
+// loop rang at Nyquist with negative feedback (the loop's sample flips it there) and at DC with
+// positive feedback (+10 dB at 0.5 Hz at +95 %, SPEC §3.4). Both zeros leave the audible peaks alone.
+fbPath(fb) = _ <: (_, mem) :> *(0.5) : fi.dcblockerat(20) : *(fb);
+
+// A phaser: `h × k` into `chain` (a tap set and its pick, gain 1 at every frequency), fed back by
+// `fb` through `fbPath` (|fb| < 1 and the path's gain ≤ 1: the loop can't run away). `k` is the level
+// law's gain (`comp`); the One applies its own after the chain and passes 1.
+phaser(chain, fb, k, h) = h * k : ((+ : chain) ~ fbPath(fb));
+
+// The level law (SPEC §3.4): the chain's input scaled so feedback `g` (−0.95 … 0.95) doesn't raise
+// the loudness above 30 Hz: (1 − g)^up for g ≥ 0, (1 − g²)^down for g < 0. Fewer stages ring harder
+// at positive feedback (and less at negative), so the exponents follow the notch count `n` (0 … 3 for
+// 1 … 4 notches): 0.4 / 0.33, 0.34 / 0.38, then 0.3 / 0.38, measured on pink noise at Dry/wet 100 %
+// within ±1.05 dB at every count. Its pow runs per block: give it unsmoothed controls, smooth the result.
+comp(n, g) = select2(g < 0, pow(1 - g, ba.selectn(4, n, 0.4, 0.34, 0.3, 0.3)), pow(1 - g * g, ba.selectn(4, n, 0.33, 0.38, 0.38, 0.38)));
+
+//---------------------------------- the crossover through 20 Hz ---------------------------
+// The Low cut's Linkwitz-Riley bands sum to an all-pass, not the input, so the crossover is in only
+// while it is wanted, and it comes and goes through 20 Hz (SPEC §3.7): `act` (0 … 1, a 10 ms glide of
+// "wanted") slides its cut in octaves from 20 Hz to the set cut, and `on` (5 ms) fades it in or out only
+// while it sits at 20 Hz. Leaving at the set cut crossfaded x with the all-pass sum (−180° there): a
+// scoop of −7.9 dB on every return to bypass; this way −0.5 dB.
+L20 = 4.321928094887363;   // log2(20)
+actOf(t) = t : psmb.smoothFromStart(ba.tau2pole(0.01)) : psmb.snapTo(0.001, t);
+// The cut's TPT coefficient: `oct` the set cut in octaves, slid down to 20 Hz by `act`.
+cutG(oct, act) = psch.xoG(L20 + (oct - L20) * act);
+// x → band (what the phaser reads: the high band) and base (the dry it is mixed with: both bands).
+// `on` 0: both are x, bit for bit.
+split(g, on, x) = x <: _, psch.crossover4(g) : \(d, lo, hi).(d + (hi - d) * on, d + (lo + hi - d) * on);

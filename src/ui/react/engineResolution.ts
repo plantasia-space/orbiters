@@ -5,7 +5,7 @@
  * This module deliberately has no singleton imports (only the `MIDI_SUPPORTED`
  * platform flag), so the report shape and the "loud on drift" policy are testable in
  * isolation — `resolveEngineSingletons` reaches the real singletons and is dragged into
- * the whole Main.js import graph, which can't be unit-imported.
+ * the whole Main.ts import graph, which can't be unit-imported.
  *
  * Background: every reader in `resolveEngineSingletons` shape-guards its singleton and
  * returns null on mismatch. A singleton that is PRESENT but shape-drifted (e.g. a renamed
@@ -14,7 +14,7 @@
  * `warnOnMissingExpectedSurfaces` makes it loud in dev.
  */
 
-import { MIDI_SUPPORTED } from '../../config/Constants.js';
+import { MIDI_SUPPORTED } from '../../config/Constants';
 
 /** The engine surfaces whose reader can resolve to null (so are worth reporting). */
 export type EngineSurfaceKey =
@@ -23,7 +23,7 @@ export type EngineSurfaceKey =
   | 'panels'
   | 'transport'
   | 'sync'
-  | 'cosmic'
+  | 'lfo'
   | 'sensors'
   | 'webRtc'
   | 'audioEngine'
@@ -40,7 +40,7 @@ export type EngineResolutionReport = Record<EngineSurfaceKey, boolean>;
  * renamed/changed export — not a not-yet-initialized lazy surface.
  *
  * The remaining surfaces are created lazily / conditionally and are legitimately absent at
- * mount, so they never warn: `cosmic` (post audio-init), `sensors`/`webRtc` (first
+ * mount, so they never warn: `lfo` (post audio-init), `sensors`/`webRtc` (first
  * Sensors-panel use), `audioEngine` (audio init), `dims` (edit mode only), `info` (no track
  * loaded yet). `midi` is conditionally expected — see `warnOnMissingExpectedSurfaces`.
  */
@@ -52,7 +52,7 @@ export const ALWAYS_EXPECTED_SURFACES: EngineSurfaceKey[] = ['panels', 'transpor
  * this surfaces it instead.
  *
  * `midi` is expected only when the platform supports Web MIDI (mirrors
- * `disableMidiUIForUnsupportedEnv` in Main.js); when unsupported, its absence is legitimate.
+ * `disableMidiUIForUnsupportedEnv` in Main.ts); when unsupported, its absence is legitimate.
  *
  * @param report the mount-time resolution report.
  * @param midiSupported injected for testability; defaults to the platform capability.

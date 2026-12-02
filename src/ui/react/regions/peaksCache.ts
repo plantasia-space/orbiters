@@ -8,6 +8,7 @@
  * once each (one GET per voice).
  */
 import { peaksFromWaveformData } from 'plantasia.space-design/react/timeline/peaks';
+import { fetchMedia } from '../../../api/mediaGate';
 
 const peaksByUrl = new Map<string, Promise<number[] | null>>();
 
@@ -15,7 +16,8 @@ const peaksByUrl = new Map<string, Promise<number[] | null>>();
 export function fetchPeaks(url: string): Promise<number[] | null> {
   const cached = peaksByUrl.get(url);
   if (cached) return cached;
-  const pending = fetch(url)
+  // The waveform JSON can be a media-gate address: it needs the login.
+  const pending = fetchMedia(url)
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`waveform ${r.status}`))))
     .then((json) => {
       const data = Array.isArray(json?.data) ? json.data : null;

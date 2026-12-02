@@ -1,0 +1,410 @@
+//################################## ps_synth.lib ##########################################
+// What a notes instrument modulates its voices with, beyond the lanes (ps_notes.lib).
+//
+//   syn = library("ps_synth.lib");   // `sy` is stdfaust's synths
+//   vib = syn.lfo(sync, hz, n, d, shape, start, SLOT);   // -1 … 1
+//
+// ## The LFO
+//
+// * **Free:** `hz` cycles a second.
+// * **Synced:** one cycle every n / d beats of the transport (ps_time.lib: whole numbers, d ≤ 24),
+//   the same values the step modules offer as rates. It reads the transport's position, so every
+//   peer of a room, which shares the transport, is on the same phase; a seek lands it where the beat is.
+// * **Shape** (`shape`, 0 … 1): one knob along six stops a fifth apart, sine, triangle, ramp up,
+//   square, ramp down, random (a new value each cycle, held), a blend of the two neighbours between.
+//   The square's edges, the ramps' drops and a random step take EDGE (4 ms), so no stop clicks. All
+//   start at 0 rising (ramp down at 0 falling), then `start` (0 … 1) moves the phase.
+// * **Rooms.** A synced LFO is the transport's, so it matches everywhere. A free one counts seconds
+//   (ps_time.lib, "The free LFOs' seconds"): alone from where the transport last started or jumped,
+//   in a room from the room's session clock. Alone it is a phasor at `hz` that starts over then, so
+//   turning `hz` bends its speed and never moves its phase. In a room the same phasor lands on the
+//   room's phase on its first sample (a late joiner too), and on a start or a jump, and is pulled
+//   onto it after: a change of `hz` moves the room's phase, and the pull bends the phasor there at
+//   0.5 … 1.5× its speed (up to a cycle), never a jump. Its random values come from `nt.draw`
+//   (room, slot, cycle), never `no.noise`, the cycle counted as the room counts it.
+//
+// One per instrument is cheap (a table, a few products). One per note voice is the instrument's
+// cost: measure it (ps-orbiters-faust-performance).
+//
+// ## The Orbiter's LFO bank
+//
+//   v = syn.bank(input);   // -1 … 1, times the LFO's Depth
+//
+// The Orbiter has nine LFOs (LFO 1 X … 3 Z, `lfoBankModel.ts`); a module reads one of them, `input`
+// 0 … 8 (its connection's live input). Their definitions arrive as hidden controls tagged `ps_lfo`
+// (five each: sync, hz, beats, shape, depth), written by the worklet from the main thread's bank
+// (`musicalTimeProcessor.ts`), never AudioParams. `hz` is the rate it runs at free (Hz, or a body of
+// the World at its octave, worked out on the main thread); `beats` the index of `LFO_RATES`, on the
+// transport's beat. Its random draws take the LFO's index as their slot, so every reader of one LFO,
+// an axis on the main thread too, draws the same. A free one is pulled onto its seconds alone as
+// well as in a room, as the main thread's follower is, so an axis and a module on one LFO agree.
+//##########################################################################################
+
+declare name "ps_synth";
+declare version "1.0.0";
+declare author "Plantasia Space";
+
+ma = library("maths.lib");
+ba = library("basics.lib");
+tm = library("ps_time.lib");
+nt = library("ps_notes.lib");
+psmb = library("ps_mixbus.lib");
+
+wrap(x) = x - floor(x);
+
+// A sine of a phase 0 … 1, from a table: `sin` in wasm is a call out to JavaScript.
+SINE = 2048;
+sine(p) = rdtable(SINE, sin(2 * ma.PI * ba.time / SINE), int(wrap(p) * SINE));
+// The same sine read between its points: what a delay line or a gain reads (a stepped read moves a
+// swept read by up to 1.8 samples at 48 kHz, a zipper on a comb).
+sineLin(p) = p : sineLinOf;
+sineLinOf(p) = tab(i) + (tab(i + 1) - tab(i)) * (x - i)
+with {
+  tab(j) = rdtable(SINE + 1, sin(2 * ma.PI * ba.time / SINE), j);
+  x = wrap(p) * SINE;
+  i = int(x);
+};
+
+// 1 on the unit's first sample, and on the sample the transport starts, or seeks, pauses or stops,
+// or a room's seconds take over: a free LFO lands on its seconds' phase then.
+land = ((1 - 1') + tm.running * (1 - tm.running') + tm.jump + tm.shared * (1 - tm.shared')) > 0;
+
+// Free: the phase and which cycle it is on (`free(hz)`: pulled in a room; `pulled(hz)`: always). The
+// phasor runs at `hz`; it lands on the seconds' phase (`tm.cycles`) and, in a room, is pulled onto it.
+free(hz) = freeOn(tm.shared, hz);
+pulled(hz) = freeOn(1, hz);
+freeOn(follow, hz) = track(land, 0.05, follow, hz / ma.SR, c, q)
+with {
+  // The target's rate, to 1/1024 Hz: an instrument's rate is smoothed, and a smoother settles a
+  // hair off its knob, differently on every peer; counted for hours that hair is a cycle.
+  hzT = floor(hz * 1024 + 0.5) / 1024;
+  c = tm.cycles(hzT) : _, !;
+  q = tm.cycles(hzT) : !, _;
+};
+
+// A phasor at `inc` cycles a sample, and which cycle it is on, kept on a target (`c` its cycle, `q`
+// its phase 0 … 1): landed on it where `lands` is 1, and while `on` pulled onto it, τ `tau` seconds,
+// the pull never past ±½ of the speed (a slow cycle drifts there, never runs back). Off, it runs
+// free and counts its own wraps; on, the count is the target's, carried across a wrap the two are on
+// either side of. Two parts, as ps_moddelay.lib's phasor: `n` whole 1/4096 cycles, `f` the rest,
+// 4096 times bigger, so a slow rate is not rounded away over a long run.
+//
+// Its signals arrive on wires (`trackOf`): a definition passed as an argument and used several times
+// is copied at every use before FAUST shares it, and a target this size made a module's compile take
+// minutes. Every function here that reads a signal more than once takes it the same way.
+track(lands, tau, on, inc, c, q) = (lands, on, inc, c, q) : trackOf(tau);
+trackOf(tau, lands, on, inc, c, q) = (step ~ (_, _, _)) : \(n, f, own).(at(n, f), select2(on, own, count(c + floor(q - gap(at(n, f))))))
+with {
+  Q = 4096;
+  at(n, f) = (n + f) / Q;
+  // Counts mod 65536, as the seconds' (and the main thread's) are.
+  count(x) = x + 65536 * (x < 0) - 65536 * (x >= 65536);
+  qn = floor(q * Q);
+  gap(p) = wrap(q - p + 0.5) - 0.5;
+  // Measured against where the phasor is about to be, so a locked one sits on the target, not a sample off.
+  pull(p) = on * max(-0.5 * inc, min(0.5 * inc, gap(p + inc) / (tau * ma.SR)));
+  step(n, f, k) = select2(lands, n2, qn), select2(lands, f2, q * Q - qn), select2(lands, count(k + (n2 < n)), c)
+  with {
+    a = f + (inc + pull(at(n, f))) * Q;
+    whole = floor(a);
+    f2 = a - whole;
+    m = n + whole;
+    n2 = m + Q * (m < 0) - Q * (m >= Q);
+  };
+};
+
+// Synced: the phase of an n / d-beat cycle and which cycle it is, from beat 0. In whole numbers, as
+// the step modules count: `whole · d` stays an exact float32 integer.
+synced(n, d) = u, s
+with {
+  wd = tm.whole * d;
+  r = (wd, n) : tm.imod;
+  inCycle = r + tm.frac * d;
+  more = floor(inCycle / n);
+  s = (wd - r) / n + more;
+  u = (inCycle - n * more) / n;
+};
+
+// A square's edge, a ramp's drop and a random step, seconds (lfoClock.ts LFO_EDGE_S).
+EDGE = 0.004;
+
+// Stop i of the Shape at phase p; e the edge (a share of the cycle), r / r0 this cycle's and the last
+// one's draw (0 … 1), u the phase before start: a random step glides from the cycle's start.
+// `sn` the sine it reads (`sine`, or `sineLin` for a delay line).
+stopAt(i, p, e, r, r0, u) = stopWith(sine, i, p, e, r, r0, u);
+stopWith(sn, i, p, e, r, r0, u) = ba.selectn(6, i, sn(p), tri, up, sq, 0 - up, 2 * (r0 + (r - r0) * min(1, u / max(e, 1e-9))) - 1)
+with {
+  tri = 4 * abs(wrap(p + 0.75) - 0.5) - 1;
+  up = select2(p < 1 - e, 1 - 2 * (p - (1 - e)) / max(e, 1e-9), 2 * p / (1 - e) - 1);
+  sq = max(-1, min(1, tri / max(2 * e, 1e-9)));
+};
+
+// The Shape at phase p, `shape` 0 … 1: the two stops it sits between, blended.
+shapeAt(shape, p, e, r, r0, u) = shapeWith(sine, shape, p, e, r, r0, u);
+shapeWith(sn, shape, p, e, r, r0, u) = stopWith(sn, i, p, e, r, r0, u) * (1 - t) + stopWith(sn, i + 1, p, e, r, r0, u) * t
+with {
+  s = max(0, min(1, shape)) * 5;
+  i = min(4, floor(s));
+  t = s - i;
+};
+
+// sync 0 free, 1 synced. -1 … 1. `slot` salts the random draws: the module's place in the rack, or
+// any constant of the instrument's.
+lfo(sync, hz, n, d, shape, start, slot) = select2(sync, free(hz) : out, synced(n, d) : out)
+with {
+  // The rate now, for the edge: free, or one cycle every n / d beats of the transport.
+  e = min(0.5, EDGE * select2(sync, hz, tm.rate * ma.SR * d / n));
+  out(p, c) = shapeAt(shape, wrap(p + start), e, nt.draw(slot, c), nt.draw(slot, c - 1), p);
+};
+
+// ── the bank ────────────────────────────────────────────────────────────────────────────
+// `LFO_RATES` (lfoClock.ts), n / d beats a cycle, by index: 8 bars … 1/32, the bars on the meter.
+rateN(r) = ba.selectn(15, r, 8 * tm.barN, 4 * tm.barN, 2 * tm.barN, tm.barN, 2, 3, 1, 3, 2, 1, 3, 1, 1, 1, 1);
+rateD(r) = ba.selectn(15, r, tm.barD, tm.barD, tm.barD, tm.barD, 1, 2, 1, 4, 3, 2, 8, 3, 4, 6, 8);
+
+// The nine definitions, one field at a time (LFO 1 X is 0 … LFO 3 Z is 8).
+bankSync  = par(i, 9, nentry("psLfoSync%i[ps_lfo:%i.sync][hide:1]", 0, 0, 1, 1));
+bankHz    = par(i, 9, nentry("psLfoHz%i[ps_lfo:%i.hz][hide:1]", 0.01, 0.001, 21, 0.000001));
+bankBeats = par(i, 9, nentry("psLfoBeats%i[ps_lfo:%i.beats][hide:1]", 6, 0, 14, 1));
+bankShape = par(i, 9, nentry("psLfoShape%i[ps_lfo:%i.shape][hide:1]", 0, 0, 1, 0.000001));
+bankDepth = par(i, 9, nentry("psLfoDepth%i[ps_lfo:%i.depth][hide:1]", 1, 0, 1, 0.000001));
+
+// LFO `input`'s place in the bank (0 … 8), and one field of its definition (`bankSync`, `bankHz`, …):
+// the one lookup every reader of the bank goes through.
+bankK(input) = int(max(0, min(8, input)));
+bankField(field, input) = field : ba.selectn(9, bankK(input));
+
+// LFO `input` of the bank (0 … 8), at its Depth: -1 … 1. Free it is pulled onto its seconds, synced
+// it keeps the transport's beat; on Play and a jump it lands there (an instrument's notes start on it).
+bank(input) = select2(sync, pulled(hz) : out, synced(rateN(beats), rateD(beats)) : out) * depth
+with {
+  k = bankK(input);
+  sync = bankField(bankSync, input);
+  hz = bankField(bankHz, input);
+  beats = bankField(bankBeats, input);
+  shape = bankField(bankShape, input);
+  depth = bankField(bankDepth, input);
+  e = min(0.5, EDGE * select2(sync, hz, tm.rate * ma.SR * rateD(beats) / rateN(beats)));
+  out(p, c) = shapeAt(shape, p, e, nt.draw(k, c), nt.draw(k, c - 1), p);
+};
+
+// ── the no-jump form: what an effect reads ──────────────────────────────────────────────
+//   w = syn.glide(input);                 // its phase, cycle and speed (cycles a sample, as it moves)
+//   r = syn.glideRate(input);             // its own rate, cycles a sample (no pull in it)
+//   v = syn.glideAt(input, p, c, inc);     // −1 … 1 at its Depth, at phase p (may run past 1) of cycle c
+//   w = syn.glideHz(hz), syn.glideBeats(n, d);  // a fixed rate's phase and cycle (glideHz free, pulled only onto a room it joins)
+//
+// A delay line or a gain must never jump. So an effect does not land LFO `input` at Play or a seek
+// as an instrument does: one phasor at the LFO's rate (free its Hz, synced one cycle per its Beats
+// at the tempo) is pulled onto where the LFO is (its seconds free, the beat synced while the
+// transport runs), τ 0.25 s, never past ±½ of the speed, and lands only on the unit's first sample.
+// A Play, a seek, a new rate or another input bends it there; a main-thread axis on the same LFO is
+// where it settles. Stopped, a synced one runs free at the tempo. Its speed glides to a new rate
+// (≈ 23 ms), and the edges follow the speed: a square's edge stays 4 ms through a jump of rate.
+glide(input) = (on, inc, c, q) : \(on, inc, c, q).(track(1 - 1', 0.25, on, inc, c, q) : \(p, cy).(p, cy, max(inc, moved(p))))
+with {
+  // The speed the phase moves, glided: faster than `inc` while it is pulled onto the LFO.
+  moved(p) = select2(1 - 1', abs(wrap(p - p' + 0.5) - 0.5), 0) : psmb.smoo;
+  sync = bankField(bankSync, input);
+  hz = bankField(bankHz, input);
+  beats = bankField(bankBeats, input);
+  n = rateN(beats);
+  d = rateD(beats);
+  inc = glideRate(input);
+  hzT = floor(hz * 1024 + 0.5) / 1024;
+  c = select2(sync, (tm.cycles(hzT) : _, !), (synced(n, d) : !, _));
+  q = select2(sync, (tm.cycles(hzT) : !, _), (synced(n, d) : _, !));
+  on = select2(sync, 1, tm.running);
+};
+
+// LFO `input`'s rate, cycles a sample, glided (≈ 23 ms): what `glide`'s phasor runs at before any
+// pull. A second phasor that must keep the LFO's own speed (the Multimode's Spin) runs on this, not
+// on `glide`'s speed, which is faster or slower while the phase is pulled.
+glideRate(input) = select2(sync, hz / ma.SR, tm.rate * rateD(beats) / rateN(beats)) : glideInc
+with {
+  sync = bankField(bankSync, input);
+  hz = bankField(bankHz, input);
+  beats = bankField(bankBeats, input);
+};
+
+// LFO `input` at phase p of cycle c (`glide`'s or a `trail`'s, or a read o cycles on: p + o): its
+// Shape at its Depth, the sine read between its points. The square's edges and the ramps' drops take
+// 4 ms at `inc`, the speed `glide` says the phase moves (faster than the LFO's rate while it is
+// pulled onto it), so a pull never sharpens an edge. Shape and Depth are smoothed: a knob's
+// steps, another input. A random value is drawn for the cycle the phase starts, taken as it wraps
+// (a seek that moves the count waits for the next wrap, then glides there from the value it held).
+// −1 … 1.
+glideAt(input, p, c, inc) = (p, c, inc) : glideAtOf(input);
+glideAtOf(input, p, c, inc) = shapeWith(sineLin, shape, x, e, nt.draw(k, now), nt.draw(k, was), x) * depth
+with {
+  k = bankK(input);
+  shape = bankField(bankShape, input) : psmb.smoo;
+  depth = bankField(bankDepth, input) : psmb.smoo;
+  x = wrap(p);
+  cc = int(c + floor(p)) & 65535;
+  wrapped = (x < x') | (1 - 1');
+  // The cycle drawn now and the one before, both taken as the phase wraps.
+  drawn = (\(n0, w0).(select2(wrapped, n0, cc), select2(wrapped, w0, select2(1 - 1', n0, cc - 1)))) ~ (_, _);
+  now = drawn : _, !;
+  was = drawn : !, _;
+  e = min(0.5, EDGE * abs(inc) * ma.SR);
+};
+
+// A speed glided to its target (≈ 23 ms). A float32 one-pole stalls short of a tiny target by about
+// 1e-4 of it (a speed 0.01 % off for ever): within 5e-4 of the target it snaps onto it.
+glideInc(x) = x : psmb.smoo : \(y).(select2(abs(y - x) <= 0.0005 * x, y, x));
+
+// A second reader of a `glide` (`p`, `c`, `inc`), `o` cycles behind it (a Spread, a Phase): its own
+// phase and cycle, kept there as tightly as the speed allows, never past ½ of it off, so a Spread
+// turned, a seek or both at once bend it there, its speed 0.5 … 1.5×. Starts on its place.
+trail(p, c, inc, o) = (p, c, inc, o) : \(p, c, inc, o).(track(1 - 1', 1 / ma.SR, 1, inc, c + floor(p - o), wrap(p - o)));
+
+// A fixed rate the no-jump way (a One module's and a module's own wobble: no bank): its phase and
+// cycle. A phasor at the rate, its speed glided: the rate follows a knob (a One module's Amount), and
+// a pull onto seconds × rate for good would move the target by the seconds × the change at every
+// turn, minutes in a detune. So it runs free: a turn changes its speed only. It lands on its
+// seconds' phase on the unit's first sample only. When a room's seconds take over (`tm.shared`
+// turning on), it is pulled onto the room's phase as `glide` is (τ 0.25 s, never past ±½ of its
+// speed: a gain or a delay time never jumps) until it has met it (within MET of a cycle), then runs
+// free again. It runs at its target's rate (to 1/1024 Hz), so once met it stays there: a unit made
+// before its voice joins a room ends on the room's phase, as every peer's does. A Play, a seek or a
+// stop never moves it (alone the seconds restart at a Play: a landing or a pull there would move the
+// sound on every Play). Its cycle is the room's while pulled, its own count otherwise. Give it the
+// rate as asked, unsmoothed (it glides the speed itself): its target (`tm.cycles`) and its speed are
+// then worked out per block, only the target's last term per sample.
+glideHz(hz) = (1 - 1', joins, inc, c, q) : glideHzOf
+with {
+  joins = tm.shared * (1 - tm.shared');
+  inc = hzT / ma.SR : glideInc;
+  hzT = floor(hz * 1024 + 0.5) / 1024;
+  c = tm.cycles(hzT) : _, !;
+  q = tm.cycles(hzT) : !, _;
+};
+// Pulling: from a room's takeover until the phase is within MET of the target (the last sample's
+// phase, one step on, against the target now), or the room is left (alone the seconds restart at a
+// Play: a pull there would move it).
+glideHzOf(first, joins, inc, c, q) = (meet ~ (_, _)) : !, _, _
+with {
+  MET = 0.00025;
+  meet(was, pp) = ((joins + was * tm.shared * (abs(wrap(q - pp - inc + 0.5) - 0.5) > MET)) > 0) <: _, track(first, 0.25, _, inc, c, q);
+};
+
+// A fixed note value the no-jump way (a One module's on the beat): its phase and cycle, one cycle
+// per n / d beats, pulled onto the transport's beat while it runs, free at the tempo stopped, as
+// `glide` is on Beats.
+glideBeats(n, d) = (inc, c, q) : \(inc, c, q).(track(1 - 1', 0.25, tm.running, inc, c, q))
+with {
+  inc = tm.rate * d / n : glideInc;
+  c = synced(n, d) : !, _;
+  q = synced(n, d) : _, !;
+};
+
+// How far along its segment an envelope stage is at u of its time (both 0 … 1), for bend c (−1 … 1):
+// the quadratic Bézier from (0, 0) to (1, 1) whose control is ((1 − c) / 2, (1 + c) / 2). 0 is
+// straight, + fast at the start, − slow. The design library's `curveShape`: what the panel draws.
+curve(c, u) = (1 + k) * t - k * t * t
+with {
+  k = max(-1, min(1, c));
+  x = max(0, min(1, u));
+  den = 1 - k + sqrt((1 - k) * (1 - k) + 4 * k * x);
+  t = 2 * x / max(den, 1e-9);
+};
+
+// en.adsr with its attack, decay and release bent by `curve` (ca, cd, cr: −1 … 1). The same timing:
+// the attack rises from where the envelope is when the gate rises (0 from silence; a voice struck
+// again while it still sounds, as a generator re-strikes it every step, rises from its release level
+// instead of dropping to 0 in one sample, a click); a note let go falls from wherever it was. All
+// three bends at 0 are en.adsr's straight segments.
+// The gate goes in as a wire (`gate : adsrOf`): named inside, a long gate (a Sampler's, which carries
+// its read) would be expanded at every use, per voice, slowing the compile for the same code.
+adsr(at, dt, sl, rt, ca, cd, cr, gate) = gate : adsrOf(at, dt, sl, rt, ca, cd, cr);
+adsrOf(at, dt, sl, rt, ca, cd, cr) = \(gate).((\(prev).(level(prev))) ~ _
+with {
+  an = max(1, at * ma.SR);
+  dn = max(1, dt * ma.SR);
+  rn = max(1, rt * ma.SR);
+  // Samples since the gate rose; held while it is down, so the release starts from that level.
+  atime = +(gate) ~ *(gate' >= gate);
+  ua = atime / an;
+  ud = (atime - an) / dn;
+  rtime = (+(1) : *(gate == 0)) ~ _;
+  R = curve(cr, rtime / rn);
+  // The level the envelope had when the gate last rose: the attack's floor.
+  level(prev) = select2(ua < 1, select2(ud < 1, sl, 1 - (1 - sl) * curve(cd, ud)), from + (1 - from) * curve(ca, ua)) * (1 - R) : max(0)
+  with {
+    from = (\(held).(select2(gate > gate', held, prev))) ~ _;
+  };
+});
+
+// en.adsr with a loop, as `adsr` (its curves, its timing) plus `loop`: 0 Off (exactly `adsr`),
+// 1 AD-R, 2 ADR-R. While the gate is up a loop repeats its segments: AD-R the attack and the decay,
+// from the level it is at (the sustain level) up to 1 and back; ADR-R the attack, the decay and a
+// release to 0, then the attack from 0. Key up: the release, from wherever it is. A loop wraps the
+// envelope's sample counter and starts its attack from the level held at the wrap, so it never
+// jumps; switched (on, off or to the other loop) past the attack it wraps at once and rises from the
+// level it is at. No loop
+// after key up (a released note always ends, so its note voice frees).
+// The gate goes in as a wire, as `adsr`'s.
+adsrLoop(at, dt, sl, rt, ca, cd, cr, loop, gate) = gate : adsrLoopOf(at, dt, sl, rt, ca, cd, cr, loop);
+adsrLoopOf(at, dt, sl, rt, ca, cd, cr, loop) = \(gate).((gate : (step ~ (_, _, _)) : !, !, _) * (1 - R) : max(0)
+with {
+  an = max(1, at * ma.SR);
+  dn = max(1, dt * ma.SR);
+  rn = max(1, rt * ma.SR);
+  rise = gate > gate';
+  // Where a loop wraps its counter: after the decay (AD-R) or after its own release (ADR-R).
+  end = an + dn + (loop == 2) * rn;
+  // The counter t (samples since the gate rose, or since the last wrap), the attack's start level s,
+  // and the level y, each from the last sample's.
+  step(tp, sp, yp, g) = t, s, ads
+  with {
+    // A loop wraps at its end; a change of Loop while held, past the attack, wraps at once, so the
+    // new shape starts from the level the old one left (ADR-R's release never jumps up to a sustain).
+    wraps = (g > 0) * (1 - rise) * (((loop > 0) * (tp + 1 >= end)) + ((loop != loop') * (tp >= an)) > 0);
+    t = select2(rise, select2(g > 0, tp, select2(wraps, tp + 1, 0)), 1);
+    s = select2(rise, select2(wraps, sp, yp), 0);
+    ua = t / an;
+    ud = (t - an) / dn;
+    ur = (t - an - dn) / rn;
+    held = select2(loop == 2, sl, sl * (1 - curve(cr, ur)));
+    ads = select2(ua < 1, select2(ud < 1, held, 1 - (1 - sl) * curve(cd, ud)), s + (1 - s) * curve(ca, ua));
+  };
+  rtime = (+(1) : *(gate == 0)) ~ _;
+  R = curve(cr, rtime / rn);
+});
+
+//---------------------------------- band-limited oscillators -------------------------------
+// The polyBLEP residual for a phase t (0 … 1) moving dt a sample: it rounds the jump at the wrap
+// over one sample each side, shaped for a jump of 2 (a saw's). Measured against a four-sample (cubic
+// B-spline) residual, which pushes the aliases below 16 kHz from about −40 dB to −60 dB: that one
+// costs about 0.7 % of a core more per note voice, over the budget (the Subtractive Synth's spec).
+blep(dt, t) = blepG(dt, t, 1, 1);
+// The same residual with each side switchable: `okPre` the side before a wrap (the look-ahead),
+// `okPost` the side after. A hard-synced oscillator turns its own off around its master's wrap.
+blepG(dt, t, okPre, okPost) = select2(t < dt, select2(t > 1 - dt, 0, okPre * (b * b + b + b + 1)), okPost * (a + a - a * a - 1))
+with {
+  a = t / dt;
+  b = (t - 1) / dt;
+};
+// A band-limited saw read at phase t, −1 … 1.
+saw(dt, t) = 2 * t - 1 - blep(dt, t);
+
+// The sub: a square one octave down, read off the main phase. Its phase is (p + h) / 2, h flipping
+// on every wrap of p, so it never drifts from the oscillator; its edges are band-limited too.
+subSquare(dt, p) = sq
+with {
+  q = subPhase(p);
+  d2 = dt * 0.5;
+  q2 = ma.frac(q + 0.5);
+  sq = select2(q < 0.5, -1, 1) + blep(d2, q) - blep(d2, q2);
+};
+
+// The sub's phase: half the main phase's speed, (p + h) / 2 with h flipping on every wrap of p.
+subPhase(p) = (p + h) * 0.5
+with {
+  h = (_ <: select2(p < p', _, 1 - _)) ~ _;
+};
+
+// White noise, its own sequence per note voice (an LCG with its own increment): the voices'
+// noises are uncorrelated. A timbre, not a choice: not sample-identical between room peers.
+voiceNoise(i) = (+(12345 + 2 * 104729 * i) : *(1103515245)) ~ _ : /(2147483647.0);

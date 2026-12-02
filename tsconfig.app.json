@@ -1,0 +1,10 @@
+{
+  // The code that runs in a browser: the app and the dev pages. No Node types, so `process`,
+  // `Buffer` or `node:` imports fail here; Vite's own types come from src/vite-env.d.ts.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "types": []
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx", "dev/**/*.ts", "dev/**/*.tsx"]
+}

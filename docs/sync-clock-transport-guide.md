@@ -3,8 +3,8 @@
 A guide to the system that keeps multiple players in time — across tabs, across devices, and
 (the part we are extending) across multiple orbiters on one screen.
 
-This is the **conceptual map**. For the file-by-file reference (APIs, gotchas, common mistakes)
-see the skill `.agents/skills/ps-orbiters-sync-transport/SKILL.md`. For the bar-quantized-start
+This is the **conceptual map**. For the rules the sync code follows see
+`src/sync/sync_design_standard.md`. For the bar-quantized-start
 design notes see `docs/bar-quantized-start-and-transport.md`. This guide exists so we stop
 re-inventing what is already built — when we add a feature, we plug into *this* model.
 
@@ -43,7 +43,7 @@ current beat from *its own* clock — no need to stream the beat itself:
 currentBeat(now) = (now - epoch) / (60_000 / bpm)
 ```
 
-Owned by **`SyncCoordinator`** (`src/sync/SyncCoordinator.js`). One entry point to change it:
+Owned by **`SyncCoordinator`** (`src/sync/SyncCoordinator.ts`). One entry point to change it:
 `syncCoordinator.setTempo(bpm)`. That updates `Tone.Transport.bpm`, preserves phase, and
 publishes to the other participants. Writing `Tone.Transport.bpm.value` directly desyncs everyone.
 This is the Ableton-Link-equivalent model.
@@ -57,7 +57,7 @@ source. It comes in two forms with **one identical interface**:
 | Form | File | Source of "now" | Used for |
 |------|------|-----------------|----------|
 | Single-device | `src/sync/localClock.js` | `Date.now()` + a fixed epoch | tabs / orbiters on one machine |
-| Network | `src/sync/sharedClock.js` (`BeatTimeline`) | server epoch + latency offset | players across the internet |
+| Network | `src/sync/sharedClock.ts` (`BeatTimeline`) | server epoch + latency offset | players across the internet |
 
 Both expose the same read seam:
 
@@ -193,16 +193,16 @@ adding a tier of participant, not a second sync system.
 
 | Concern | File |
 |---------|------|
-| Timeline owner, tempo entry point, echo suppression | `src/sync/SyncCoordinator.js` |
-| Adapter tier selection (`?room=`) | `src/sync/init.js` |
-| Tier 1 — same browser | `src/sync/adapters/BroadcastChannelAdapter.js` |
-| Tier 2 — network (Connect) | `src/sync/adapters/WebSocketSyncAdapter.js` |
+| Timeline owner, tempo entry point, echo suppression | `src/sync/SyncCoordinator.ts` |
+| Adapter tier selection (`?room=`) | `src/sync/init.ts` |
+| Tier 1 — same browser | `src/sync/adapters/BroadcastChannelAdapter.ts` |
+| Tier 2 — network (Connect) | `src/sync/adapters/WebSocketSyncAdapter.ts` |
 | Neutral clock — single device | `src/sync/localClock.js` |
-| Neutral clock — network | `src/sync/sharedClock.js` |
-| Launch-quantize grid (single owner) | `src/sync/launchGrid.js` |
+| Neutral clock — network | `src/sync/sharedClock.ts` |
+| Launch-quantize grid (single owner) | `src/sync/launchGrid.ts` |
 | Transport wrapper (`Tone.Transport`) | `src/audio/transport/index.js` |
 | Quantized start gates | `src/audio/AudioEngineAdapter.js` (`_shouldQuantizeStart` / `_computeBarDelayMs` / `_sharedClockBeat`) |
-| Manual audio offset (per-device latency calibration) | `src/config/audioOffset.js` (value) + `WrapGridState.computeAlignedSourcePositionMs` `outputLeadMs` (applied) — see `bar-quantized-start-and-transport.md` §"Manual audio offset" |
+| Manual audio offset (per-device latency calibration) | `src/config/audioOffset.ts` (value) + `WrapGridState.computeAlignedSourcePositionMs` `outputLeadMs` (applied) — see `bar-quantized-start-and-transport.md` §"Manual audio offset" |
 | Beat-grid mirror for waveform | `src/audio/wrap/WrapGridState.js` |
 
 ---

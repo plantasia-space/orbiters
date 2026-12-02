@@ -1,0 +1,41 @@
+//################################## ps_analog.lib #########################################
+// The Analog Synth's own blocks: what its two oscillators, their hard sync and its two
+// state-variable filters need beyond ps_synth.lib (saws, the sub's square, the LFO, the envelopes)
+// and ps_filters.lib (the cutoff's octave table, the SVF stage, the saturator).
+//
+//   al = library("ps_analog.lib");   // `an` is stdfaust's analyzers
+//   g = oct : al.gOf;                       // a cutoff in octaves → the TPT coefficient tan(π·f/SR)
+//
+// Per sample nothing here calls a transcendental function: in wasm each is a call out to JavaScript.
+//##########################################################################################
+
+declare name "ps_analog";
+declare version "1.0.0";
+declare author "Plantasia Space";
+
+ma = library("maths.lib");
+ba = library("basics.lib");
+fi2 = library("ps_filters.lib");
+fm = library("ps_fm.lib");
+syn = library("ps_synth.lib");
+
+//---------------------------------- the filter's coefficient -------------------------------
+// g = tan(x) from a table over the normalized frequency x = π · f / SR, 0 … 0.45 π (the Nyquist
+// clamp), read between its two nearest cells: no sample rate in the table, so it holds when the
+// rate changes. Against ps_filters.lib's rational `tanOf` it is two reads and no division.
+G_SIZE = 1024;
+X_TOP = 0.45 * ma.PI;
+tanWave = tan(float(ba.time) * X_TOP / (G_SIZE - 1));
+tanAt = \(hz).(fi2.lerpTable(G_SIZE, tanWave, hz * ((G_SIZE - 1) * ma.PI / X_TOP / ma.SR)));
+// A cutoff in octaves, clamped to the filter's range, to its stage coefficient. By composition: the
+// octave is read several times on the way.
+gOf = max(fi2.O_MIN) : min(fi2.oMax) : \(o).(fi2.hzAt(o)) : min(fi2.fMax) : tanAt;
+
+//---------------------------------- the oscillators ----------------------------------------
+// ps_synth.lib's polyBLEP residual with each side switchable (`syn.blepG`): a hard-synced
+// oscillator's own wrap corrections step aside around its master's wrap (analog.dsp).
+blepG = syn.blepG;
+
+// The sub: ps_synth.lib's square one octave down off the main phase, or under a Sine a sine at the
+// same half phase. `sS` is the Sine weight (glided), so a change of shape crossfades. dt, p: wires.
+sub(sS) = \(dt, p).((syn.subSquare(dt, p), (syn.subPhase(p) : fm.sine)) : \(sq, sn).(sq + sS * (sn - sq)));

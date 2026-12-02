@@ -1,0 +1,315 @@
+//################################## ps_notes.lib #########################################
+// Notes at audio rate: the lanes every note module works on (MODULE_DESIGN_STANDARD.md, "Notes").
+//
+//   nt = library("ps_notes.lib");
+//   process = nt.entry(8) : play(8);      // a notes instrument, standalone
+//
+// ## Lanes
+//
+// A note travels as one lane: three signals, FAUST's raw names, in this order:
+//
+//   gate   1 while the note is held, 0 after its off (its release runs on the same lane)
+//   key    the MIDI note number
+//   vel    the velocity, 0 … 127
+//
+// n lanes are 3n signals, lane by lane: gate0, key0, vel0, gate1, key1, vel1, …
+//
+// Between the note modules a lane has a fourth signal, after vel:
+//
+//   beat   the beat the note started on, in ticks of 1/24 beat (0 … BEAT_TICKS − 1, wrapped like the
+//          transport): a generator's step, or the beat its player stamped. It holds between notes,
+//          as key does. Random and Velocity draw from it (MIDI standard §5, §7).
+//
+// * `entry(n)` is where notes come in: n lanes of controls, in a `lanes` group, that the worklet's
+//   note layer writes on their own samples (`engines/faust/noteVoicesProcessor.ts`). Nothing else
+//   writes them. They are tagged `ps_notes:lane`: the engine's controls, never a parameter's. A composed voice has one entry, at the head of its chain.
+//   `chainEntry(n)` is the same with each lane's beat (`beat%i`): the head of a chain of note modules.
+// * A generator or MIDI effect is `notes(n)`: n four-signal lanes in, n × k out, k its manifest's
+//   `lanesOut` (1 unless it adds notes). The first n lanes out are the notes that came in, as it
+//   changed them; lanes it adds follow, copy c of lane i at c · n + i.
+// * `toPlay(n)` drops the beats: what leaves the last note module for the instrument.
+// * A notes instrument is `play(n)`: n three-signal lanes in, stereo out, one note voice per lane.
+//
+// The lane count is fixed at compile time and flows through the chain: the instrument has as many
+// note voices as lanes reach it.
+//##########################################################################################
+
+declare name "ps_notes";
+declare version "1.1.0";
+declare author "Plantasia Space";
+
+ba = library("basics.lib");
+si = library("signals.lib");
+
+//---------------------------------- the entry ---------------------------------------------
+// n lanes of controls. `key` holds between notes, so a release keeps its pitch.
+entry(n) = par(i, n, lane(i))
+with {
+  lane(i) = checkbox("h:lanes/gate%i[ps_notes:lane]"), nentry("h:lanes/key%i[ps_notes:lane]", 60, 0, 127, 1), nentry("h:lanes/vel%i[ps_notes:lane]", 0, 0, 127, 1);
+};
+
+// A note's beat, in ticks: 24 a beat, so a step of every rate the generators offer (n / d beats,
+// d dividing 24) starts on a whole tick. Wrapped where the transport wraps (ps_time.lib, WRAP):
+// 645120 · 24 < 2^24, exact in single precision.
+TICKS = 24;
+BEAT_TICKS = 15482880;
+
+// The entry of a chain of note modules: the lanes, each with the beat its note started on (`beat%i`,
+// written with the gate on the note's own sample).
+chainEntry(n) = par(i, n, lane(i))
+with {
+  lane(i) = checkbox("h:lanes/gate%i[ps_notes:lane]"), nentry("h:lanes/key%i[ps_notes:lane]", 60, 0, 127, 1), nentry("h:lanes/vel%i[ps_notes:lane]", 0, 0, 127, 1),
+            nentry("h:lanes/beat%i[ps_notes:lane]", 0, 0, 15482879, 1);
+};
+
+// The lanes for the instrument: each lane's beat dropped.
+toPlay(n) = par(i, n, (_, _, _, !));
+
+// The tick step s starts on, for a step n / d beats long (a generator's note): s · n · (24 / d), in
+// 32-bit whole numbers (s · n stays under 2^24 for every rate). d must divide 24, as every rate the
+// generators offer does; a bar of 5 or 7 eighths (barD) gets coarser ticks, the same on every peer.
+stepTick(s, n, d) = (int(s) * int(n) * int(TICKS / int(d))) % BEAT_TICKS;
+
+//---------------------------------- bypass, in the note domain -----------------------------
+// A generator's or MIDI effect's bypass (the `bypass` switch of its slot) acts from the next note
+// on: each lane out latches the switch when a note begins on it, coming in (its source lane's gate
+// rises) or made by the module (its own gate rises: a generator's step, an echo's repeat). A note
+// already sounding ends as it began. Bypassed, the notes that came in pass unchanged and every
+// added lane is released (its gate falls; its key, vel and beat hold, so its release sounds where
+// it was); a bypassed generator plays only what comes in, silence on an empty entry.
+//
+//   bypass(n, k, fx): fx takes n four-signal lanes and puts out n × k.
+bypass(n, k, fx) = si.bus(4 * n) <: (fx, si.bus(4 * n)) : (si.bus(all) <: par(j, k * n, out(j)))
+with {
+  all = 4 * k * n + 4 * n;
+  dry = 4 * k * n;                     // where the lanes that came in start, after fx's
+  pick(c) = ba.selector(c, all);
+  // Lane j out: its own four signals from fx, and the four of the lane in it came from.
+  out(j) = par(s, 4, pick(4 * j + s)), par(s, 4, pick(dry + 4 * (j % n) + s)) : choose(j < n);
+  // passes: a lane that came in, not one the module added.
+  choose(passes, wg, wk, wv, wb, ig, ik, iv, ib) = gate, key, vel, beat
+  with {
+    begins = (ig > ig') | (wg > wg');
+    held = checkbox("bypass") : ba.sAndH(begins);    // the switch as it was when this note began
+    gate = select2(held, wg, select2(passes, 0, ig));
+    key  = select2(held, wk, select2(passes, wk, ik));
+    vel  = select2(held, wv, select2(passes, wv, iv));
+    beat = select2(held, wb, select2(passes, wb, ib));
+  };
+};
+
+//---------------------------------- taps, for the screens ----------------------------------
+// tap(n): n four-signal lanes pass unchanged, and each is read into one hidden bargraph (`lane%i`,
+// tagged `ps_notes:tap`) that the worklet's note layer reads after every block, to tell the main
+// thread the notes at that point of the chain. The composer puts one after every generator and MIDI
+// effect, in a group named for its slot (`tap0`, `tap1`, …); the entry has none (the main thread
+// knows what it sends in). Display only: nothing in the program reads it back.
+//
+// One number per lane, exact in single precision (under 2^24):
+//   ((onsets mod 256) · 2 + gate) · 16384 + key · 128 + vel
+// `onsets` counts the gate's rises, so a note that begins and ends within one block, or begins again
+// at once, still shows.
+tap(n) = par(i, n, lane(i))
+with {
+  lane(i, g, k, v, b) = attach(g, read(g, k, v) : hbargraph("lane%i[ps_notes:tap][hide:1]", 0, 8388608)), k, v, b;
+  read(g, k, v) = ((onsets(g) * 2 + (g > 0)) * 16384 + int(max(0, min(127, k))) * 128 + int(max(0, min(127, v))));
+  onsets(g) = (g > 0) > (g' > 0) : (+ : %(256)) ~ _;
+};
+
+//---------------------------------- the seed ----------------------------------------------
+// A random draw is the same on every peer: it comes from (room, slot, step), never from `no.noise`,
+// whose sequence depends on when an instance started.
+//
+// * `room` is one number per room (0 alone), from the room's id. Hidden and tagged (`ps_notes:room`)
+//   like the transport, one per slot using it; the engine's notes unit writes it (`notesRoom.ts`).
+// * `slot` is the module's place in the rack, a compile-time constant the composer passes as SLOT.
+// * `step` is the step index the module is on (from ps_time.lib), a signal; for a note, its beat.
+//
+// Integer arithmetic only (32-bit, wrapping), so every platform draws the same numbers.
+room = nentry("psNotesRoom[ps_notes:room][hide:1]", 0, 0, 16777215, 1);
+
+// The hash is written point-free, never with names: a `with` name used twice copies its expression, and three
+// nested hashes copied the step's expression hundreds of times into every note voice that draws (a
+// Sampler's compile went from 5.5 s to 0.67 s at 8 voices). The compiled code is the same either way.
+mix32 = _ <: _, (_ >> 16) : xor;
+hash = int : mix32 : *(73244475) : mix32 : *(73244475) : mix32;
+
+// A whole number from (room, slot, step), then one in [0, 1).
+seed(slot, step) = ((room : hash) + slot : hash) + int(step) : hash;
+draw(slot, step) = (seed(slot, step) & 65535) / 65536.0;
+
+// A note's draw: from (room, slot, the beat it started on, its key, plus a salt for a second draw).
+// Every peer draws the same for the same note, whenever and in whatever order it reached it. A key
+// struck again within one tick (the transport stopped, a trill, a roll) is stamped a tick later (the
+// router for a live note, the note layer for its players), so it still draws afresh.
+noteDraw(slot, beat, key) = ((seed(slot, beat) + int(key) : hash) & 65535) / 65536.0;
+
+//---------------------------------- state carried into a room ----------------------------
+// The one state a note module may keep, a running count (Random's Alternate walk), travels in the
+// deck's join snapshot so a late joiner reads on where the room is. carry(i) takes a module's own
+// count (mod 4096) and puts out the count it plays with: its own plus a hidden offset the engine
+// writes (`carry%i`), reported in a hidden bargraph (`carried%i`). A joiner sets the offset so its
+// count reads what the snapshot's did. Both tagged `ps_notes:carry`: the engine's, never a parameter.
+carry(i) = \(x).((int(x) + int(nentry("carry%i[ps_notes:carry][hide:1]", 0, 0, 4095, 1))) % 4096
+  <: attach(_, hbargraph("carried%i[ps_notes:carry][hide:1]", 0, 4096)));
+
+//---------------------------------- a walk every peer takes alike -------------------------
+// Random's Alternate: one place per note the module has seen, so a running count (the one carried
+// state, `carry(0)`), counted in an order every peer sees alike (notes beginning on one sample by key,
+// then lane). Draws need no count: a note draws from its beat and key (`noteDraw`).
+//
+//   walked(n): n lanes in, out the same lanes then the count of notes begun before this sample
+//   (4n + 1 signals, the "walked bus"), mod 4096.
+//   walkedLane(n, i): lane i's gate, key, vel, beat, from the walked bus.
+//   walkedPlace(n, i): how many notes came before lane i's: the count, then its turn among every
+//   note beginning on this sample.
+walked(n) = si.bus(4 * n) <: (si.bus(4 * n), total)
+with {
+  starts = si.bus(4 * n) <: par(i, n, (ba.selector(4 * i, 4 * n) : \(g).(g > g'))) :> _;
+  total = starts : \(s).((int(((\(x).((int(x) + s) % 4096)) ~ _) : carry(0)) - int(s) + 4096) % 4096);
+};
+
+walkedLane(n, i) = si.bus(4 * n + 1) <: par(s, 4, ba.selector(4 * i + s, 4 * n + 1));
+
+walkedPlace(n, i) = si.bus(W) <: ba.selector(4 * n, W), rank : +
+with {
+  W = 4 * n + 1;
+  on(j) = ba.selector(4 * j, W) : \(g).(g > g');
+  K(j) = ba.selector(4 * j + 1, W);
+  before(j) = si.bus(W) <: on(j), K(j), K(i)
+            : \(oj, kj, ki).(oj * ((kj < ki) | ((kj == ki) & (j < i))));
+  rank = si.bus(W) <: par(j, n, before(j)) :> _;
+};
+
+//---------------------------------- the panic count ---------------------------------------
+// A panic (an all-off: the keys' panic, an instrument bypass) only drops the entry's gates, so it
+// can't reach a note a module holds past its key-up (Note Length's lengthened and latched notes).
+// The worklet's note layer raises this count on the sample of every all-off
+// (`noteVoicesProcessor.ts`); a module that holds notes releases them when it changes
+// (`panicked`). Hidden, tagged `ps_notes:panic`: the engine's, never a parameter. A rebuilt program
+// starts silent, so it needs none.
+panic = nentry("psNotesPanic[ps_notes:panic][hide:1]", 0, 0, 1048575, 1);
+panicked = panic != panic';
+
+//---------------------------------- the tonality -------------------------------------------
+// The tonality the Orbiter plays in now (Deck.tonality, MODULE_DESIGN_STANDARD.md §6.2), as data:
+// two hidden controls, tagged `ps_notes:tonality`, that the engine's notes unit writes whenever it
+// changes. Never a parameter. A mask is a scale as 12 bits of semitones above its root (bit i =
+// interval i); no scale is 4095, every semitone.
+tonalityRoot = nentry("psTonalityRoot[ps_notes:tonality][hide:1]", 0, 0, 11, 1);
+tonalityMask = nentry("psTonalityMask[ps_notes:tonality][hide:1]", 4095, 0, 4095, 1);
+
+//---------------------------------- note arithmetic ----------------------------------------
+// Pitch, Scale and the modules after them share it. Keys are whole numbers carried as floats.
+// Everything is unrolled at compile time over the 12 bits of a mask: no tables, no loops.
+
+// x modulo 12, 0 … 11 for any whole x, negatives included.
+mod12(x) = x - 12 * floor(x / 12);
+
+// Bit b of a mask, 0 or 1.
+bit(mask, b) = (int(mask) >> int(b)) & 1;
+
+// Is key t in the scale (root, mask)?
+inScale(root, mask, t) = bit(mask, mod12(t - root));
+
+// A key folded into the MIDI range 0 … 127 by whole octaves.
+foldMidi(k) = k + 12 * ceil(max(0, 0 - k) / 12) - 12 * ceil(max(0, k - 127) / 12);
+
+// A key's frequency in Hz, from a 128-cell table filled once when the unit starts. An instrument
+// uses this, never `ba.midikey2hz(k)` on a lane: a lane from a generator changes per sample, so a
+// `pow` on it runs every sample for every voice (several times the cost of the whole generator),
+// where a lookup costs nothing. A bend multiplies it by `pow(2, bend / 12)` of its own, which
+// stays once per block while the bend is a control.
+hz(k) = rdtable(128, ba.midikey2hz(ba.time), int(max(0, min(127, k))));
+
+// The same for a key between whole notes (a glide, a vibrato): two cells of the table, joined by a
+// straight line. Under a cent from the exact curve, for two lookups and no `pow`.
+hzf(k) = a + (b - a) * f
+with {
+  kc = max(0, min(127, k));
+  k0 = floor(kc);
+  f = kc - k0;
+  a = hz(k0);
+  b = hz(k0 + 1);
+};
+
+// How many notes of the mask sit at or below interval r.
+countTo(mask, r) = sum(b, 12, bit(mask, b) * (b <= r));
+// The interval of the mask's note number x (0 = the lowest).
+nth(mask, x) = sum(b, 12, b * bit(mask, b) * (countTo(mask, b) == x + 1));
+// The highest note of the mask at or below interval r.
+floorNote(mask, r) = sum(b, 12, b * bit(mask, b) * (countTo(mask, b) == countTo(mask, r)));
+
+// Scale §3.2: a key out of the scale moves to the nearest scale note (direction 0, a tie goes
+// down), the one below (1) or the one above (2); block (3) leaves it (the gate is the module's).
+// Never leaves 0 … 127: at an edge, the other side is taken. Two outputs: the key, and whether t was
+// in the scale.
+//
+// Where a note goes depends only on its interval above the root, and the mask and root are controls:
+// so the twelve answers are worked out once per block (in the scale, the distance down to the
+// nearest scale note, the distance up), packed in one number each, and a sample only picks its own.
+snap(dir, root, mask, t) = key, inside
+with {
+  // Interval r: bit 0 in the scale, bits 1-4 the distance down, bits 5-8 the distance up (1 … 11:
+  // the root is always in the scale, so one is always found).
+  dist(r, s) = par(d, 11, select2(bit(mask, mod12(r + s * (d + 1))), 12, d + 1)) : ba.parallelMin(11);
+  packed(r) = bit(mask, r) + 2 * dist(r, -1) + 32 * dist(r, 1);
+  p = int(par(r, 12, packed(r)) : ba.selectn(12, mod12(t - root)));
+  inside = p & 1;
+  down = (p >> 1) & 15;
+  up = (p >> 5) & 15;
+  hasDown = t - down >= 0;
+  hasUp = t + up <= 127;
+  toDown = select2(hasDown, t + up, t - down);
+  toUp = select2(hasUp, t - down, t + up);
+  nearest = select2(hasDown & ((1 - hasUp) | (down <= up)), t + up, t - down);
+  key = select2(inside, ba.selectn(4, dir, nearest, toDown, toUp, t), t);
+};
+
+// Pitch §4: key k moved by d degrees of the scale (root, mask). A key outside the scale keeps its
+// offset above the scale note under it. The mask holds the root (bit 0), as every scale does.
+degreeShift(root, mask, k, d) = base + 12 * oct + nth(mask, j - oct * n) + off
+with {
+  n = countTo(mask, 11);
+  r = mod12(k - root);
+  base = k - r;
+  s = floorNote(mask, r);
+  off = r - s;
+  j = countTo(mask, r) - 1 + d;
+  oct = floor(j / n);
+};
+
+// Is x inside lo … hi?
+inRange(lo, hi, x) = (x >= lo) & (x <= hi);
+
+// Pitch §3.2: where a key outside lo … hi goes. mode 0 block (it stays, clipped to the MIDI range:
+// the module drops its gate), 1 fold by whole octaves (the nearer edge when no octave fits),
+// 2 limit to the nearer edge.
+fit(mode, lo, hi, x) = select2(inRange(lo, hi, x), out, x)
+with {
+  edge = select2(x < lo, hi, lo);
+  folded = x + 12 * ceil(max(0, lo - x) / 12) - 12 * ceil(max(0, x - hi) / 12);
+  fold = select2(inRange(lo, hi, folded), edge, folded);
+  out = ba.selectn(3, mode, max(0, min(127, x)), fold, edge);
+};
+
+//---------------------------------- what every notes instrument plays with ----------------
+// MODULE_DESIGN_STANDARD.md, "Notes": every notes instrument has Velocity and mono / legato / glide.
+// Mono and Legato are the allocator's (noteVoices.ts); these two are the DSP's half, the same in
+// every instrument.
+
+// Velocity: how much a note's velocity moves its level, `amount` 0 … 100 %. One curve for every
+// instrument: level = (vel / 127)², so a half-velocity note sits 12 dB down at 100 %, and at 0 % every
+// note is full. vel 0 is silence whatever the amount: a steal fades its note voice that way.
+// Products only: a lane from a generator changes every sample.
+velocity(amount, v) = (v > 0) * (1 - a + a * x * x)
+with {
+  a = amount / 100;
+  x = v / 127;
+};
+
+// Glide: the key slides to a new value over `time` seconds (≈ 95 % of the way, the RC curve of a
+// portamento), but only while the gate stays up. A key that moves with a rising gate (a new strike,
+// a reused note voice) jumps. So it glides between legato notes only: the allocator moves a mono
+// lane's key without dropping its gate. 0 = off. Feed the result to `hzf`, never `hz`.
+glide(time, g, k) = k : si.polySmooth(g, ba.tau2pole(time / 3), 1);

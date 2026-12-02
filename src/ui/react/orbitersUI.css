@@ -7,7 +7,7 @@
  * Loaded only by the `?ui=react` shell (imported from mountOrbitersUI). The
  * design-lib's compiled Tailwind (`plantasia.space-design/styles.css`) supplies
  * the control classes; this file owns ONLY the orbiters-side overlay geometry
- * and the ported sizing var the LeftRail consumes — no hand-authored utilities.
+ * and the ported sizing var the gain rail consumes — no hand-authored utilities.
  */
 
 /* z-index tokens (strategy §4): canvas < UI < dropdowns < MIDI overlays < modals.
@@ -20,7 +20,7 @@
   /* MIDI-learn scope colors (moved from style.css so they resolve in the de-iframed embed,
      which does not load style.css). Green = orbiter/track-owned, blue = collection-owned;
      these back the learn overlays, the CH/CC badges, and the load-dialog scope tints. */
-  --highlight-color: #02ff02;
+  --midi-learn-color: #02ff02;
   --midi-collection-color: #38b6ff;
   --mapped-color: #9aff9a;
 }
@@ -31,8 +31,9 @@
    occupies, so a single-orbiter window and a multi-orbiter TILE of the same size render
    identically. Two pieces make that work:
 
-   1. A size query container wraps `.orbiters-react-ui` in both modes:
+   1. A size query container wraps `.orbiters-react-ui` in every mode:
         · single: the mount host `#orbiters-react-ui-root`
+        · a Studio: its stage `.orb-studio__stage` (the nearer container, so it wins)
         · multi:  each tile cell `.multi-orbiter-cell`
       `.orbiters-react-ui` then points the viewport-unit aliases at container units
       (`1cqmin/1cqw/1cqh`), so every sizing rule written as `calc(N * var(--orb-vp-*))`
@@ -70,70 +71,59 @@
      so empty areas fall through to the orbiter canvas. (Multi cells do this via `.multi-orbiter-cell`.) */
   pointer-events: none;
 }
-.orbiters-react-ui {
+/* `.orbiters-deck-tokens` is the same arrangement for a deck with no orbiter on it: its own
+   stage-sized container above it, so the aliases (and the discrete `@container` breakpoints
+   further down) re-base onto that deck's box exactly as a filled tile's do. */
+.orbiters-react-ui,
+.orbiters-deck-tokens {
   --orb-vp-min: 1cqmin;
   --orb-vp-w: 1cqw;
   --orb-vp-h: 1cqh;
 }
 
-/* ── Theme bridge: orbiter release design → design-lib token contract ────────
-   The release payload's per-dimension design (colorPrimary / colorSecondary /
-   roundedCorners / fontFamily) is already resolved and written to
-   documentElement by the LEGACY `applyDesignSettings` (src/ui/designManager.js)
-   on bootstrap AND on every dimension switch, as `--color1` / `--color2` /
-   `--orbiters-rounded-corners` / `--orbiters-font-family`. Those names are the
+/* One rule for colour: the Orbiter's look paints the play UI on the canvas; the USER's theme
+   (studioChromeTheme.ts) paints the Studio around it, the modules in its drawer included. The look's
+   highlight reaches the play UI as `--highlight` (the bridge below), so a module there draws in it,
+   and a drawer module, outside `.orbiters-react-ui`, draws in the chrome's own `--highlight`. */
+/* ── Theme bridge: the Orbiter's look → design-lib token contract ────────────
+   The look on show (its colours and body face) is written to the voice's theme
+   root by the look runtime (src/visual/lookRuntime.ts) on load AND on every
+   dimension switch, as `--color1` / `--color2` / `--color3` /
+   `--orbiters-font-family`. Those names are the
    ORBITERS contract; the design-lib React components read a DIFFERENT contract —
    the brand primitives `--xplorer-col-1` / `--xplorer-col-2` (tokens.css), from
-   which `--primary` / `--secondary` / `--border` derive, plus `--radius` and
-   `--font-sans`. So we alias one onto the other here.
+   which `--primary` / `--secondary` / `--border` derive, plus `--font-sans`. So
+   we alias one onto the other here. The corners are not the look's: the page
+   says them (`--orbiters-page-radius`: 5px in the standalone app, square when embedded).
 
    Aliasing (not copying via JS) means the lib re-resolves automatically when the
-   legacy code re-applies the design on a dimension switch — no subscription, no
+   runtime applies the look again on a dimension switch — no subscription, no
    churn (AGENTS.md: cheap, event-driven). The bridge is intentionally scoped to
    `.orbiters-react-ui`, not `:root`: orbiter entity theme belongs to the orbiter/play
    surface only. The Studio inspector chrome is a separate app surface and gets its
-   own user chrome theme via `studioChromeTheme.js`.
-
-   ALSO applied to `[data-slot="action-button-group-content"]`: the play-UI menus
-   (HeaderBar info/"more", InteractionMenu, Transport, CosmicLFO) are Radix portals
-   that mount on <body>, OUTSIDE `.orbiters-react-ui`, so the `.orbiters-react-ui`
-   scope alone would leave them on the lib default (white) instead of the orbiter
-   ink. ActionButtonGroup is play-UI-EXCLUSIVE; Studio chrome portals use their own
-   themed containers, so theming this slot as orbiter cannot leak into the chrome.
+   own user chrome theme via `studioChromeTheme.ts`.
 
    Brand-primitive mapping: orbiter colorPrimary → `--color1` → `--xplorer-col-1`
    (the ink/accent), colorSecondary → `--color2` → `--xplorer-col-2`. Combined
-   with the `.dark` class the shell carries (orbiters is a light-on-dark UI:
-   black canvas, white-ish ink), the lib resolves `--primary = --xplorer-col-1 =
+   with the `.dark` class on its host (orbiters is a light-on-dark UI:
+   black canvas, white-ish ink, on any host page, light theme included), the lib resolves `--primary = --xplorer-col-1 =
    colorPrimary` and keeps `--background` black / `--foreground` white — a
    faithful mirror of the legacy look.
 
-   NOTE: this bridge is deliberately NOT applied to `.orbiters-portal-scope` (the per-voice
-   portal container `PortalContainerProvider` mounts on <body>). That container carries only the raw
-   orbiter tokens (`--color1/2/3`/font/radius, set inline) + `.dark` — exactly what `documentElement`
-   carried in the standalone app — so it reproduces standalone behaviour per-voice. Portalled surfaces
-   that WANT the ink remap match their own selectors below (`action-button-group-content` /
-   `popover-content`) and get it while reading `--color1` from the container. The keypad Dialog is
-   MONOCHROME by intent (numericKeyboard.css): it must inherit the container's NEUTRAL
-   `--popover-foreground` (white, from `.dark`), NOT `--color1` — so the container must stay off this
-   bridge or the numerals would tint to the orbiter accent. */
-.orbiters-react-ui,
-.orbiters-portal-scope [data-slot="action-button-group-content"],
-.orbiters-portal-scope [data-slot="popover-content"],
-.orbiters-portal-scope [data-slot="dropdown-menu-content"],
-.orbiters-portal-scope [data-slot="dropdown-menu-sub-content"] {
+   NOTE: this bridge is deliberately NOT applied to `.orbiters-portal-scope` (the per-voice portal
+   container `PortalContainerProvider` mounts on <body>) or anything portalled into it: floating
+   surfaces are shell and take the page's theme (the chrome bridge below, in the Studio). */
+.orbiters-react-ui {
   --xplorer-col-1: var(--color1, #ffffff);
   --xplorer-col-2: var(--color2, #000000);
-  --radius: var(--orbiters-rounded-corners, 0px);
-  --font-sans: var(--orbiters-font-family, 'Lato', sans-serif);
+  --radius: var(--orbiters-page-radius, 0px);
   /* SYSTEMIC INK: the legacy UI tints ALL text/icons with color1 (the orbiter
      primary). The lib's dark `--foreground` / `--muted-foreground` are WHITE, and
      many components read those tokens (HeaderShell title, arrow Param value display,
      ActionButtonGroup) — so they rendered white instead of pink. Remap both to the
-     orbiter ink so EVERYTHING is pink by default. The active-state HIGHLIGHT
-     (`--success`: active dimension, loop, active panel, stop, SYNC) is now the orbiter's
-     Color C (`--color3`, default green) so it is theme-controlled like Color A/B — every
-     play-UI `var(--success)` resolves to it, including the ActionButtonGroup active token.
+     orbiter ink so EVERYTHING is pink by default. The selected / active colour (active
+     dimension, loop, active panel, stop, SYNC) is the look's highlight (`--color3`), mapped onto
+     the library's `--highlight` like Color A/B onto primary/secondary.
      Loaded after the lib's tokens, so this wins over the `.dark` defaults. */
   --foreground: var(--color1, #ffffff);
   --muted-foreground: var(--color1, #ffffff);
@@ -145,11 +135,7 @@
   --popover-foreground: var(--color1, #ffffff);
   --primary: var(--xplorer-col-1);
   --secondary: var(--xplorer-col-2);
-  /* Default Color C (selected/active "success") — the long-standing green, used when the orbiter sets
-     no `--color3`. ONE literal here, mirrored in JS as `DEFAULT_COLOR_C` (designUtils.js) — keep in sync. */
-  --orb-default-color3: #33ff41;
-  --success: var(--color3, var(--orb-default-color3));
-  --abg-active: var(--color3, var(--orb-default-color3));
+  --highlight: var(--color3);
   --border: var(--xplorer-col-1);
   --border-2: var(--xplorer-col-1);
   --color-background: var(--background);
@@ -169,7 +155,7 @@
   --color-border: var(--border);
   --color-border-2: var(--border-2);
   --color-input: var(--input);
-  --color-ring: var(--ring);
+  --color-highlight: var(--highlight);
 }
 
 /* The per-voice portal container is a THEME carrier, not a layout box. `display:contents` drops its
@@ -200,7 +186,7 @@
 
    Same dual selector as the theme bridge above: `.orbiters-react-ui` covers the
    in-tree play UI; `[data-slot="action-button-group-content"]` covers the lib's
-   play-UI menus (HeaderBar info/"more", Interaction, Transport, CosmicLFO), which
+   play-UI menus (HeaderBar info/"more", Interaction, Transport, the Cosmic LFO stack), which
    are Radix portals mounted on <body> OUTSIDE the orbiters scope and would
    otherwise stay on the lib's fixed sizes. */
 .orbiters-react-ui,
@@ -235,26 +221,6 @@
 .orbiters-portal-scope [data-slot="popover-content"] [data-slot="param-display"] {
   font-family: var(--orbiters-font-family, var(--font-sans));
   font-variant-numeric: tabular-nums;
-  color: var(--color1, var(--primary));
-}
-
-/* Legacy frame border: the legacy `.sub-frame` draws a full 1.5px
-   bordered rectangle around the UI. The React shell renders no viewport frame, so hide ONLY
-   the legacy border here — the `.sub-frame` itself stays (it's the legacy layout container).
-   Border-color:transparent (not `border:0`) keeps the box metrics identical → no layout shift
-   for the still-mounted legacy chrome underneath. Scoped to `?ui=react` so the legacy UI keeps
-   its own frame. */
-body[data-ui-react="on"] .sub-frame {
-  border-color: transparent !important;
-}
-
-/* lil-gui edit-panel clearance: when the React play UI is on (`?ui=react`) but the edit panel is still
-   lil-gui (no `?reactEditPanel=1`), the lil-gui panel (`.orbiters-edit-panel`, floating at z:1000, left
-   column) would collide with the React header-left cluster. Give the React UI a left clearance via
-   `:has()`. The Orbiter Studio (`?reactEditPanel=1`) does NOT create `.orbiters-edit-panel` (it registers
-   a bridge, no floating panel) — it uses its own placeholder layout below — so this never applies there. */
-body:has(.orbiters-edit-panel) .orbiters-react-ui {
-  --orbiters-edit-panel-clearance: 400px;
 }
 
 /* ── Orbiter Studio ───────────────────────────────────────────────────────────
@@ -277,11 +243,18 @@ body:has(.orbiters-edit-panel) .orbiters-react-ui {
   padding-bottom: var(--orb-studio-sheet-reserve, 0px);
 }
 /* The orbiter's placeholder. `position: relative` so the play overlay (absolute, inset:0) fills
-   exactly this region — the orbiter + its live play UI, untouched. */
+   exactly this region — the orbiter + its live play UI, untouched.
+   The Studio's stage is the play UI's size container, as `.multi-orbiter-cell` is in the
+   multi-orbiter studio: the play UI's container-relative sizing and breakpoints then key off the
+   room the Studio leaves (above the sheet, beside the rail, under the header) instead of the whole
+   window, so the controls compact to fit instead of running under the sheet. It also clips, as the
+   cell does, so no play-UI row can spill out over the Studio header or under the sheet. */
 .orb-studio__stage {
   position: relative;
   flex: 1 1 auto;
   min-width: 0;
+  container-type: size;
+  overflow: hidden;
 }
 /* The edit panel's own dedicated space — flush to the right edge, full height, never overlaying the
    orbiter on desktop. Width is set inline from PANEL_WIDTH (the single source shared with the canvas
@@ -307,7 +280,7 @@ body:has(.orbiters-edit-panel) .orbiters-react-ui {
    read as part of THAT surface — same border token as the white play-UI controls
    around it. The lib BottomNavBar draws its top edge on `[data-slot="bottom-nav-bar-
    surface"]` via `.border-b-top` (= `var(--border-2)`) / `.border-t` (= `var(--border)`).
-   But `applyStudioChromeTheme` writes the user preset's DARK `--border`/`--border-2`
+   But the chrome theme (`studioChromeRef`) writes the user preset's DARK `--border`/`--border-2`
    inline onto `.orb-studio__bar` (for the bar's CONTENT — icons/labels follow the
    chrome theme), so the surface inherited a near-black edge that clashed with the
    orbiter-white play UI. Re-point ONLY the two border tokens at the orbiter ink
@@ -315,7 +288,7 @@ body:has(.orbiters-edit-panel) .orbiters-react-ui {
    nav SURFACE — the element that actually draws the edge, and a CHILD of the
    chrome-themed bar root, so this rule beats the value INHERITED from the root's
    inline style while the chrome FOREGROUND tokens are untouched. (It must stay on the
-   child: `applyStudioChromeTheme` writes `--border` inline on the bar root itself, and
+   child: the chrome theme (`studioChromeRef`) writes `--border` inline on the bar root itself, and
    an inline value would outrank a rule targeting that same element.) The bar is
    portalled to <body>, but `--color1` is defined on the ROOT element, so it still
    resolves to the same orbiter ink there. Desktop's `.orb-studio__panel` edge is left
@@ -433,29 +406,46 @@ body:has(.orbiters-edit-panel) .orbiters-react-ui {
   gap: 0.6rem;
 }
 
-/* Studio menus/popovers are Radix portals mounted under <body>, outside `.orb-studio__panel`.
-   The panel element itself receives the USER chrome theme from `studioChromeTheme.js`; this class reads
-   that same mirrored token set for studio portalled surfaces only. The orbiter content theme remains
-   scoped to `.orbiters-react-ui` and is not touched here. */
-body[data-orb-studio-chrome-theme="on"] .orb-studio__portal-surface {
-  --background: var(--orb-studio-chrome-background, var(--background));
-  --foreground: var(--orb-studio-chrome-foreground, var(--foreground));
-  --card: var(--orb-studio-chrome-card, var(--card));
-  --card-foreground: var(--orb-studio-chrome-card-foreground, var(--card-foreground));
-  --popover: var(--orb-studio-chrome-popover, var(--popover));
-  --popover-foreground: var(--orb-studio-chrome-popover-foreground, var(--popover-foreground));
-  --primary: var(--orb-studio-chrome-primary, var(--primary));
-  --primary-foreground: var(--orb-studio-chrome-primary-foreground, var(--primary-foreground));
-  --secondary: var(--orb-studio-chrome-secondary, var(--secondary));
-  --secondary-foreground: var(--orb-studio-chrome-secondary-foreground, var(--secondary-foreground));
-  --muted: var(--orb-studio-chrome-muted, var(--muted));
-  --muted-foreground: var(--orb-studio-chrome-muted-foreground, var(--muted-foreground));
-  --accent: var(--orb-studio-chrome-accent, var(--accent));
-  --accent-foreground: var(--orb-studio-chrome-accent-foreground, var(--accent-foreground));
-  --border: var(--orb-studio-chrome-border, var(--border));
-  --input: var(--orb-studio-chrome-input, var(--input));
-  --ring: var(--orb-studio-chrome-ring, var(--ring));
-  --radius: var(--orb-studio-chrome-radius, var(--radius));
+/* Everything that floats is shell: menus, popovers, dialogs, sheets. In the Studio they mount under
+   <body>, outside `.orb-studio__panel`, either as Studio chrome (`.orb-studio__portal-surface`) or from
+   the play UI through its portal container (`.orbiters-portal-scope`). The panel receives the USER
+   chrome theme from `studioChromeTheme.ts`; these read that same mirrored token set. Outside the Studio
+   the container has no palette of its own, so floating surfaces take the page's theme: root's in the
+   feed, and on the app's own page the user's, the same one (the container is attached to it, see
+   `floatsTheme.ts`). The orbiter's own theme stays in `.orbiters-react-ui`.
+
+   Each token reads its mirror with NO fallback. It used to fall back to itself
+   (`--x: var(--orb-studio-chrome-x, var(--x))`), which Chromium resolves whenever the mirror is set,
+   because it only follows the branch it takes. WebKit — every browser on an iPhone — counts the unused
+   fallback too, calls the whole thing a cycle, and leaves every bridged token empty: switches lost
+   their track and thumb, badges their fill, on phones only. A token the preset leaves unset was
+   invalid either way; `studioChromeTheme.ts` backfills each one it can from a sibling the preset did set
+   before turning the bridge on. */
+body[data-orb-studio-chrome-theme="on"] :is(.orb-studio__portal-surface, .orbiters-portal-scope) {
+  --background: var(--orb-studio-chrome-background);
+  --foreground: var(--orb-studio-chrome-foreground);
+  --card: var(--orb-studio-chrome-card);
+  --card-foreground: var(--orb-studio-chrome-card-foreground);
+  --popover: var(--orb-studio-chrome-popover);
+  --popover-foreground: var(--orb-studio-chrome-popover-foreground);
+  --primary: var(--orb-studio-chrome-primary);
+  --primary-foreground: var(--orb-studio-chrome-primary-foreground);
+  --secondary: var(--orb-studio-chrome-secondary);
+  --secondary-foreground: var(--orb-studio-chrome-secondary-foreground);
+  --muted: var(--orb-studio-chrome-muted);
+  --muted-foreground: var(--orb-studio-chrome-muted-foreground);
+  --accent: var(--orb-studio-chrome-accent);
+  --accent-foreground: var(--orb-studio-chrome-accent-foreground);
+  --border: var(--orb-studio-chrome-border);
+  --input: var(--orb-studio-chrome-input);
+  --highlight: var(--orb-studio-chrome-highlight);
+  --radius: var(--orb-studio-chrome-radius);
+  /* The theme's shadows (a preset may tint them); none where it sets none, as the library draws. */
+  --shadow-sm: var(--orb-studio-chrome-shadow-sm, 0 0 0 0 transparent);
+  --shadow: var(--orb-studio-chrome-shadow, 0 0 0 0 transparent);
+  --shadow-md: var(--orb-studio-chrome-shadow-md, 0 0 0 0 transparent);
+  --shadow-lg: var(--orb-studio-chrome-shadow-lg, 0 0 0 0 transparent);
+  --shadow-xl: var(--orb-studio-chrome-shadow-xl, 0 0 0 0 transparent);
   --color-background: var(--orb-studio-chrome-color-background, var(--background));
   --color-foreground: var(--orb-studio-chrome-color-foreground, var(--foreground));
   --color-card: var(--orb-studio-chrome-color-card, var(--card));
@@ -473,42 +463,64 @@ body[data-orb-studio-chrome-theme="on"] .orb-studio__portal-surface {
   --color-border: var(--orb-studio-chrome-color-border, var(--border));
   --color-border-2: var(--orb-studio-chrome-color-border-2, var(--border-2));
   --color-input: var(--orb-studio-chrome-color-input, var(--input));
-  --color-ring: var(--orb-studio-chrome-color-ring, var(--ring));
+  --color-highlight: var(--orb-studio-chrome-color-highlight, var(--highlight));
   font-family: var(--orb-studio-chrome-font-sans, var(--font-sans));
 }
 
 /* Collection menus still use the shared body portal bridge. Paint those Radix panels explicitly
    from its resolved chrome tokens. Inspector selects and module pickers inherit from real themed
-   containers instead. */
-body[data-orb-studio-chrome-theme="on"] [data-slot="dropdown-menu-content"].orb-studio__portal-surface,
-body[data-orb-studio-chrome-theme="on"] [data-slot="dropdown-menu-sub-content"].orb-studio__portal-surface {
+   containers instead.
+
+   Matched on the data-slot SUFFIX so this covers every Radix menu kind — dropdown, context, and the next
+   one — instead of needing a fresh copy per family. Radix sets [data-highlighted] only on items, so the
+   active-row rule needs no per-item-kind list either. A menu left unpainted here is not a subtle
+   mismatch: it reads as a transparent panel with the 3D scene showing straight through it (see the
+   alert-dialog note below).
+
+   The real fix is upstream — `DropdownMenuContent` takes a `container` prop for exactly this (the regions
+   layer already passes a themed node and needs none of this CSS), but `ContextMenuContent` has no such
+   prop yet. Add it in the design lib and this whole block can go. */
+body[data-orb-studio-chrome-theme="on"] :is(.orb-studio__portal-surface, .orbiters-portal-scope [data-slot]):is([data-slot$="menu-content"], [data-slot$="menu-sub-content"], [data-slot="popover-content"], [data-slot="hover-card-content"], [data-slot="action-button-group-content"]) {
   background: var(--color-popover);
   color: var(--color-popover-foreground);
   border-color: color-mix(in srgb, var(--color-border) 45%, transparent);
 }
-body[data-orb-studio-chrome-theme="on"] [data-slot="dropdown-menu-content"].orb-studio__portal-surface [data-slot="dropdown-menu-item"][data-highlighted],
-body[data-orb-studio-chrome-theme="on"] [data-slot="dropdown-menu-content"].orb-studio__portal-surface [data-slot="dropdown-menu-checkbox-item"][data-highlighted],
-body[data-orb-studio-chrome-theme="on"] [data-slot="dropdown-menu-content"].orb-studio__portal-surface [data-slot="dropdown-menu-radio-item"][data-highlighted],
-body[data-orb-studio-chrome-theme="on"] [data-slot="dropdown-menu-content"].orb-studio__portal-surface [data-slot="dropdown-menu-sub-trigger"][data-highlighted],
-body[data-orb-studio-chrome-theme="on"] [data-slot="dropdown-menu-sub-content"].orb-studio__portal-surface [data-slot="dropdown-menu-item"][data-highlighted],
-body[data-orb-studio-chrome-theme="on"] [data-slot="dropdown-menu-sub-content"].orb-studio__portal-surface [data-slot="dropdown-menu-checkbox-item"][data-highlighted],
-body[data-orb-studio-chrome-theme="on"] [data-slot="dropdown-menu-sub-content"].orb-studio__portal-surface [data-slot="dropdown-menu-radio-item"][data-highlighted],
-body[data-orb-studio-chrome-theme="on"] [data-slot="dropdown-menu-sub-content"].orb-studio__portal-surface [data-slot="dropdown-menu-sub-trigger"][data-highlighted] {
+body[data-orb-studio-chrome-theme="on"] :is(.orb-studio__portal-surface, .orbiters-portal-scope [data-slot]):is([data-slot$="menu-content"], [data-slot$="menu-sub-content"], [data-slot="action-button-group-content"]) [data-highlighted] {
   background: var(--color-popover-foreground);
   color: var(--color-popover);
 }
-body[data-orb-studio-chrome-theme="on"] [data-slot="dropdown-menu-content"].orb-studio__portal-surface [data-highlighted] svg:not([class*='text-']),
-body[data-orb-studio-chrome-theme="on"] [data-slot="dropdown-menu-sub-content"].orb-studio__portal-surface [data-highlighted] svg:not([class*='text-']) {
+body[data-orb-studio-chrome-theme="on"] :is(.orb-studio__portal-surface, .orbiters-portal-scope [data-slot]):is([data-slot$="menu-content"], [data-slot$="menu-sub-content"], [data-slot="action-button-group-content"]) [data-highlighted] svg:not([class*='text-']) {
   color: var(--color-popover);
 }
+/* Menus round as the modules they open from: the shell theme's corner, capped as a module's is
+   (--module-radius-max, 9px unless the theme sets it), and what is inside them at half. Without the cap
+   a very round theme draws a 20px menu next to a 9px module. */
+.orb-studio__portal-surface:is([data-slot$="menu-content"], [data-slot$="menu-sub-content"], [data-slot="popover-content"]) {
+  border-radius: min(calc(var(--radius) - 2px), var(--module-radius-max, 9px));
+}
+.orb-studio__portal-surface:is([data-slot$="menu-content"], [data-slot$="menu-sub-content"], [data-slot="popover-content"]) :is([data-slot$="-item"], [data-slot$="sub-trigger"], [cmdk-item], [cmdk-root], [cmdk-input]) {
+  border-radius: calc(min(calc(var(--radius) - 2px), var(--module-radius-max, 9px)) / 2);
+}
 
-/* The confirm dialog (a Radix AlertDialog portalled to <body>) is the same case as the menus above:
-   it is chrome, so it must be PAINTED from the resolved chrome tokens rather than left to the
-   library's `bg-background` utility — an unpainted surface reads as a transparent panel with the
-   scene showing straight through it. Same rule, same tokens; the overlay keeps the library's dim. */
-body[data-orb-studio-chrome-theme="on"] [data-slot="alert-dialog-content"].orb-studio__portal-surface {
+/* Dialogs, sheets, and drawers portalled to <body> are the same case as the menus above: they are
+   chrome, so they must be PAINTED from the resolved chrome tokens rather than left to the library's
+   `bg-background` utility — an unpainted surface reads as a transparent panel with the scene showing
+   straight through it (the waiting-room and start-room dialogs both bit this before landing here).
+   One rule for the whole surface family, so the NEXT portalled surface is covered the day it is
+   written instead of shipping see-through. Dialogs float like the menus (the popover surface, as the
+   library draws them); sheets and drawers are the page's own surface. Overlays keep the library dim. */
+body[data-orb-studio-chrome-theme="on"] :is(.orb-studio__portal-surface, .orbiters-portal-scope [data-slot]):is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
+  background: var(--color-popover);
+  color: var(--color-popover-foreground);
+}
+body[data-orb-studio-chrome-theme="on"] :is(.orb-studio__portal-surface, .orbiters-portal-scope [data-slot]):is([data-slot="sheet-content"], [data-slot="drawer-content"]) {
   background: var(--color-background);
   color: var(--color-foreground);
+}
+
+/* A sheet or a drawer meets the scene along one edge, and the hairline marks it. A dialog has no
+   border, at any width, as the library draws it: its surface and shadow set it off the page. */
+body[data-orb-studio-chrome-theme="on"] :is(.orb-studio__portal-surface, .orbiters-portal-scope [data-slot]):is([data-slot="sheet-content"], [data-slot="drawer-content"]) {
   border: 1px solid color-mix(in srgb, var(--color-border) 45%, transparent);
 }
 
@@ -522,11 +534,11 @@ body[data-orb-studio-chrome-theme="on"] [data-slot="alert-dialog-content"].orb-s
    z-index:1, pointer-events:auto). Absolutely positioned over the full viewport
    exactly like `.ui-overlay`.
 
-   LAYOUT: a real named-areas CSS grid (replaces the old magic-% absolute overlay). Three
-   rows (header / main canvas / bottom) and three columns (left lane | center | right lane).
-   Regions are placed with `grid-area` (see each region block). The `auto` side columns size
-   to the fader / icon clusters and reserve the side lanes; the center `1fr` is where the
-   canvas shows through. One token set (`--orb-margin/--orb-gutter/--orb-row-gap`) drives all
+   LAYOUT: a named-areas CSS grid, three columns (left lane | center | right lane) and three
+   rows (header / main / knobs); while an input surface shows, PlayFrame's surface layout adds
+   the surface's box under the knobs (see "The play frame" below). Regions are placed with
+   `grid-area`. The side lanes are `--orb-lane` wide (as wide as what the rails hold); the center
+   is where the canvas shows through. One token set (`--orb-margin/--orb-gutter/--orb-row-gap`) drives all
    spacing — no per-region percentages. `box-sizing:border-box` so the padding stays inside
    the 100%×100% box. */
 .orbiters-react-ui {
@@ -538,16 +550,14 @@ body[data-orb-studio-chrome-theme="on"] [data-slot="alert-dialog-content"].orb-s
   box-sizing: border-box;
   display: grid;
   /* `minmax(0, 1fr)` (not bare `1fr`) on BOTH the center column and the main row: a `1fr` track's
-     implicit min size is `auto` = the content's min-content, so a wide intrinsic child — e.g. the
+     implicit min size is `auto` = the content's min-content, so a wide intrinsic child — e.g. a
      waveform canvas (~2300px) — would blow the center column out PAST the viewport and break
      the whole app with horizontal overflow. `minmax(0, …)` lets the track shrink below content so
-     the waveform host is bounded to the viewport (and the waveform then measures/redraws to that width). */
-  /* The two SIDE columns are pinned to the SAME width (`--orb-action-size`, what the
-     right rail's panel buttons already need) so the center column stays mathematically CENTERED in
-     the viewport at every size. With `auto` side columns the left (dim numerals) and right (rail)
-     sized to their content independently — unequal widths pushed the centre knobs off-centre,
-     worst on small screens where the big Orbit numerals don't shrink below the action-size floor. */
-  grid-template-columns: var(--orb-action-size) minmax(0, 1fr) var(--orb-action-size);
+     what is in it is bounded to the box (and measures/redraws to that width). */
+  /* The two SIDE columns are pinned to the SAME width (`--orb-lane`, as wide as what the rails
+     hold) so the center column stays mathematically CENTERED in the box at every size: lanes sized to
+     their own content would push the centre knobs off-centre. */
+  grid-template-columns: var(--orb-lane) minmax(0, 1fr) var(--orb-lane);
   grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas:
     "header header header"
@@ -613,19 +623,6 @@ body[data-orb-studio-chrome-theme="on"] [data-slot="alert-dialog-content"].orb-s
   padding: 0;
 }
 
-/* "Not wired yet" affordance (review fix): the deferred no-op stub controls (until the audio
-   bridge lands) are dimmed + carry a title tooltip so it reads as
-   intentionally-pending, not broken. Visual only — interaction still flows through
-   (the legacy chrome owns the real action via the compatibility shell). Display
-   contents so the wrapper doesn't disturb the control's own layout. */
-.orbiters-react-ui__not-wired {
-  display: contents;
-}
-.orbiters-react-ui__not-wired > * {
-  opacity: 0.45;
-  cursor: help;
-}
-
 /* Premix volume — mirrors the legacy `.col-1` vertical slider column (index.html:
    webaudio-slider#gSlider root-param="premix-deck-i"). NOTE the legacy region is
    named "left-rail" (`data-ui-region="left-rail"`, hence this component's name) but
@@ -653,32 +650,218 @@ body[data-orb-studio-chrome-theme="on"] [data-slot="alert-dialog-content"].orb-s
   min-height: 0;
   pointer-events: none; /* children opt back in via data-ui-interactive */
 }
-/* Volume fader — grows to fill the rail above the menu; the slider itself flexes (was a fixed 27vh
-   that didn't adapt when the placeholder shrank). */
-.orbiters-react-ui__left-rail {
+/* Gain rail — grows to fill the rail above the menu. Three stacked items on one vertical axis:
+   the rail, the dB readout, the mixer's toggle. The rail's own look (track, level, handle) belongs
+   to the library's audio slider; this file owns only where the three sit. */
+.orbiters-react-ui__gain-rail {
+  /* The mixer overlay positions against the rail, and the right rail centres on it: one fixed width, so
+     the readout's digits ("+0.0 dB", "-22.0 dB") can't widen the rail and carry the mixer with them. */
+  position: relative;
+  width: var(--orb-gain-rail-width);
   flex: 1 1 0;
   min-height: 0;
-  width: var(--orb-btn-size);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
+  gap: 1rem;
+  pointer-events: auto;
 }
 
-.orbiters-react-ui__left-rail-slider {
-  /* The slider FLEXES with the fader's available height in the right rail (the column is
-     independent of the center, so a tall Cosmic LFO gives it room rather than squeezing it), instead
-     of the fixed 27vh that left dead space below. `min-height` keeps it usable when space is tight;
-     `max-height` caps the growth at ~30vh (Bruna: ~70% of the earlier max) so it doesn't run long. */
+/* The rail FLEXES with the available height (a tall Cosmic LFO stack gives it room rather than
+   squeezing it); `min-height` keeps it usable when space is tight and `max-height` stops it
+   running the full column. Width is the control's hit area — a thumb has to be able to grab it.
+   The sizing lives on the WRAPPER (which is what the column now lays out) and the fader fills it,
+   so the holder badge has a box to hang off without the rail changing size. */
+.orbiters-gain-rail__slider-wrap {
   flex: 1 1 0;
   min-height: 6rem;
   max-height: calc(30 * var(--orb-vp-h));
-  /* Legacy `#gSlider` width = clamp(1rem, 4.8vw, 2.8rem) — the vw term hits the 2.8rem
-     cap on desktop (≈45px, the measured real width) and widens on narrower screens
-     (@576 override below). */
-  width: clamp(1rem, calc(4.8 * var(--orb-vp-w)), 2.8rem);
+  width: 2rem;
+  /* ABOVE the track, not in a corner: this control is a tall column, and the top of the rail is the
+     one part of it that carries no value. Centred on the 2rem width (1.5rem badge, 0.25rem either
+     side) so it reads as the rail's own marker. */
+  --orb-held-badge-size: 1.35rem;
+  --orb-held-badge-top: -1.75rem;
+  --orb-held-badge-right: 0.325rem;
 }
+.orbiters-gain-rail__slider {
+  width: 100%;
+  height: 100%;
+}
+
+/* The mixer's toggle — one corner-framed button under the readout, the lightest on-state the chrome has.
+   The library's `inline` layout sizes for a row (h-9, px-3); these override that for the narrow rail —
+   app-owned dimensions only, the look still belongs to the library. Plain CSS, not Tailwind utilities:
+   this app ships the lib's PRE-COMPILED stylesheet, so a utility the lib does not itself use does not
+   exist here. */
+.orbiters-gain-rail__switch {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.orbiters-gain-rail__switch [data-slot='corner-button'] {
+  height: auto;
+  /* Still a thumb target even though the button shrank. An explicit rem, NOT a token:
+     `--orb-knob-text` is not defined at this scope, so the var() fell through to the inherited size and
+     made the label BIGGER than the library default. */
+  min-height: 1.5rem;
+  padding: 0.1rem 0.35rem;
+  font-size: 0.6875rem;
+  line-height: 1.1;
+}
+
+/* The mixer overlay — the rail grown to its left: the same columns (slider, readout, a label where the
+   rail has its toggle), over the scene, with no background. It is positioned against the rail so its
+   sliders share the output slider's height and baseline. */
+.orbiters-mixer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  /* Held from the output fader's centre, not the rail's edge: the rail is as wide as its readout
+     ("+0.0 dB"), and measuring from its edge left an empty column's width before the last fader. 2.25rem
+     clears half the output's readout (up to "-12.5 dB") so the last column's readout never meets it,
+     and on desktop puts the last fader one fader-pitch (3rem + 0.75rem) from the output's. */
+  right: calc(50% + 2.25rem);
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 1.5rem;
+  /* Never wider than the room left of the rail, to the view rail (`--orb-mixer-max`, measured): past
+     it the faders scroll sideways rather than squeeze or cover the selectors. */
+  max-width: var(--orb-mixer-max, calc(100vw - 7rem));
+}
+/* Only what a column holds takes a touch (the fader, its readout, its name), as the axes' columns: the
+   box runs the rail's whole height, past the faders, and on a narrow screen it covers the axes' knobs,
+   which must still take theirs. */
+.orbiters-react-ui .orbiters-mixer[data-ui-interactive] {
+  pointer-events: none;
+}
+.orbiters-mixer__column > * {
+  pointer-events: auto;
+}
+/* Wider than its room (measured: `data-scroll`): the faders scroll. Only then, since a scroller clips
+   its height too and the sends hang above the faders. */
+.orbiters-mixer[data-scroll] {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.orbiters-mixer::-webkit-scrollbar { display: none; }
+.orbiters-mixer__group {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 0.75rem;
+  flex: none;
+}
+@media (max-width: 30rem) {
+  .orbiters-mixer { gap: 0.5rem; }
+  .orbiters-mixer__group { gap: 0.25rem; }
+  .orbiters-mixer__column .orbiters-gain-rail__value { font-size: 0.625rem; }
+  .orbiters-mixer__column .orbiters-gain-rail__value [data-variant] { padding-inline: 0; }
+}
+/* Both classes: the generic anchors rule comes later in this file with the same weight, and would
+   otherwise win and stack these in a column above the page's corner. */
+.orbiters-react-ui__midi-anchors.orbiters-mixer__anchors {
+  /* Beside the rail, in a row like the faders they stand for, not stacked above it. */
+  top: auto;
+  bottom: 0;
+  left: auto;
+  right: calc(100% + 0.75rem);
+  transform: none;
+  flex-direction: row;
+}
+.orbiters-mixer__column {
+  /* One width for every column: the distance between sliders must not move with the digits shown, and
+     the columns never squeeze into each other: a mixer with more than fits scrolls (above). */
+  flex: none;
+  width: 3rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+}
+.orbiters-react-ui__gain-rail > .orbiters-gain-rail__value,
+.orbiters-mixer__column .orbiters-gain-rail__value {
+  /* The readout fills its fixed column and centres in it, whatever the digits (−∞ too). The lib's
+     readout is a flex row with no justification of its own, so `text-align` alone left it on the left. */
+  width: 100%;
+  justify-content: center;
+  text-align: center;
+  overflow: hidden;
+}
+/* A mixer fader: the rail's slider box, sized as the rail's is, with the sends hung above it. */
+.orbiters-mixer__fader {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 6rem;
+  max-height: calc(30 * var(--orb-vp-h));
+  display: flex;
+  justify-content: center;
+}
+.orbiters-mixer__fader > .orbiters-gain-rail__slider-wrap {
+  height: 100%;
+  max-height: none;
+}
+/* A World dimension's sends to the Moon: small knobs stacked above its fader, clear of the held badge
+   (which sits 1.75rem above the slider), so the fader keeps the output's height and baseline. */
+.orbiters-mixer__sends {
+  position: absolute;
+  bottom: calc(100% + 2rem);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+.orbiters-mixer__send {
+  /* One height for every row, the legend's too, so each label sits level with its knobs. */
+  height: 3.25rem;
+  width: 3rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+/* A send's readout: smaller than a fader's. The size and padding go on the lib's display box, which sets
+   its own (`text-sm`, `px-2`), so a size on the readout itself never reached the digits. */
+.orbiters-mixer__send .orbiters-gain-rail__value [data-slot='param-display'] {
+  font-size: 0.5625rem;
+  padding: 0.125rem 0.125rem;
+}
+/* The legend: the Moon's glyph and the dimension's id, once, above the World's own fader. */
+.orbiters-mixer__send-legend {
+  flex-direction: row;
+  gap: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  opacity: 0.8;
+}
+/* The label sits where the rail has its toggle, as tall, so the sliders line up with the output's. */
+.orbiters-mixer__name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.5rem;
+  font-size: 0.6875rem;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+/* dB readout. Tabular figures so the value never shifts the layout as it changes. */
+.orbiters-gain-rail__value {
+  font-family: var(--font-mono);
+  font-size: var(--orb-knob-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+
 
 /* Header / top bar — the full-width top row of the grid (`header` area), transparent over
    the canvas (no bar background). Anchored to the top by the grid's first row, inset by the
@@ -702,21 +885,34 @@ body[data-orb-studio-chrome-theme="on"] [data-slot="alert-dialog-content"].orb-s
   padding-bottom: 0 !important;
 }
 
-/* The lib HeaderShell lays its slots out as 3 EQUAL columns (`grid-cols-3`), which spreads the
-   left / centered-transport / right groups into wide thirds. Override to `1fr auto 1fr`: the side
-   groups hug the edges, the transport stays centered, and the side dead-space is gone. CSS-only
-   (no HeaderBar change). */
+/* Header rhythm, two numbers only: `--orb-header-gap` between the buttons INSIDE a section
+   (left: info / BPM·SYNC / launch grid; centre: the transport; right: capture / sensors / more), and
+   `--orb-header-section-gap` the least room BETWEEN two sections. Every gap in the row is one of the two.
+
+   Wide box: the transport stays on the centre line. The side columns are `minmax(max-content, 1fr)`
+   (the lib HeaderShell's own), never narrower than their buttons, so a cluster can never slide
+   under the transport; the old `1fr` let the left cluster (`min-width: 0`) shrink beneath it. */
 .orbiters-react-ui__header [data-slot="header-shell-grid"] {
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
   padding: 0;
-  gap: var(--orb-gutter);
+  gap: var(--orb-header-section-gap);
+}
+/* The lib gives the centre column `min-width: 0` (for a title that truncates); the transport has
+   nothing to truncate, so its column is never narrower than its buttons. */
+.orbiters-react-ui__header [data-slot="header-shell-center"] {
+  min-width: max-content;
 }
 
 /* ONE shared gap for both header clusters (left controls + right actions) so every header
    control keeps the SAME distance on both sides (Bruna: the right row was compressed at
-   0.5rem vs the left's 1.5rem). Tightens on mobile via the @480 override below. */
-.orbiters-react-ui__header {
+   0.5rem vs the left's 1.5rem). Tightens in the compact header (@800 below). */
+/* Declared on the TILE ROOT rather than on the header itself: the header controls inherit it
+   exactly as before, and anything that has to CLEAR the top row (the deck-holder faces) reads the
+   same number instead of restating the header's height. */
+.orbiters-react-ui,
+.orbiters-deck-tokens {
   --orb-header-gap: 1.5rem;
+  --orb-header-section-gap: calc(2 * var(--orb-header-gap));
   /* ONE box + glyph size for EVERY header control — the info / more menus, the transport
      play·stop·record·loop, and the calibrate / connect corner buttons — so the whole top
      row reads as one coherent set of equal-size icons on a shared baseline (Bruna). */
@@ -730,37 +926,8 @@ body[data-orb-studio-chrome-theme="on"] [data-slot="alert-dialog-content"].orb-s
    under the dimensions: the SAME square every button in that column occupies. No active tint,
    because it shows the DESTINATION and not the current state (the play/pause rule) — there is no
    "on" to light; the icon is the whole message. */
-.orbiters-react-ui__camera-focus-btn {
-  width: var(--orb-action-size);
-  height: var(--orb-action-size);
-  display: flex;
-  align-items: center;
-  justify-content: center; /* centred in its cell, like the tallies above it */
-  /* The glyph at the same optical size as the panel icons across the way (the lib draws theirs at
-     ~0.6 of the tap target). Match it, or the button reads as a lesser control. */
-  font-size: calc(var(--orb-action-size) * 0.6);
-  line-height: 1;
-  padding: 0;
-  background: none;
-  border: none;
-  border-bottom: 2px solid transparent; /* the numerals' underline lane — keeps the cells aligned */
-  color: var(--primary);
-  cursor: pointer;
-  pointer-events: auto;
-}
 /* Both states of the button take the column's ONE glyph size — the same the tallies take — so the
    button never changes size as it toggles, and never disagrees with the cells above it. */
-.orbiters-react-ui__camera-focus-btn > :is(span, img, svg) {
-  width: var(--orb-view-glyph);
-  height: var(--orb-view-glyph);
-  display: block;
-}
-.orbiters-react-ui__camera-focus-btn > svg {
-  stroke-width: 2.25;
-}
-.orbiters-react-ui__camera-focus-btn:hover {
-  color: color-mix(in srgb, var(--primary) 70%, white);
-}
 
 .orbiters-react-ui__header-left {
   display: flex;
@@ -769,13 +936,6 @@ body[data-orb-studio-chrome-theme="on"] [data-slot="alert-dialog-content"].orb-s
   /* Roomier spacing between the info / sync / dimension clusters (the @480 mobile
      compaction tightens this back down). */
   gap: var(--orb-header-gap);
-  min-width: 0;
-  /* Clear the floating edit panel column in edit mode (it floats at
-     z-index:1000, above the header at z:3, so without this the info/sync/dimension
-     controls sit behind it); 0 outside edit mode. The panel is NOT hidden by the
-     legacy-hide gate (no React replacement), so this clearance stays until the
-     panel's own React replacement lands (cleanup-ledger C). */
-  margin-left: var(--orbiters-edit-panel-clearance, 0);
 }
 
 .orbiters-react-ui__header-right-actions {
@@ -805,8 +965,20 @@ body[data-orb-studio-chrome-theme="on"] [data-slot="alert-dialog-content"].orb-s
 ) {
   --abg-size: var(--orb-header-btn-size);
 }
-/* Header CornerButtons (the sensor calibration / connection buttons) share the same box. */
-.orbiters-react-ui__header-corner-btn {
+/* Every header button's hover / pressed / on corner brackets stay INSIDE its own box: the lib draws
+   them 4px outside by default, which on the tight header rows reached into the next button. Same
+   re-parameterization the lib gives a segmented group (offset just inside the edge), with the
+   bracket's length and weight scaled to the header's button size. */
+.orbiters-react-ui__header {
+  --btn-corner-offset: 1px;
+  --btn-corner-size: clamp(6px, calc(0.28 * var(--orb-header-btn-size)), 11px);
+  --btn-corner-weight: clamp(1px, calc(0.04 * var(--orb-header-btn-size)), 1.5px);
+}
+/* Every header CornerButton shares the same box: the transport, the sensor calibration / connection
+   buttons, and the left section's sync settings and snapshots menus (which otherwise keep the lib's
+   fixed icon size and stood taller than the rest of the row). */
+.orbiters-react-ui__header-corner-btn,
+.orbiters-react-ui__header [data-slot="corner-button"] {
   width: var(--orb-header-btn-size);
   height: var(--orb-header-btn-size);
 }
@@ -814,7 +986,8 @@ body[data-orb-studio-chrome-theme="on"] [data-slot="alert-dialog-content"].orb-s
    from `--abg-size` like the info/more/transport icons do — size it explicitly to the shared glyph
    size so it matches the ~23px the ABG icons resolve to. Scoped to the corner buttons only, so it
    never touches the self-sizing ABG icons. */
-.orbiters-react-ui__header-corner-btn :is(svg, .ps-icon) {
+.orbiters-react-ui__header-corner-btn :is(svg, .ps-icon),
+.orbiters-react-ui__header [data-slot="corner-button"] :is(svg, .ps-icon) {
   width: var(--orb-header-glyph);
   height: var(--orb-header-glyph);
 }
@@ -837,7 +1010,8 @@ body[data-orb-studio-chrome-theme="on"] [data-slot="alert-dialog-content"].orb-s
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 0.85rem; /* clear separation from the SYNC button */
+  /* The launch grid is a button of the left section: the section's gap, like every other. */
+  gap: var(--orb-header-gap);
 }
 /* Launch-grid picker: a phantom (borderless) chip so it reads as chrome, not a boxed button — the lib
    QuantizeMenu ships a bordered outline Button; strip the box here and use the orbiter ink. */
@@ -902,7 +1076,13 @@ body[data-orb-studio-chrome-theme="on"] [data-slot="alert-dialog-content"].orb-s
 }
 .orbiters-react-ui__sync-btn[data-active] {
   opacity: 1;
-  color: var(--success);
+  color: var(--highlight);
+}
+/* Room mode locks per-voice SYNC on (the room is beat-locked): the toggle reads as a dimmed,
+   not-interactive state — same subtle treatment as the other room-locked chrome, no layout shift. */
+.orbiters-react-ui__sync-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 /* In-session participant count next to SYNC (legacy `SYNC ${peerCount + 1}`). A compact,
    non-underlined badge so the number reads as a count, not part of the word. Inherits the active
@@ -916,6 +1096,28 @@ body[data-orb-studio-chrome-theme="on"] [data-slot="alert-dialog-content"].orb-s
   opacity: 0.9;
 }
 
+/* The header's audio search — the Studio's audio picker, opened from play. Its colours and type come
+   from the per-voice portal container like every other play dropdown (the `popover-content` bridge
+   above), so it wears the Orbiter's theme. The Studio lays its heading, hint and search out from a
+   sheet that only loads with the Studio; these three rules are that layout for play, on the same
+   markup. */
+.orbiters-react-ui__audio-picker .orb-studio__section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.orbiters-react-ui__audio-picker .orb-studio__section-title {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 400;
+}
+.orbiters-react-ui__audio-picker .orb-studio__section-lede {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  opacity: 0.75;
+}
+
 /* Sync settings popover — portaled to <body> but styled like the other menu surfaces.
    Keep it compact, token-driven, and row-based so it reads like a dropdown rather than a card. */
 .orbiters-react-ui__sync-settings {
@@ -926,32 +1128,30 @@ body[data-orb-studio-chrome-theme="on"] [data-slot="alert-dialog-content"].orb-s
 .orbiters-react-ui__sync-settings-block {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  padding: 0.2rem 0.25rem 0.45rem;
+  gap: 0.3rem;
+  padding: 0.45rem 0.25rem 0.55rem;
 }
+/* Icon + label, laid out like the switch rows below so the icons line up in one column. */
+.orbiters-react-ui__sync-settings-blockhead {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .orbiters-react-ui__sync-settings-offset-row {
   display: flex;
   align-items: center;
   gap: 0.55rem;
 }
-.orbiters-react-ui__sync-settings-offset-slider {
-  flex: 1 1 auto;
-  min-width: 0;
-  height: 1.75rem;
-}
-.orbiters-react-ui__sync-settings-offset-slider-control {
-  width: 100%;
-  height: 100%;
-}
 .orbiters-react-ui__sync-settings-offset-row [data-slot="webaudio-param"] {
   flex: 0 0 auto;
+  width: 4.1rem; /* "-500 ms" on ONE line — the lib's default box is sized for a bare number */
   font-variant-numeric: tabular-nums;
 }
-.orbiters-react-ui__sync-settings-hint {
-  margin: 0;
-  font-size: 0.7rem;
-  line-height: 1.3;
-  opacity: 0.68;
+.orbiters-react-ui__sync-settings-offset-row [data-slot="param-display"] {
+  justify-content: flex-end;
+  font-size: 0.75rem;
+  white-space: nowrap;
 }
 .orbiters-react-ui__sync-settings-row {
   display: flex;
@@ -960,6 +1160,85 @@ body[data-orb-studio-chrome-theme="on"] [data-slot="alert-dialog-content"].orb-s
   min-height: 2rem;
   padding: 0.45rem 0.25rem 0.45rem;
   font-size: 0.78rem;
+}
+/* The snapshot menu: a slot's recall fills its row, its number then its name from the left; a long
+   name ends in an ellipsis before the row's icons. */
+.orbiters-react-ui__snapshot-recall {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+  gap: 0.5rem;
+}
+.orbiters-react-ui__snapshot-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A name being edited takes the recall's place in the row. */
+.orbiters-react-ui__snapshot-name {
+  flex: 1;
+  min-width: 0;
+}
+/* The keys that recall and store, under the glide time. */
+.orbiters-react-ui__snapshot-keys {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.35rem 0.25rem 0.15rem;
+  font-size: 0.7rem;
+  opacity: 0.7;
+}
+/* The slot the voice stands at, small on the camera's corner; while a glide travels, the slot it
+   travels to, over a bar that fills in the glide time. Out of the button's flow, so the header does
+   not move. */
+.orbiters-react-ui__snapshot-indicator {
+  position: absolute;
+  top: -0.2rem;
+  right: -0.35rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  font-size: 0.6rem;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.orbiters-react-ui__snapshot-progress {
+  width: 0.7rem;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  transform-origin: left center;
+  animation-name: orbiters-snapshot-glide;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+@keyframes orbiters-snapshot-glide {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+/* The row that adds a slot: as wide as a slot's row, its icon then its words from the left. */
+.orbiters-react-ui__snapshot-add {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  opacity: 0.8;
+}
+/* The camera while a glide from a slot travels: the warning ink, through the corner button's own
+   `--corner-active` (the lib's documented override), for the icon and its brackets. Qualified by the
+   lib's slot so it outranks the button's own colour utilities, which load after this file. */
+[data-slot="corner-button"].orbiters-react-ui__snapshot-gliding {
+  color: var(--warning);
+  --corner-active: var(--warning);
+}
+/* The key and scale pickers in the header: side by side, each as wide as its value (KeyMenu.tsx). */
+.orbiters-react-ui__key-pickers {
+  display: flex;
+  align-items: center;
+  font-family: var(--font-mono);
 }
 .orbiters-react-ui__sync-settings-rowlabel {
   min-width: 0;
@@ -1005,7 +1284,7 @@ body[data-orb-studio-chrome-theme="on"] [data-slot="alert-dialog-content"].orb-s
 .orbiters-react-ui__view-rail {
   grid-area: dim;
   align-self: end;
-  justify-self: start;
+  justify-self: center;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1022,14 +1301,28 @@ body[data-orb-studio-chrome-theme="on"] [data-slot="alert-dialog-content"].orb-s
    green with a green underline. Painted from the bottom up (the first dimension nearest the hand,
    the camera's world/moon button below it). They were roman numerals, which could never sit in a
    column of icons: type sets its own width, so "III" out-measured every mark beside it. */
+/* A dimension with a look of its own (the Studio's ladder): a small amber mark at its corner. */
+.orbiters-react-ui__dim-btn[data-own-look] {
+  position: relative;
+}
+.orbiters-react-ui__dim-btn[data-own-look]::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 7px;
+  height: 7px;
+  background: var(--warning, #c97c00);
+}
 .orbiters-react-ui__dim-btn {
   /* A DEDICATED, dimension-INDEPENDENT button style. The bug: these buttons inherited
-     `--font-sans`, which the legacy `applyDesignSettings` REASSIGNS to the active dimension's
+     `--font-sans`, which the look runtime REASSIGNS to the active dimension's
      `--orbiters-font-family` on every switch (see the theme-bridge block above) — so I/II/III
      changed face/weight per dimension (one looked bold, another didn't). Pin the brand TITLE face
-     (`--font-title` = Orbit; Bruna's pick) — `designManager` never reassigns it, so the numerals
-     read identically across every dimension and selected/unselected state. */
-  font-family: var(--font-title);
+     (`--font-title` = Orbit; Bruna's pick) — the look runtime never reassigns it, so the numerals
+     read identically across every dimension and selected/unselected state. With a look, the face
+     is the TIED look's title (`--orbiters-font-title-tied`), never an untied dimension's own. */
+  font-family: var(--orbiters-font-title-tied, var(--font-title));
   /* Prominent but CONTINUOUSLY scaled. It used to be `calc(var(--orb-action-size) * 0.5)`,
      but `--orb-action-size` is the BUTTON tap-target with a 4.6rem floor, so the numerals were
      pinned ~2.3rem across most mid/small screens ("always big"). Give them their own vmin clamp so
@@ -1075,25 +1368,29 @@ body[data-orb-studio-chrome-theme="on"] [data-slot="alert-dialog-content"].orb-s
      size, and this is the single dial that keeps it that way. */
   --orb-view-glyph: 1em;
 }
-.orbiters-react-ui__dim-btn > svg {
+/* Every glyph the rail draws at one size: the lucide line icons (svg) and the design lib's <Icon>
+   (a span/img — the World), so the body switcher's three cells match. */
+.orbiters-react-ui__dim-btn > :is(span, img, svg) {
   width: var(--orb-view-glyph);
   height: var(--orb-view-glyph);
   display: block;
+}
+.orbiters-react-ui__dim-btn > svg {
   stroke-width: 2.25;
 }
 .orbiters-react-ui__dim-btn:hover {
   color: color-mix(in srgb, var(--primary) 70%, white);
 }
 .orbiters-react-ui__dim-btn[data-active] {
-  color: var(--success);
-  border-bottom-color: var(--success);
+  color: var(--highlight);
+  border-bottom-color: var(--highlight);
 }
 
 /* ── Layout tokens — the grid's single source of spacing/size ────────────────
-   Replaces the old measured-from-legacy percentages (--orb-top/side-inset/bottom/lane,
-   all deleted). The grid's named areas + `auto` side columns now reserve the lanes and
-   anchor every region; these tokens only set the outer margin, the gaps, and control sizes. */
-.orbiters-react-ui {
+   The grid's named areas and the `--orb-lane` side columns reserve the lanes and anchor every region;
+   these tokens set the outer margin, the gaps, the lanes and the control sizes. */
+.orbiters-react-ui,
+.orbiters-deck-tokens {
   /* Outer frame margin (root padding, all four sides). Keyed to the SMALLER box dimension
      (`--orb-vp-min` = 1cqmin) so it shrinks when the box is small in EITHER axis — a wide-but-short
      multi-orbiter tile no longer keeps a width-sized frame that eats its limited height. Big screens
@@ -1113,16 +1410,12 @@ body[data-orb-studio-chrome-theme="on"] [data-slot="alert-dialog-content"].orb-s
      the knob values; `lg` keeps them prominent but lighter. Change this single token to retune. */
   --orb-knob-text: var(--text-lg);
   /* KNOB size — the XYZ knobs are the MAIN controls, so they stay the largest box (cap sits above
-     the side-action cap below), but they scale DOWN more on a constrained box so they stop growing
-     into the transport / off the edge on smaller windows and multi-orbiter tiles: lower floor (was
-     4.6rem) so a small box shrinks them, a slightly lower cap (was 7rem) and a gentler coefficient
-     (was 11) so the curve isn't as steep. Width-based (legacy `.xyz-knobs` was `11vw`). */
-  --orb-control-size: clamp(3rem, calc(9 * var(--orb-vp-w)), 6rem);
-  /* Waveform height — a fraction of the box height so it shrinks with the tile. Reduced from the
-     old flat 30% of the box (`30 * --orb-vp-h`) to ~20% (≈two-thirds) so it stops eating vertical
-     space, most noticeably on a short box; the rem bounds keep it usable when tiny and stop it
-     dominating a very tall screen. ONE knob for both the in-tree host and the kit's waveform lane. */
-  --waveform-height: clamp(4.5rem, calc(20 * var(--orb-vp-h)), 18rem);
+     the side-action cap below). Width-based (legacy `.xyz-knobs` was `11vw`), a gentler coefficient
+     (was 11) and a lower cap (was 7rem) so they stop growing into the transport on big windows. The
+     floor is the phone's 4.6rem: a box under 720 px tall pins that size (the @720 block below), so a
+     lower floor here only ever shrank the knobs on a TALL narrow window (a 525 × 780 browser window
+     got 48 px knobs while 525 × 650 got 73 px; Bruna, 20 Oct). */
+  --orb-control-size: clamp(4.6rem, calc(9 * var(--orb-vp-w)), 6rem);
   /* SIDE ACTION button size (interaction panel buttons) + the equal side-column lane width.
      Scale CONTINUOUSLY and COHERENTLY with the dim numerals (`5.2vmin` clamp) so the
      left (numbers) and right (panel buttons) balance at every size — `10vmin` ≈ 2× the numerals, with
@@ -1130,30 +1423,172 @@ body[data-orb-studio-chrome-theme="on"] [data-slot="alert-dialog-content"].orb-s
      kept them "always big" while the numbers shrank). vmin-based (not vw): a wide-short screen has
      vw ≫ vmin, which oversized them. */
   --orb-action-size: clamp(2.4rem, calc(10 * var(--orb-vp-min)), 5.1rem);
+  /* The MIX rail's own width (`.orbiters-react-ui__gain-rail`, readout included), centred on the right
+     lane. Never wider than the lane: a narrow box takes it down with the lane (below). */
+  --orb-gain-rail-width: 5rem;
+  /* The side LANES: as wide as what the rails hold (the MIX rail's 5rem, the panel buttons), at every
+     height, so nothing reaches over the centre. Only a narrow box (a phone held upright) takes them
+     down to the buttons, the rail with them. */
+  --orb-lane: max(var(--orb-action-size), var(--orb-gain-rail-width));
   /* ONE unified control-button size shared by EVERY button section (header transport,
      interaction panels, dimension buttons) so they read as one harmonious system (Bruna). */
   --orb-btn-size: clamp(2rem, calc(4.2 * var(--orb-vp-min)), 2.9rem);
 }
+/* A narrow box (a phone held upright): five columns, the lanes at the buttons' width and the three
+   axes between them. The MIX rail keeps to its lane like everything else; its readout may use the
+   gutter on each side, never more: past that it is the Z column's. */
+.orbiters-react-ui[data-w="narrow"] {
+  --orb-lane: var(--orb-action-size);
+  --orb-gain-rail-width: var(--orb-lane);
+  /* The axes butt each other with no margin here: a gutter inside each column keeps the controls of
+     two neighbours apart ("Offset" and "Depth" read as one word without it). */
+  --orb-axis-inset: var(--orb-gutter);
+}
+.orbiters-react-ui[data-w="narrow"] .orbiters-react-ui__gain-rail > .orbiters-gain-rail__value {
+  --rail-readout: calc(var(--orb-lane) + 2 * var(--orb-gutter));
+  width: var(--rail-readout);
+  font-size: min(var(--orb-knob-text), calc(var(--rail-readout) / 3.4));
+}
+/* The unit drops under the digits ("+0.0" over "dB") rather than run into the Z column. */
+.orbiters-react-ui[data-w="narrow"] .orbiters-react-ui__gain-rail > .orbiters-gain-rail__value [data-slot='param-display'] {
+  font-size: inherit;
+  line-height: 1.15;
+  white-space: normal;
+  text-align: center;
+  padding-inline: 0;
+}
 
-/* XYZ axis row — bottom-center cell (`xyz` area). Three equal knob columns; the `auto` side
-   grid columns already reserve the lanes, so no collision math is needed. */
+/* XYZ axis row — bottom-center cell (`xyz` area). Three equal knob columns from lane to lane: the
+   side grid columns reserve the lanes, and the MIX rail always keeps to its own. */
 .orbiters-react-ui__xyz {
   grid-area: xyz;
   align-self: end;
 }
 
+/* Jamming's Clips panel under the knobs: the grid, then its toolbar (as the piano roll's). */
+.orbiters-react-ui__clip-dock {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  margin-top: 0.5rem;
+  pointer-events: auto;
+}
+/* No fill of its own (the roll's and the panels' rule: nothing behind the content, a subtle tint on
+   a bar only): its toolbar is the one bar. */
+.orbiters-react-ui__clip-grid {
+  padding: 0.5rem 0;
+}
+/* A row: the knobs' three columns (a third each), so every lane stands under its knob; the scene's ▶
+   at the left edge, over the first column's margin. */
+.orbiters-react-ui__clip-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  height: var(--clip-row);
+}
+.orbiters-react-ui__clip-head {
+  height: auto;
+  padding-bottom: 2px;
+}
+/* Four rows show at most; more scroll (the panel never grows past four). */
+.orbiters-react-ui__clip-rows {
+  max-height: calc(var(--clip-row) * var(--clip-rows-shown));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.orbiters-react-ui__clip-cell {
+  grid-row: 1;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+/* The place a dragged clip would land on. */
+.orbiters-react-ui__clip-cell[data-drop] {
+  outline: 1px dashed var(--foreground);
+  outline-offset: -2px;
+}
+.orbiters-react-ui__clip-lane {
+  grid-row: 1;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+.orbiters-react-ui__clip-scene {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  gap: 2px;
+}
+.orbiters-react-ui__clip-scene > button {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 4px;
+  font: 700 11px var(--font-sans);
+}
+/* A phone's third is narrow: the ▶ over its number, slim, beside the pad. */
+.orbiters-react-ui__clip-dock[data-narrow] .orbiters-react-ui__clip-scene {
+  flex-direction: column;
+}
+.orbiters-react-ui__clip-dock[data-narrow] .orbiters-react-ui__clip-scene > button {
+  min-width: 20px;
+  height: 22px;
+  padding: 0 3px;
+  font-size: 10px;
+}
+.orbiters-react-ui__clip-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 6px 8px;
+  box-sizing: border-box;
+  background: color-mix(in oklab, var(--foreground) 4%, transparent);
+}
+.orbiters-react-ui__clip-dock[data-folded] .orbiters-react-ui__clip-toolbar {
+  background: transparent;
+}
+.orbiters-react-ui__clip-toolbar-end {
+  display: flex;
+  margin-left: auto;
+}
+
+/* The columns take one height (the tallest), their content at the foot; a caption that wraps to two
+   lines absorbs the difference in the others, so the three knobs stay on one line. */
 .orbiters-react-ui__xyz-row {
   display: flex;
   flex-direction: row;
-  align-items: flex-end;
+  align-items: stretch;
 }
 
+/* A third of the row each, whatever they hold: `min-width: 0` stops a long caption or the Cosmic
+   stack from widening its column and pushing the others out (Bruna: three equal, fixed columns). */
 .orbiters-react-ui__axis-column {
   flex: 1 1 0;
+  min-width: 0;
+  /* `--orb-axis-inset`: the column's own side padding, a gutter between two neighbours' controls
+     (the Cosmic stack fits the column less this). Kept even per side, so every column stays centred
+     on its third. */
+  padding-inline: calc(var(--orb-axis-inset, 0px) / 2);
   display: flex;
   flex-direction: column;
+  justify-content: flex-end;
   align-items: center;
   gap: 0.4rem;
+}
+
+/* Only what a column holds takes a touch (the knob and its value, the name, the layers, the toggle): the
+   row's gaps and a column's sides stay the scene's, so a drag there turns the planet as anywhere above. */
+.orbiters-react-ui .orbiters-react-ui__xyz[data-ui-interactive],
+.orbiters-react-ui .orbiters-react-ui__axis-column[data-ui-interactive] {
+  pointer-events: none;
+}
+.orbiters-react-ui__axis-column > * {
+  pointer-events: auto;
 }
 
 /* Knob = measured real `.xyz-knobs` (112px ≈ clamp(4.6rem,11vw,7rem)). */
@@ -1161,21 +1596,19 @@ body[data-orb-studio-chrome-theme="on"] [data-slot="alert-dialog-content"].orb-s
   width: var(--orb-control-size);
 }
 
-/* Knob + slider numeric value at XL (--orb-knob-text). Shared by the axis knobs AND the volume
-   slider so the X/Y/Z params read at the same size as the volume control at EVERY width — the
-   axis value no longer shrinks on small screens (the old @480/@320 overrides were removed). */
-.orbiters-react-ui__axis-column [data-slot="param-display"],
-.orbiters-react-ui__left-rail [data-slot="param-display"] {
+/* Knob numeric value at XL (--orb-knob-text). The gain rail's readout uses the same token, so the
+   X/Y/Z params read at the same size as the gain value at EVERY width — the axis value no longer
+   shrinks on small screens (the old @480/@320 overrides were removed). */
+.orbiters-react-ui__axis-column [data-slot="param-display"] {
   font-size: var(--orb-knob-text);
 }
 
 /* Cosmic LFO per-axis stack — rendered INSIDE the axis column (XYZControls) when the
-   COSMIC_LFO panel is active, mirroring the legacy `.xyz-column` children that
-   PanelManager reveals (`.cosmic-amplitude-control` / `.cosmic-source-selectors` /
-   `.freq-multiplier-btn-lfo` / the `webaudio-monitor` ƒ readout / `.xyz-cosmic-lfo`).
+   COSMIC_LFO panel is active (`CosmicLfoPanel.tsx`): Depth | Offset, the
+   screen, Shape | rate in, the rate, the ƒ readout and the hexagon (the axis connection's on/off).
    The column is bottom-anchored (`.orbiters-react-ui__xyz`), so this stack grows the
-   column UPWARD: the axis knob + value rise, the cosmic controls fill below, and the
-   hexagon enable toggle sits at the bottom — matching the reference captures. */
+   column UPWARD: the axis knob + value rise, the LFO controls fill below, and the
+   hexagon sits at the bottom. */
 .orbiters-react-ui__cosmic-stack {
   display: flex;
   flex-direction: column;
@@ -1209,17 +1642,41 @@ body[data-orb-studio-chrome-theme="on"] [data-slot="alert-dialog-content"].orb-s
   opacity: 0.75;
 }
 
-/* Waveform + source glyphs. Stacked (column) by default — the full-room desktop /
-   portrait layout, where two side-by-side glyphs could overflow a narrow per-axis column. They flip
-   to side-by-side (row) ONLY on a short box (the `@container (max-height:600px)` block below), the
-   legacy reduced-screen pattern, where vertical space is scarce but landscape width is plentiful —
-   reclaiming a row so the Depth knob stays legible. */
+/* Two controls side by side: [Depth | Start] and [Shape | source glyph]. Each pair takes one row,
+   so the stack is no taller than it was with Depth alone over two glyph rows. The knobs and the
+   glyph share one size (`--cosmic-knob`) and a label row, so the controls line up; never below 38 px. */
+/* The stack never outgrows its axis column. `--orb-axis-col` is the column's measured width
+   (XYZControls); the knobs give way to it on a phone held upright. A column narrower than two 38 px
+   knobs (the Orbiter framed inside a page on a phone, ~57 px) takes the knobs down with it, to a 24 px floor:
+   a smaller knob beats two pairs drawn over each other. */
+.orbiters-react-ui__cosmic-stack {
+  --cosmic-gap: clamp(0.3rem, calc(1.2 * var(--orb-vp-min)), 0.7rem);
+  --cosmic-fit: calc((var(--orb-axis-col, 100vw) - var(--orb-axis-inset, 0px) - var(--cosmic-gap)) / 2);
+  --cosmic-knob: max(24px, min(44px, var(--cosmic-fit)), min(calc(var(--orb-control-size) * 0.62), calc(9 * var(--orb-vp-h)), var(--cosmic-fit)));
+  max-width: 100%;
+}
+.orbiters-react-ui__cosmic-pair,
 .orbiters-react-ui__cosmic-glyphs {
   display: flex;
-  flex-direction: column;
-  align-items: center;
+  flex-direction: row;
+  align-items: flex-start;
   justify-content: center;
-  gap: clamp(0.3rem, calc(1.2 * var(--orb-vp-min)), 0.7rem);
+  gap: var(--cosmic-gap);
+}
+.orbiters-react-ui__cosmic-pair .orbiters-react-ui__cosmic-cell [data-slot="knob"],
+.orbiters-react-ui__cosmic-glyphs .orbiters-react-ui__cosmic-cell [data-slot="knob"] {
+  width: var(--cosmic-knob);
+}
+.orbiters-react-ui__cosmic-glyphs .orbiters-react-ui__cosmic-glyph [data-slot="action-button-group-trigger"] {
+  --abg-size: var(--cosmic-knob);
+}
+/* The Shape screen: as wide as the Shape and Source row under it (two knobs and the gap). */
+/* The lib screen's own 200 px minimum width stays where the column has the room (desktop, landscape);
+   in a narrower column (a phone held upright) the screen takes the column's width instead. */
+.orbiters-react-ui__cosmic-stack .orbiters-react-ui__cosmic-screen {
+  width: max(calc(2 * var(--cosmic-knob) + var(--cosmic-gap)), min(200px, calc(var(--orb-axis-col, 200px) - var(--orb-axis-inset, 0px))));
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* Waveform + source selectors = the normalized `ActionButtonGroup` dropdown (the SAME
@@ -1242,11 +1699,54 @@ body[data-orb-studio-chrome-theme="on"] [data-slot="alert-dialog-content"].orb-s
   height: 78%;
 }
 
+/* The stack's menu trigger (the Beats rate) — the lib `DropdownMenu` under the
+   orbiter's own chrome. Phantom, like the header's launch-grid chip: no box, orbiter ink. The VALUE deliberately sets no font-size of its own so it inherits the same
+   size as the ƒ readout below it, and shrinks with it in the responsive blocks. */
+.orbiters-react-ui__cosmic-rate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25em;
+  /* TAKE THE SLOT. The mode slot reserves one footprint for whichever control the source calls for,
+     and the other two fill it: the depth knob is `--orb-control-size * 0.7`, the ×0.5/×2 pair spans
+     roughly the same across two switches and a gap. A menu whose hit area was only as big as its
+     own text sat in that reserved space as a speck and was hard to hit on a phone, next to controls
+     that are all deliberately large. So it takes the same width and height its siblings do — the
+     TEXT stays at the ƒ readout's size, because it is the target that needed to grow, not the type. */
+  width: min(calc(var(--orb-control-size) * 1.05), calc(15 * var(--orb-vp-h)));
+  height: min(calc(var(--orb-control-size) * 0.7), calc(10 * var(--orb-vp-h)));
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+  color: var(--primary);
+  line-height: 1;
+  /* A <button> does NOT inherit font-size — the UA sheet gives it its own, which is why the value
+     came out far smaller than the ƒ readout it is supposed to match despite setting no size of its
+     own. This is what actually makes "the same size as the frequency" true. */
+  font: inherit;
+}
+/* NO hover state. Dropdowns in this interface do not take one, and the grey wash that used to be
+   here was invented for this control alone — it matched nothing else on the panel. */
+.orbiters-react-ui__cosmic-rate-value {
+  font-family: var(--orbiters-font-family, var(--font-sans));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* Scales with the value rather than the viewport, so the chevron always reads as its companion. */
+.orbiters-react-ui__cosmic-rate-chevron {
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+  opacity: 0.8;
+}
+
 /* MODE SLOT — holds either the manual frequency knob (+label) OR the ×0.5/×2 multipliers,
    at a CONSTANT height (sized for the taller knob+label) with its content centred. This
    is the fix for the legacy mixed-mode misalignment: when one column shows a knob and its
    neighbours show multipliers, reserving the same height keeps the ƒ readout, the hexagon,
-   and everything above (source/waveform/Depth) aligned across all three columns. Scales
+   and everything above (Depth/Start/Shape/source) aligned across all three columns. Scales
    with `--orb-control-size`, so it stays correct at every responsive breakpoint. */
 .orbiters-react-ui__cosmic-mode-slot {
   height: min(calc(var(--orb-control-size) * 0.7 + 1.4rem), calc(12 * var(--orb-vp-h)));
@@ -1262,12 +1762,17 @@ body[data-orb-studio-chrome-theme="on"] [data-slot="alert-dialog-content"].orb-s
   align-items: center;
   gap: 0.5rem;
 }
-/* ×0.5 / ×2 kick switches — legacy `.freq-multiplier-btn-lfo` clamp(2.3rem,4.8vmin,3.35rem). */
+/* ×0.5 / ×2 kick switches — legacy `.freq-multiplier-btn-lfo` clamp(2.3rem,4.8vmin,3.35rem). Never
+   wider than a knob's share of the axis column (`--cosmic-fit`), so the pair stays in its column. */
 .orbiters-react-ui__cosmic-multipliers [data-slot="switch"] {
   width: min(clamp(2.3rem, calc(4.8 * var(--orb-vp-min)), 3.35rem), calc(7 * var(--orb-vp-h)));
+  max-width: var(--cosmic-fit, none);
+}
+.orbiters-react-ui__cosmic-stack .orbiters-react-ui__cosmic-multipliers {
+  gap: var(--cosmic-gap);
 }
 
-/* Per-axis enable hexagon — SHARED by the Cosmic LFO (`cX/cY/cZ`) and Sensors (`sX/sY/sZ`)
+/* Per-axis enable hexagon — SHARED by the Cosmic LFO (`1cX`, `2cY` …) and Sensors (`1sX`, `2sY` …)
    panels via `AxisEnableToggle`. Legacy `.xyz-cosmic-lfo`/`.xyz-sensors-toggle` was
    clamp(4rem,8.2vmin,5.9rem); the reference reads a touch smaller, 6vmin is true. The
    showLabel text sits below (absolute) — keep it in the brilliant ink and always visible. */
@@ -1279,13 +1784,117 @@ body[data-orb-studio-chrome-theme="on"] [data-slot="alert-dialog-content"].orb-s
      flow space here so the absolute label lands INSIDE the grid cell (margin ≈ label height). */
   margin-bottom: min(1.25rem, calc(1.8 * var(--orb-vp-h)));
 }
+/* The SENSORS hexagon carries the driver's avatar (see AxisEnableToggle's `overlay`): with two
+   players, "on" says the axis is live but not whose phone is on it. The wrapper is only ever added
+   when there IS an overlay, so the Cosmic LFO's identical hexagon is untouched. */
+.orbiters-react-ui__axis-enable-wrap {
+  position: relative;
+  /* A flex container, not a block: the hexagon's `margin-bottom` (which reserves flow space for its
+     absolutely-positioned label) would otherwise collapse through this wrapper, so the column stood
+     at one height with the wrapper and another without it. Flex containers never collapse margins
+     with their children, so the reserved space stays exactly what it is outside a room. */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.orbiters-react-ui__axis-enable-overlay {
+  position: absolute;
+  /* Pinned to the hexagon itself — a square, since the lib gives it a fixed aspect ratio and hangs
+     the sX label BELOW it absolutely. Measuring the whole wrapper would place the badge off the
+     label instead of off the control. */
+  top: 0;
+  left: 0;
+  width: 100%;
+  aspect-ratio: 1;
+  /* The hexagon underneath stays the thing you press — and the thing MIDI learn targets. */
+  pointer-events: none;
+}
+.orbiters-react-ui__axis-enable-overlay > * {
+  /* A BADGE on the upper-right edge rather than a face in the middle: drawn over the lit fill it
+     spent the on/off signal to say who, and the hexagon stopped reading as a switch. The offsets
+     sit it against the hexagon's widest point (its right vertex is at 25% of the height), so it
+     reads as attached to the control instead of floating in the empty corner of its box.
+     The SIZE is not set here: `RoomMemberAvatar` takes a percentage and writes it as the same
+     inline style the library's own `size` prop uses, which is the only thing that can win against
+     an inline style — a class never could. */
+  position: absolute;
+  top: 4%;
+  right: -8%;
+}
+
+/* ── A control somebody else is holding ──────────────────────────────────────
+   The wrapper is around EVERY parameterized knob and slider, held or not: the badge appearing must
+   not move the control it is badging. Flex rather than block so a child's margin cannot collapse
+   through it (the hexagon toggle next door learned that the hard way), and it hugs its one child,
+   so the control keeps whatever width the surrounding layout gives it. */
+.orbiters-react-ui__held {
+  position: relative;
+  display: flex;
+}
+.orbiters-react-ui__held-badge {
+  /* The control's own upper-right corner. A knob is a circle drawn in a square box, so the corner
+     is empty and the face covers none of the value arc. Sized as a share of the control, never in
+     pixels — these shrink with the viewport and a fixed badge outgrew them on a phone. */
+  position: absolute;
+  /* Defaults suit a SQUARE control (a knob): its own upper-right corner, sized as a share of it.
+     A control with a different shape re-places the badge by setting these on the wrapper — the
+     tall gain rail does, because 30% of a 2rem-wide column is a speck. */
+  top: var(--orb-held-badge-top, 0);
+  right: var(--orb-held-badge-right, 0);
+  /* A share of the control, with a FLOOR. The proportion is right in the middle of the range, but
+     the smallest breakpoint takes a knob down to ~38px, where 27% is a 10px disc and the initial
+     inside it is unreadable — a face may shrink with its control only until it stops being a face. */
+  width: var(--orb-held-badge-size, max(13px, 27%));
+  aspect-ratio: 1;
+  /* The control underneath stays the thing you press — and the thing MIDI learn targets. */
+  pointer-events: none;
+  /* Makes the badge a size container, so the initial inside it can be measured against the badge
+     rather than against the page. A control is between roughly 44px and 110px across depending on
+     the screen, and a fixed letter size is legible at one end and a speck at the other. */
+  container-type: size;
+}
+/* Where there is a face, the padlock has nothing left to add — the dimming already says the control
+   is not yours, and two glyphs in one corner just overlap. Where there is no face (a dimension lock,
+   a room refusing the write) the library's padlock is untouched. */
+.orbiters-react-ui__held[data-held] [data-slot='arrow-lock'] {
+  display: none;
+}
+
+/* Nothing that reads as an edge — on a card the library's avatar needs to lift off the surface, but
+   here it sits against the control, where a ring or a filled plate looks like a second control
+   beside the first. That includes the fallback's `bg-muted` disc, which is what an image-less
+   member (a guest, or a card still loading) would otherwise show. */
+.orbiters-react-ui__axis-enable-overlay > *,
+.orbiters-react-ui__axis-enable-overlay [data-slot='avatar-image'],
+.orbiters-react-ui__axis-enable-overlay [data-slot='avatar-fallback'],
+.orbiters-react-ui__held-badge > *,
+.orbiters-react-ui__held-badge [data-slot='avatar-image'],
+.orbiters-react-ui__held-badge [data-slot='avatar-fallback'] {
+  border: none;
+  outline: none;
+  box-shadow: none;
+  padding: 0;
+  background: transparent;
+  line-height: 1;
+}
+
+/* The INITIAL, for a guest or a card still on its way. Each badge measures it against itself rather
+   than against the page: the hexagon and a knob are different sizes, and both change with the
+   viewport, so one fixed letter size is legible on one of them and a speck on the other. */
+.orbiters-react-ui__axis-enable-overlay [data-slot='avatar-fallback'] {
+  font-size: 0.5rem;
+}
+.orbiters-react-ui__held-badge [data-slot='avatar-fallback'] {
+  font-size: 55cqh;
+}
+
 .orbiters-react-ui__axis-enable > div:last-child {
   /* the lib showLabel (`text-muted-foreground`, absolute below the hexagon) — pin it pink
-     so the cX/sX label is always clearly legible over the canvas. The labels are ALWAYS two
-     characters (sX/sY/sZ, cX/cY/cZ) so they must stay on ONE row. The old `overflow-wrap: anywhere`
-     collapsed the shrink-wrapped absolute box's min-content width to a single glyph, so "cX" broke to
-     "c"/"X" and the second row fell off the bottom of the screen. `nowrap` keeps it one row; two
-     centered characters can't spill off the column. */
+     so the 1cX/1sX label is always clearly legible over the canvas. The labels are short
+     (1sX … 3sZ, 1cX … 3cZ) and must stay on ONE row. The old `overflow-wrap: anywhere`
+     collapsed the shrink-wrapped absolute box's min-content width to a single glyph, so "1X" broke to
+     "c"/"X" and the second row fell off the bottom of the screen. `nowrap` keeps it one row; short
+     centered labels can't spill off the column. */
   color: var(--primary);
   font-weight: 600;
   text-align: center;
@@ -1303,16 +1912,11 @@ body[data-orb-studio-chrome-theme="on"] [data-slot="alert-dialog-content"].orb-s
   .orbiters-react-ui__cosmic-stack {
     gap: 0.15rem;
   }
-  /* short = landscape-ish (wide), so the glyphs go side-by-side here to reclaim a row. */
-  .orbiters-react-ui__cosmic-glyphs {
-    flex-direction: row;
-  }
   .orbiters-react-ui__cosmic-cell {
     gap: 0.1rem;
   }
-  /* Depth knob can stay bigger now that the glyphs share one row (Bruna: it was too small). */
-  .orbiters-react-ui__cosmic-cell [data-slot="knob"] {
-    width: calc(9.5 * var(--orb-vp-h));
+  .orbiters-react-ui__cosmic-stack {
+    --cosmic-knob: max(24px, min(38px, var(--cosmic-fit)), min(calc(7.5 * var(--orb-vp-h)), var(--cosmic-fit)));
   }
   .orbiters-react-ui__cosmic-label {
     font-size: clamp(0.5rem, calc(1.5 * var(--orb-vp-h)), 0.65rem);
@@ -1327,7 +1931,8 @@ body[data-orb-studio-chrome-theme="on"] [data-slot="alert-dialog-content"].orb-s
     width: calc(4.5 * var(--orb-vp-h));
   }
   /* ƒ frequency readout — smaller on short (Bruna). */
-  .orbiters-react-ui__cosmic-stack [data-slot="webaudio-param"] {
+  .orbiters-react-ui__cosmic-stack [data-slot="webaudio-param"],
+  .orbiters-react-ui__cosmic-rate-value {
     font-size: 0.6rem;
   }
   .orbiters-react-ui__axis-enable {
@@ -1337,6 +1942,28 @@ body[data-orb-studio-chrome-theme="on"] [data-slot="alert-dialog-content"].orb-s
   .orbiters-react-ui__axis-enable > div:last-child {
     font-size: 0.58rem;
   }
+}
+
+/* A phone held sideways (667×375) still ran the stack ~60 px past the box with the knobs at their
+   38 px floor. On a box this short the stack folds into two columns instead of shrinking anything:
+   the ƒ readout goes beside Depth | Offset, and the rate slot beside Shape | Source (the source and its rate together). The screen and the
+   hexagon keep their own rows. Tall boxes (portrait phones, desktop) keep the single column. */
+@container (max-height: 440px) {
+  .orbiters-react-ui__cosmic-stack {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: center;
+    justify-items: center;
+    align-items: center;
+    column-gap: 0.35rem;
+    row-gap: 0.15rem;
+  }
+  .orbiters-react-ui__cosmic-stack > .orbiters-react-ui__cosmic-pair { grid-column: 1; grid-row: 1; }
+  .orbiters-react-ui__cosmic-stack > .orbiters-react-ui__cosmic-monitor { grid-column: 2; grid-row: 1; }
+  .orbiters-react-ui__cosmic-stack > .orbiters-react-ui__cosmic-screen { grid-column: 1 / -1; grid-row: 2; }
+  .orbiters-react-ui__cosmic-stack > .orbiters-react-ui__cosmic-glyphs { grid-column: 1; grid-row: 3; }
+  .orbiters-react-ui__cosmic-stack > .orbiters-react-ui__cosmic-mode-slot { grid-column: 2; grid-row: 3; }
+  .orbiters-react-ui__cosmic-stack > :last-child { grid-column: 1 / -1; grid-row: 4; }
 }
 
 /* Transport (Bruna's mockup): a HORIZONTAL always-expanded row (play / stop / record /
@@ -1351,7 +1978,7 @@ body[data-orb-studio-chrome-theme="on"] [data-slot="alert-dialog-content"].orb-s
 }
 /* Box size now comes from the shared header rule (`--orb-header-btn-size`) so the transport
    matches the info / more / corner controls — see the header section above. */
-/* Inactive icons = primary pink; the ACTIVE one (e.g. loop engaged) goes green via `--abg-active`
+/* Inactive icons = primary pink; the ACTIVE one (e.g. loop engaged) takes the highlight via `--abg-active`
    — the SAME scheme the interaction panels use (no per-icon colours). */
 
 /* Count-in under the play button. The wrap anchors the badge BELOW the button without
@@ -1361,7 +1988,7 @@ body[data-orb-studio-chrome-theme="on"] [data-slot="alert-dialog-content"].orb-s
   position: relative;
   display: inline-flex;
 }
-/* The countdown number — small, success-tinted, centered under the play button. `pointer-events:none`
+/* The countdown number — small, highlight-tinted, centered under the play button. `pointer-events:none`
    so it never intercepts a click on the button it sits beneath. Tabular numerals so it doesn't jitter
    as it ticks down. */
 .orbiters-react-ui__count-in {
@@ -1373,7 +2000,7 @@ body[data-orb-studio-chrome-theme="on"] [data-slot="alert-dialog-content"].orb-s
   font-size: 0.7rem;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  color: var(--success);
+  color: var(--highlight);
   opacity: 0.95;
 }
 
@@ -1390,8 +2017,8 @@ body[data-orb-studio-chrome-theme="on"] [data-slot="alert-dialog-content"].orb-s
 
 /* These are PANEL buttons, not the small header controls — the larger side-action size.
    Set `--abg-size` on the TRIGGER + ITEM slots too (not just the container): the lib pins an inline
-   `[--abg-size:3rem]` on the COLLAPSED trigger, so without this the collapsed drop-up button stays
-   tiny (3rem) instead of matching the expanded stack buttons (Bruna: collapsed = expanded size). */
+   `[--abg-size:3rem]` on the folded trigger, so without this the drop-up button below a tall box
+   stays 3rem instead of matching the expanded stack's buttons. */
 .orbiters-react-ui__interaction-menu :is(
   [data-slot="action-button-group"],
   [data-slot="action-button-group-trigger"],
@@ -1401,13 +2028,13 @@ body[data-orb-studio-chrome-theme="on"] [data-slot="alert-dialog-content"].orb-s
 }
 /* The ABG paints its stack buttons `text-muted-foreground` (white in dark) — but the
    real interaction icons are the primary ink (pink), with the ACTIVE panel green.
-   Tint inactive icons primary; leave the active one to the lib's `--abg-active`. */
+   Tint inactive icons primary; leave the active one to the lib's `--abg-active` (the highlight). */
 .orbiters-react-ui__interaction-menu [data-slot="action-button-group"] button:not([data-active]) {
   color: var(--primary);
 }
 
-/* Persistent per-option MIDI-learn anchors for the COLLAPSED transport / interaction
-   groups. The collapsed drop-up menu rows are transient (Radix mounts them only while open), so
+/* Persistent per-option MIDI-learn anchors for a collapsed menu (the panel stack folded below a tall
+   box, InteractionMenu; the mixer's, MixerOverlay). A collapsed menu's rows are transient (Radix mounts them only while open), so
    the per-option learn targets would vanish; these anchors are ALWAYS in the DOM (so each option's
    action stays registered + inbound MIDI fires whether the menu is open or closed). They keep a
    real layout rect at all times (opacity, NOT display:none) so the learn overlay attaches
@@ -1436,6 +2063,10 @@ body.midi-learn-mode .orbiters-react-ui__midi-anchors {
   opacity: 1;
   pointer-events: auto;
 }
+/* Anchors that only keep mappings answering (the closed mixer's): no box, so nothing to learn on. */
+.orbiters-react-ui__midi-anchors[hidden] {
+  display: none;
+}
 .orbiters-react-ui__midi-anchor {
   font-size: 0.625rem;
   line-height: 1;
@@ -1449,107 +2080,138 @@ body.midi-learn-mode .orbiters-react-ui__midi-anchors {
   cursor: pointer;
 }
 
-/* The click-to-EXIT MIDI-learn button (the legacy more→close swap never worked). Hidden
-   normally; shown only while MIDI-learn mode is active so the user always has a way out. It is not
-   a MIDI-learn target (no data-automatable), so its click exits instead of starting a mapping. */
-.orbiters-react-ui__midi-exit {
+/* ── The MIDI learn header (`MidiLearnHeader`) ─────────────────────────────────────────────
+   The focused dimension's MIDI From (Input, Channel), Autofocus, Takeover, Save to (in a collection),
+   then Load Mappings and Exit: ONE design-library HeaderShell at the top of the page while learning,
+   not a row per tile.
+
+   ONE HEADER, ONE PLACE. Where the page has its own header strip (a collection's name,
+   `[data-studio-header]`, which publishes `--orbiters-top-chrome`), learn mode shows this INSTEAD of
+   it, in that strip, at least as tall: the page doesn't move. Where it has none, this is the header,
+   and the page's roots start below it: the header publishes its height (`--orb-midi-header-height`),
+   and the reserve is whatever of it the page's own strip doesn't already cover
+   (`--orb-midi-header-reserve`): the play UI's host, the Studio, the collection studio and the
+   canvas frame. Outside learn mode the reserve is 0 and nothing moves. */
+
+/* Save to: the icon in the scope's own colour, the same green/blue as the overlays it governs. */
+.orbiters-react-ui__midi-scope-icon[data-midi-scope='orbiter'] {
+  color: var(--midi-learn-color, #02ff02);
+}
+.orbiters-react-ui__midi-scope-icon[data-midi-scope='collection'] {
+  color: var(--midi-collection-color, #38b6ff);
+}
+.orbiters-react-ui__midi-header {
   display: none;
-  /* Overlay the header "more" (⋯) button in the top-right corner — a simple ✕ — instead of
-     top-centre, which covered the (mappable) transport. ABSOLUTE, not fixed: `.orbiters-react-ui`
-     is `position:absolute; inset:0` over the orbiter, so this anchors to the ORBITER's top-right.
-     Fixed anchored it to the whole viewport, which in an embedded Feed put the ✕ at the page
-     corner, far from the orbiter. The ⋯ corner carries no MIDI-learn target, so no learn overlay
-     ever covers this — it does not need to out-stack them. Modest z keeps it below a host page's
-     shell chrome (nav/header/player bar) instead of the old near-max value that blew past them. */
-  position: absolute;
-  /* Inset from the orbiter's top-right so this overlay lands ON the more (⋯) button. */
-  top: var(--orb-margin);
-  right: var(--orb-margin);
-  z-index: 11;
-  width: var(--orb-header-btn-size);
-  height: var(--orb-header-btn-size);
+  position: fixed;
+  top: 0;
+  /* Where the page's own strip starts (past a phone's landscape rail in a collection), 0 elsewhere. */
+  left: var(--orbiters-top-chrome-left, 0px);
+  right: 0;
+  /* Above the Studio (41), the MIDI-learn overlays (43) and the drawers (45): nothing on the page is
+     under it, since the page moved down. */
+  z-index: 55;
+  pointer-events: auto;
+  /* It sits outside every tile (portalled to the page), where the tile's own sizes aren't declared,
+     so it declares the ones its items use: the header's band and gap, and the row's type. */
+  --orb-header-btn-size: 2.25rem;
+  --orb-header-gap: 1rem;
+  --orb-sync-text: 0.7rem;
+  --header-height: var(--orb-header-btn-size);
+  padding-inline: var(--orb-header-gap);
+  /* In a collection it stands in for the name's strip, so it covers all of it. */
+  min-height: var(--orbiters-top-chrome, 0px);
+}
+/* In a fullscreen tile there is no strip to stand in for: just its own row. */
+.orbiters-react-ui__midi-header--fullscreen {
+  min-height: 0;
+  left: 0;
+}
+body.midi-learn-mode .orbiters-react-ui__midi-header {
+  display: flex;
+}
+body.midi-learn-mode {
+  --orb-midi-header-reserve: max(0px, calc(var(--orb-midi-header-height, 0px) - var(--orbiters-top-chrome, 0px)));
+}
+/* The page's own header gives its place to the MIDI one while learning — only while that one is
+   there to take it (not under the load dialog, which hides it). */
+body.midi-learn-mode:not(.orbiters-load-dialog-open):has(.orbiters-react-ui__midi-header) [data-studio-header] {
+  visibility: hidden;
+}
+#orbiters-react-ui-root,
+.orb-studio {
+  top: var(--orb-midi-header-reserve, 0px);
+}
+.orbiters-react-ui__midi-settings {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  font-size: 1rem;
-  line-height: 1;
-  /* Orbiter aesthetic: pink ink on translucent black, hairline primary border — matches the
-     header chrome (NOT a solid red box). Reads as a deliberate exit affordance during learn. */
-  color: var(--primary);
-  background: color-mix(in srgb, var(--background) 78%, transparent);
-  border: 1px solid color-mix(in srgb, var(--primary) 70%, transparent);
-  border-radius: 0.2rem;
-  box-shadow: 0 0 0.6rem color-mix(in srgb, var(--primary) 22%, transparent);
-  cursor: pointer;
-  backdrop-filter: blur(2px);
+  flex-wrap: wrap;
+  gap: 0.15rem var(--orb-header-gap, 1rem);
+  min-width: 0;
 }
-.orbiters-react-ui__midi-exit:hover {
-  background: color-mix(in srgb, var(--primary) 16%, var(--background));
-  border-color: var(--primary);
-}
-body.midi-learn-mode .orbiters-react-ui__midi-exit {
-  display: inline-flex;
+/* A compact value (a phone's Input, Channel) stays one line: a long device name is cut, never wraps
+   the row. */
+.orbiters-react-ui__midi-item-value {
+  display: inline-block;
+  max-width: 7.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
 }
 
-/* The Autofocus toggle. A text-word button mirroring the SYNC button look
-   (`.orbiters-react-ui__sync-btn`); `data-active` = pressed (ON, success-green underline). Hidden
-   until MIDI-learn mode is active; not a MIDI-learn target (no data-automatable). */
-.orbiters-react-ui__autofocus-btn {
-  display: none;
+/* ONE item shape for the whole row — the two Selects and the two buttons. Unboxed ink, like the
+   Autofocus word that used to sit in the header: a bordered chip per item made four neighbours read
+   as four unrelated widgets. The settings additionally show `· value` and a chevron, which is the
+   only difference the eye should find, because it is the only difference there is.
+
+   These rules are UNLAYERED, so they outrank the library Select's utility classes
+   (h-9 / w-full / border / bg-background / shadow) without `!important`. */
+.orbiters-react-ui__midi-item {
+  display: inline-flex;
   align-items: center;
-  background: none;
-  border: 0;
+  gap: 0.3rem;
+  width: auto;
+  height: var(--orb-header-btn-size);
+  min-height: 0;
   padding: 0;
   font: inherit;
   font-size: var(--orb-sync-text);
   letter-spacing: 0.05em;
-  color: inherit;
-  cursor: pointer;
-  opacity: 0.85;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  position: relative;
-  z-index: 10;
-}
-.orbiters-react-ui__autofocus-btn[data-active] {
-  opacity: 1;
-  color: var(--success);
-}
-body.midi-learn-mode .orbiters-react-ui__autofocus-btn {
-  display: inline-flex;
-}
-
-/* The "Open saved mappings" (folder) button. Same chrome as the exit affordance. Hidden
-   until MIDI-learn mode is active; not a MIDI-learn target. */
-.orbiters-react-ui__midi-open-btn {
-  display: none;
-  align-items: center;
-  justify-content: center;
-  width: var(--orb-header-btn-size);
-  height: var(--orb-header-btn-size);
   color: var(--primary);
-  background: color-mix(in srgb, var(--background) 78%, transparent);
-  border: 1px solid color-mix(in srgb, var(--primary) 70%, transparent);
-  border-radius: 0.2rem;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  white-space: nowrap;
   cursor: pointer;
   position: relative;
   z-index: 10;
 }
-.orbiters-react-ui__midi-open-btn:hover {
-  background: color-mix(in srgb, var(--primary) 16%, var(--background));
-  border-color: var(--primary);
+.orbiters-react-ui__midi-item:hover {
+  color: var(--foreground);
 }
-body.midi-learn-mode .orbiters-react-ui__midi-open-btn {
-  display: inline-flex;
+/* The label is the item's NAME and stays put; the value beside it is what changes. Dimming the
+   name a little lets the value read first on a row of four, without hiding what it belongs to. */
+.orbiters-react-ui__midi-item-label {
+  opacity: 0.8;
+}
+.orbiters-react-ui__midi-item-sep {
+  opacity: 0.45;
+}
+/* The library trigger paints brand corner brackets on hover/press — geometry for a BOX. With the
+   box gone they would draw four marks around nothing. */
+.orbiters-react-ui__midi-item [data-corner] {
+  display: none;
+}
+/* The listbox portals into the voice's themed container (see PortalContainerProvider), so it only
+   needs to match this row's type scale — its palette already arrives with the container. */
+.orbiters-react-ui__midi-menu {
+  font-size: var(--orb-sync-text);
+  letter-spacing: 0.05em;
 }
 
-/* While the load-saved-mappings modal is open, suppress the MIDI-learn floating chrome so
-   nothing pokes through the dialog. The exit ✕ sits at a near-max z-index (it intentionally overlays
-   the ⋯ during learn), so a z-index war is the wrong tool; hide it (and the anchors + the two header
-   buttons) for the duration of the modal instead. */
-body.orbiters-load-dialog-open .orbiters-react-ui__midi-exit,
+body.orbiters-load-dialog-open .orbiters-react-ui__midi-header,
 body.orbiters-load-dialog-open .orbiters-react-ui__midi-anchors,
-body.orbiters-load-dialog-open .orbiters-react-ui__midi-open-btn,
-body.orbiters-load-dialog-open .orbiters-react-ui__autofocus-btn,
 /* The learn overlays + CH/CC badges are body-level (z 1000+), so they'd float ON TOP of the
    modal — hide them for the dialog's lifetime too. */
 body.orbiters-load-dialog-open .widget-overlay,
@@ -1571,23 +2233,28 @@ body.orbiters-load-dialog-open .orb-studio__midi-anchors {
 .widget-overlay {
   background-color: rgba(0, 0, 0, 0);
   pointer-events: auto;
-  border: 2px solid var(--highlight-color, #02ff02);
+  border: 2px solid var(--midi-learn-color, #02ff02);
 }
 
 /* Collection-owned targets (studio shell actions: slot select, pager, drawer) tint BLUE so
    they read apart from the green orbiter-owned mappings. The scope rides on data-midi-scope
    (stamped at registration; mirrored onto overlays and CH/CC badges). */
-.widget-overlay[data-midi-scope='collection'],
-.midi-learn-highlight[data-midi-scope='collection'] {
+.widget-overlay[data-midi-scope='collection'] {
   border-color: var(--midi-collection-color, #38b6ff);
+}
+.midi-learn-highlight[data-midi-scope='collection'] {
+  outline-color: var(--midi-collection-color, #38b6ff);
 }
 .midi-indicator[data-midi-scope='collection'] {
   background-color: var(--midi-collection-color, #38b6ff);
 }
 
-/* Highlight automatable elements during MIDI-learn mode. */
+/* Highlight the control being learned. An outline, not a border: it takes no room, so a control
+   that sizes itself from its own box (a knob, square to its width) does not grow under it. */
 .midi-learn-highlight {
-  border: 2px solid var(--highlight-color, #02ff02);
+  outline: 2px solid var(--midi-learn-color, #02ff02);
+  /* Inside the box: a control flush against a clipping container keeps all four sides. */
+  outline-offset: -2px;
   box-shadow: 0 0 10px rgba(159, 159, 159, 0.5);
 }
 
@@ -1599,15 +2266,15 @@ body.orbiters-load-dialog-open .orb-studio__midi-anchors {
 .midi-indicator {
   display: none;
   position: fixed;
-  background-color: var(--highlight-color, #02ff02);
+  background-color: var(--midi-learn-color, #02ff02);
   color: #000000;
   padding: 2px 4px;
   border-radius: 3px;
   font-size: 10px;
-  font-family: var(--orbiters-font-family, 'Lato', sans-serif);
+  font-family: var(--orbiters-font-family, var(--font-sans));
   /* Matches the inline z the indicator manager sets (see its note): above the overlay boxes,
      below a host page's shell chrome. */
-  z-index: 42;
+  z-index: 44;
 }
 body.midi-learn-mode .midi-indicator {
   display: block;
@@ -1645,7 +2312,7 @@ body.midi-learn-mode .midi-indicator {
 }
 #midi-context-menu.show {
   display: block;
-  z-index: 46; /* Above the overlays (40) + badges (42), still below a host page's shell chrome. */
+  z-index: 46; /* Above the overlays (43) + badges (44), still below a host page's shell chrome. */
 }
 .midi-disabled #midi-context-menu,
 .midi-disabled #exit-midi-learn,
@@ -1655,7 +2322,7 @@ body.midi-learn-mode .midi-indicator {
 
 /* Highlight for dropdown items in MIDI-learn mode. */
 .midi-learn-dropdown {
-  border: 2px solid var(--highlight-color, #02ff02);
+  border: 2px solid var(--midi-learn-color, #02ff02);
   background-color: rgba(240, 240, 240, 0.954);
   cursor: pointer;
 }
@@ -1759,41 +2426,9 @@ body.midi-learn-mode .midi-indicator {
   font-size: 0.85rem;
 }
 
-/* The ABG dropdown menu portals to <body>, so it inherits the global `--border` — which
-   the lib dark theme sets to white → a harsh white box, off against the pink-on-black
-   orbiter look. Give the menu the subtle orbiter ink border the reference uses. (Portaled
-   → global `[data-slot]` selectors below; safe because orbitersUI.css only loads under
-   `?ui=react` and the only ActionButtonGroup menus on the page are the orbiters header's.) */
-.orbiters-portal-scope [data-slot="action-button-group-content"] {
-  border-color: color-mix(in srgb, var(--primary) 35%, transparent);
-}
-
-/* Make the dropdown surfaces THEMSELVES own the orbiter menu colors in app CSS, not just
-   via the design-lib utility classes. This is the deployable safety net for root-dev: Orbiters ships
-   this stylesheet directly through the git dependency path, while an unpublished design-lib fix would
-   never reach that environment. Keep the menu surface black/pink and the highlighted row inverted
-   pink/black even if the shared package build or Tailwind variant ordering differs there. */
-.orbiters-portal-scope [data-slot="dropdown-menu-content"],
-.orbiters-portal-scope [data-slot="dropdown-menu-sub-content"] {
-  background: var(--popover);
-  color: var(--popover-foreground);
-  border-color: color-mix(in srgb, var(--primary) 35%, transparent);
-}
-.orbiters-portal-scope [data-slot="dropdown-menu-content"] [data-slot="dropdown-menu-item"][data-highlighted],
-.orbiters-portal-scope [data-slot="dropdown-menu-content"] [data-slot="dropdown-menu-checkbox-item"][data-highlighted],
-.orbiters-portal-scope [data-slot="dropdown-menu-content"] [data-slot="dropdown-menu-radio-item"][data-highlighted],
-.orbiters-portal-scope [data-slot="dropdown-menu-content"] [data-slot="dropdown-menu-sub-trigger"][data-highlighted],
-.orbiters-portal-scope [data-slot="dropdown-menu-sub-content"] [data-slot="dropdown-menu-item"][data-highlighted],
-.orbiters-portal-scope [data-slot="dropdown-menu-sub-content"] [data-slot="dropdown-menu-checkbox-item"][data-highlighted],
-.orbiters-portal-scope [data-slot="dropdown-menu-sub-content"] [data-slot="dropdown-menu-radio-item"][data-highlighted],
-.orbiters-portal-scope [data-slot="dropdown-menu-sub-content"] [data-slot="dropdown-menu-sub-trigger"][data-highlighted] {
-  background: var(--color-popover-foreground);
-  color: var(--color-popover);
-}
-.orbiters-portal-scope [data-slot="dropdown-menu-content"] [data-highlighted] svg:not([class*='text-']),
-.orbiters-portal-scope [data-slot="dropdown-menu-sub-content"] [data-highlighted] svg:not([class*='text-']) {
-  color: var(--color-popover);
-}
+/* Menus opened from the play UI portal to <body> and are chrome: in the Studio they take the user's
+   theme through the chrome bridge above (popover surface, popover ink, the theme's shadow), like every
+   menu on the site. */
 
 /* Menu MARKERS go on the RIGHT, not the left. The lib puts the selected-radio dot AND the
    toggle check on the LEFT (`absolute left-2` + `pl-8`); a left marker that appears/
@@ -1810,50 +2445,39 @@ body.midi-learn-mode .midi-indicator {
   right: 0.5rem;
 }
 
-/* ── Responsiveness phase ─────────────────────────────────────────────────────
-   Mobile-first + embed-aware. Two mechanisms, mirroring the legacy app:
+/* ── Responsive sizing ────────────────────────────────────────────────────────
+   Two mechanisms, both keyed off the play UI's own box (the window in single-Orbiter, the tile in
+   multi-Orbiter, the stage in a Studio), so a tile compacts exactly like an equally-sized window:
      (1) continuous clamp() scaling between min/max (the `--orb-*` vars above), and
-     (2) discrete structural swaps at the legacy width breakpoints.
-   These are `@container` queries against the play UI's box (the window in single-orbiter,
-   the tile in multi-orbiter), so the same breakpoints are correct for embeds AND for a
-   multi-orbiter tile — a tile compacts exactly like an equally-sized window. The discrete
-   vertical collapse of the bottom action groups is driven separately by `useNavViewportState`,
-   which measures that SAME container box (a `ResizeObserver` on the nearest `container-type`
-   ancestor) → `isShort`, so the collapse tracks the tile's height like the cq sizing does. The
-   grid's named areas + `auto` side columns reserve the lanes, so
-   regions never overlap at any width. These blocks now only tighten the spacing tokens +
-   control sizes on a small box (the grid layout itself is width-agnostic). */
+     (2) the `@container` blocks below, which only tighten the spacing tokens and control sizes on a
+         small box. Layout decisions (which surface layout, the side lanes, the knobs giving way) read
+         the root's size classes instead (`data-w` / `data-h`, PlayFrame). */
 
-/* @576: the premix fader thins (legacy `#gSlider` @576 = clamp(1.1rem, 7vw, 2.4rem)). */
+/* @576: tighten the gain rail's stack so the readout and switch don't crowd the scene. The hit
+   column keeps its width — it is already at the minimum a thumb can hit. */
 @container (max-width: 576px) {
-  .orbiters-react-ui__left-rail-slider {
-    width: clamp(1.1rem, calc(7 * var(--orb-vp-w)), 2.4rem);
+  /* The mixer's columns too: they share the Out fader's height and baseline. */
+  .orbiters-react-ui__gain-rail,
+  .orbiters-mixer__column {
+    gap: 0.6rem;
   }
 }
 
 /* Short mobile boxes: reclaim height for the orbiter stage itself. The screenshoted problem is not
    horizontal first — it is that the top header chrome + bottom control row stay too tall on phones,
    leaving the scene with a small middle band. Tighten the shared size tokens on short boxes so the
-   canvas gets that height back without changing the desktop layout. */
+   canvas gets that height back without changing the desktop layout. The rails keep their width and the
+  frame its margin: a short box gives way in the knobs and the editing area, never in the rails. */
 @container (max-height: 720px) {
-  .orbiters-react-ui {
-    --orb-margin: clamp(0.55rem, calc(1.8 * var(--orb-vp-h)), 0.95rem);
+  .orbiters-react-ui,
+  .orbiters-deck-tokens {
     --orb-gutter: clamp(0.25rem, calc(0.8 * var(--orb-vp-w)), 0.5rem);
     --orb-row-gap: clamp(0.2rem, calc(0.7 * var(--orb-vp-h)), 0.45rem);
-    --orb-control-size: clamp(4.6rem, calc(7.2 * var(--orb-vp-h)), 4.6rem);
-    --orb-action-size: clamp(1.85rem, calc(5.4 * var(--orb-vp-h)), 2.8rem);
+    /* The knobs at the phone's size on every short box, wide ones too (a tile, a short window). */
+    --orb-control-size: 4.6rem;
     --orb-btn-size: clamp(1.7rem, calc(4.2 * var(--orb-vp-h)), 2.3rem);
   }
 
-  .orbiters-react-ui__header {
-    --orb-header-gap: 0.3rem;
-    --orb-header-btn-size: clamp(1.55rem, calc(4.3 * var(--orb-vp-h)), 2.35rem);
-    --orb-header-glyph: clamp(0.95rem, calc(2.6 * var(--orb-vp-h)), 1.2rem);
-  }
-
-  .orbiters-react-ui__sync-row {
-    gap: 0.45rem;
-  }
 
   .orbiters-react-ui__sync-stack {
     --orb-sync-text: 0.58rem;
@@ -1864,12 +2488,75 @@ body.midi-learn-mode .midi-indicator {
   }
 }
 
+/* The header on a short box that is NOT narrow: a little tighter than the desktop's. A narrow box
+   gets the compact header (@800 below) whatever its height: the two queries never both match, so
+   their order carries nothing. */
+@container (max-height: 720px) and (width > 800px) {
+  .orbiters-react-ui,
+  .orbiters-deck-tokens {
+    --orb-header-gap: 0.3rem;
+    --orb-header-btn-size: clamp(1.55rem, calc(4.3 * var(--orb-vp-h)), 2.35rem);
+    --orb-header-glyph: clamp(0.95rem, calc(2.6 * var(--orb-vp-h)), 1.2rem);
+  }
+}
+
+/* @800: the compact header, up to 800 px. The centred transport at desktop sizes needs about 720 px
+   (both side columns as wide as the wider cluster, plus the transport and the section gaps); below
+   that it was squeezed into a column narrower than itself and ran over both clusters. */
+@container (max-width: 800px) {
+  .orbiters-react-ui,
+  .orbiters-deck-tokens {
+    /* Fluid with the box, so a phone frame and an 800 px window both keep visible air. */
+    --orb-header-gap: clamp(0.25rem, calc(1.4 * var(--orb-vp-w)), 0.5rem);
+    --orb-header-section-gap: clamp(0.4rem, calc(3.5 * var(--orb-vp-w)), 1.25rem);
+    --orb-header-btn-size: 1.45rem;
+    --orb-header-glyph: 0.88rem;
+  }
+  /* Narrow box: one even row instead of a centred transport. The three sections are flex items
+     spread edge to edge, so the two room-gaps between them are always EQUAL (whatever each section
+     holds), never under `--orb-header-section-gap`, and no section shrinks below its buttons. The
+     transport sits a little off the centre line when the sides differ; that is the trade for even gaps. */
+  .orbiters-react-ui__header [data-slot="header-shell-grid"] {
+    display: flex;
+    /* Last resort, never the usual case: a row that still can't fit (a desktop feed cell this narrow
+       with both sensor buttons) moves its last section to a second line rather than run off the edge. */
+    flex-wrap: wrap;
+    row-gap: var(--orb-header-gap);
+  }
+  .orbiters-react-ui__header [data-slot="header-shell-grid"] > * {
+    flex: 0 0 auto;
+  }
+  /* The free room goes to two equal auto margins (before the transport, before the right section), so
+     the two gaps between sections stay equal; wrapped, the right section (More) still keeps the edge. */
+  .orbiters-react-ui__header :is([data-slot="header-shell-center"], [data-slot="header-shell-right"]) {
+    margin-left: auto;
+  }
+  /* The right section's sensor placeholders keep their square on a wide box (the More button never
+     shifts); on a narrow one an EMPTY placeholder gives its room back: More is pinned to the edge
+     here anyway, and the row needs the width (Sensors on: the buttons appear and take it). */
+  .orbiters-react-ui__header-slot:empty {
+    display: none;
+  }
+}
+
+/* The smallest frame (an Orbiter inside a page on a phone) with every button showing (Sensors on)
+   ran past the edge at the compact sizes: the boxes and glyphs go one step smaller here so the full row
+   still fits, gaps unchanged. */
+@container (max-width: 360px) {
+  .orbiters-react-ui,
+  .orbiters-deck-tokens {
+    --orb-header-btn-size: 1.3rem;
+    --orb-header-glyph: 0.8rem;
+  }
+}
+
 /* @480: side lanes + knobs + side-action buttons shrink (legacy
    `--ui-shell-side-lane-width`, `.xyz-knobs`, `--ui-side-action-size` @480). The
-   derived `--orb-lane` shrinks with `--orb-action-size`, so the centre row reclaims
+   narrow lane (`[data-w="narrow"]`) shrinks with `--orb-action-size`, so the centre row reclaims
    the freed side-lane space — same as the legacy flexbox. */
 @container (max-width: 480px) {
-  .orbiters-react-ui {
+  .orbiters-react-ui,
+  .orbiters-deck-tokens {
     --orb-control-size: clamp(2.75rem, calc(19 * var(--orb-vp-w)), 4.6rem);
     --orb-action-size: clamp(1.95rem, calc(10.8 * var(--orb-vp-w)), 2.45rem);
     /* Tighten the outer margin + gutters on mobile (Bruna: pull the side lanes closer to the
@@ -1877,27 +2564,8 @@ body.midi-learn-mode .midi-indicator {
     --orb-margin: clamp(0.6rem, calc(3.75 * var(--orb-vp-w)), 1.35rem);
     --orb-gutter: clamp(0.35rem, calc(1.2 * var(--orb-vp-w)), 0.6rem);
   }
-  /* The axis value text NO LONGER shrinks on mobile. It used to drop to ~8px while the
-     volume readout stayed at `--orb-knob-text` (~21px) — the X/Y/Z numbers looked tiny and
-     inconsistent with the volume control. Both now share `--orb-knob-text` (set above) at every
-     width, so the X/Y/Z params read at the same size as the volume slider. */
-  /* Compact the mobile top bar so the info / BPM·SYNC / dimension cluster (and the right
-     action row) fit a small embed without overflowing — tighten the shared header gap. */
-  .orbiters-react-ui__header {
-    --orb-header-gap: 0.15rem;
-    --orb-header-btn-size: 1.45rem;
-    --orb-header-glyph: 0.88rem;
-  }
-  .orbiters-react-ui__header [data-slot="header-shell-grid"] {
-    gap: 0.15rem;
-  }
-  .orbiters-react-ui__header-left,
-  .orbiters-react-ui__header-right-actions {
-    gap: var(--orb-header-gap);
-  }
-  .orbiters-react-ui__sync-row {
-    gap: 0.2rem;
-  }
+  /* The axis value text does not shrink on mobile: it shares `--orb-knob-text` (set above) with the
+     volume readout at every width. */
   .orbiters-react-ui__sync-stack {
     --orb-sync-text: 0.54rem;
   }
@@ -1924,7 +2592,8 @@ body.midi-learn-mode .midi-indicator {
   .orbiters-react-ui__cosmic-stack {
     gap: 0.14rem;
   }
-  .orbiters-react-ui__cosmic-stack [data-slot="webaudio-param"] {
+  .orbiters-react-ui__cosmic-stack [data-slot="webaudio-param"],
+  .orbiters-react-ui__cosmic-rate-value {
     font-size: 0.56rem;
     line-height: 1;
   }
@@ -1995,7 +2664,8 @@ body.midi-learn-mode .midi-indicator {
 
 /* @320: ultra-narrow tightening (legacy @320 — fixed minimal sizes). */
 @container (max-width: 320px) {
-  .orbiters-react-ui {
+  .orbiters-react-ui,
+  .orbiters-deck-tokens {
     --orb-control-size: clamp(2.4rem, calc(17.5 * var(--orb-vp-w)), 3.15rem);
     --orb-action-size: 1.8rem;
     --orb-margin: 0.6rem;
@@ -2004,86 +2674,510 @@ body.midi-learn-mode .midi-indicator {
      shrink. */
 }
 
-/* ── Playback panel ───────────────────────────────────────────────────────────
-   The React Playback region: the waveform host + the loop/grid/BPM chrome,
-   shown only when the `playback` interaction panel is active. Centred in the
-   lower-middle, between the reserved side lanes, mirroring the legacy
-   `#waveform-container` area. Construct-once / keep-alive: hidden (not
-   unmounted) when off-panel, so the waveform is not re-initialised on every
-   panel switch (legacy parity). */
-/* Playback panel — a BOUNDED waveform placeholder in the center column, confined to the MAIN row
-   and bottom-anchored, so it sits between the info readout (above) and the XYZ knobs (bottom row,
-   below) instead of swallowing the whole center. `max-height` caps it (it used to span main+bottom
-   ≈ full height); `min-height:0` lets the inner flex (waveform host) shrink rather than force the row
-   to grow. React owns this host box, so the grid controls its footprint. Shown only when the playback panel is active (`.is-active`). */
+/* ── The play frame: a surface on screen ─────────────────────────────────────
+   While an input surface shows (`data-surface`, PlayFrame), the frame owns the height: the header,
+   the knobs under it, and the surface's box taking the rest, between the two rails. The readout, when
+   open, sits between the header and the knobs and never takes more than a third. What does not fit
+   gives way in one order, the same for every surface and every box: the knobs go compact on a short
+   box, fold to a one-line strip on a tiny one, and only then the surface's box shrinks. The header,
+   the rails and the surface's own toolbar stay on screen; nothing leaves the tile. */
+.orbiters-react-ui[data-surface] {
+  /* The surface's box on a tall stage: about half its height, never under 28rem nor over 42.5rem, so a
+     big screen gives the surface a working size, not the whole tile; what is left above the knobs is
+     the scene's (and the readout's). A short or tiny stage gives the surface all the rest (below). */
+  --orb-surface-h: clamp(28rem, calc(50 * var(--orb-vp-h)), 42.5rem);
+  grid-template-rows: auto minmax(0, 1fr) auto minmax(0, var(--orb-surface-h));
+  grid-template-areas:
+    "header header   header"
+    "dim    info     right"
+    "dim    xyz      right"
+    "dim    playback right";
+}
+.orbiters-react-ui[data-surface]:is([data-h="short"], [data-h="tiny"]) {
+  grid-template-rows: auto minmax(0, auto) auto minmax(0, 1fr);
+}
+/* A surface as tall as its content (a generator's editor: PlaybackPanel leaves `data-fill` off)
+   gets a box of its own height, never more than the frame's size above, so the knobs sit right on its
+   title row whatever surface showed before, and the scene takes the rest. Over the frame's size it
+   scrolls inside its box. The surfaces that fill a box (the roll, the Sampler, Latent Space) keep the
+   frame's size. */
+.orbiters-react-ui[data-surface]:has(> .orbiters-react-ui__playback.is-active:not([data-fill])) {
+  grid-template-rows: auto minmax(0, 1fr) auto fit-content(var(--orb-surface-h));
+}
+.orbiters-react-ui[data-surface]:is([data-h="short"], [data-h="tiny"]):has(> .orbiters-react-ui__playback.is-active:not([data-fill])) {
+  grid-template-rows: auto minmax(0, 1fr) auto fit-content(100%);
+}
+/* The surface's width: three quarters of the centre on a big screen (between the outer knobs), never
+   under 72rem, so a laptop, a tile or a phone keeps the whole centre. */
+.orbiters-react-ui[data-surface] .orbiters-react-ui__playback {
+  /* Holds its resize handle on its top edge. */
+  position: relative;
+  justify-self: center;
+  width: min(100%, max(72rem, 75%));
+}
+.orbiters-react-ui[data-surface] .orbiters-react-ui__info-panel {
+  max-height: calc(100 * var(--orb-vp-h) / 3);
+}
+.orbiters-react-ui[data-surface] .orbiters-react-ui__xyz {
+  align-self: start;
+}
+/* The knobs give way: compact on a short box (smaller dials, no caption)... */
+.orbiters-react-ui[data-surface][data-h="short"] {
+  --orb-control-size: 2.75rem;
+}
+.orbiters-react-ui[data-surface]:is([data-h="short"], [data-h="tiny"]) .orbiters-react-ui__axis-caption {
+  display: none;
+}
+/* ...and smaller still on a tiny one, never below the 38 px a dial keeps: always the dial over its value. */
+.orbiters-react-ui[data-surface][data-h="tiny"] {
+  --orb-control-size: 2.4rem;
+}
+
+/* The rails keep their width at every height. Below a tall box the panel stack folds into one drop-up
+   button (InteractionMenu), so the mix rail keeps its fader; on a tiny box the view rail's cells give
+   up height (never below a thumb's 1.5rem), so the dimensions and the bodies all stay in the tile. */
+.orbiters-react-ui[data-h="tiny"] .orbiters-react-ui__view-rail {
+  min-height: 0;
+  max-height: 100%;
+  gap: 0.2rem;
+}
+.orbiters-react-ui[data-h="tiny"] .orbiters-react-ui__dimension-selector {
+  min-height: 0;
+  gap: 0.2rem;
+}
+.orbiters-react-ui[data-h="tiny"] .orbiters-react-ui__view-rail :is(.orbiters-react-ui__dim-btn, [data-slot="action-button-group-item"], button) {
+  height: auto;
+  flex: 0 1 var(--orb-action-size);
+  min-height: 1.5rem;
+}
+
+/* What the mixer brings in or gives back fades in, and what it covers or leaves fades out, over
+   200 ms (MIXER_FADE_MS): the mixer itself, the panel it shows Jamming over, a readout screen under it
+   (which then stays hidden in place; the others stay). Opacity only, so nothing moves, and the
+   compositor runs it. One-shot `@keyframes`, not a `transition` (see the info panel: a transition
+   sticks under playback). An animation wins over an inline style, so a part that shows itself (a
+   playhead) fades too. */
+@keyframes orbiters-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes orbiters-fade-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+.orbiters-mixer,
+.orbiters-react-ui__playback.is-active,
+.orbiters-react-ui__cosmic-stack,
+.orbiters-react-ui__monitor-column:not([data-under-mixer]) {
+  animation: orbiters-fade-in 200ms ease-out;
+}
+.orbiters-mixer.is-closing,
+.orbiters-react-ui[data-mixer] [data-under-mixer],
+.orbiters-react-ui [data-leaving] {
+  animation: orbiters-fade-out 200ms ease-in forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .orbiters-mixer,
+  .orbiters-react-ui__playback.is-active,
+  .orbiters-react-ui__cosmic-stack,
+  .orbiters-react-ui__monitor-column {
+    animation: none;
+  }
+  .orbiters-react-ui[data-mixer] [data-under-mixer] {
+    animation: none;
+    visibility: hidden;
+  }
+}
+
+/* The surface's box: the tabs a chain offers over the surface, the surface filling what is left, or the
+   box as tall as the surface (a generator's editor, see the play frame above). A surface taller than
+   its box scrolls inside it: the box, not the tile, is what it may use. */
 .orbiters-react-ui__playback {
-  grid-column: 2;
-  grid-row: 3;              /* bottom row — a docked timeline below the lifted XYZ knobs */
-  align-self: end;
-  justify-self: stretch;
-  min-width: 0;             /* allow the panel to shrink below the waveform's intrinsic width */
-  /* Content-sized: the host carries the designed `--waveform-height` (30vh) so the MAIN zoomview
-     keeps its full 22vh and the overview stays the small 8vh secondary — NOT capped to a tiny strip
-     (a small max-height let the fixed-height overview eat the flexible main view → it collapsed to
-     ~26px). 30vh + chrome ≈ 38vh: a prominent main waveform, still not the full screen. */
+  grid-area: playback;
+  min-width: 0;
+  min-height: 0;
   flex-direction: column;
+  justify-content: flex-end;
   gap: clamp(0.3rem, calc(0.8 * var(--orb-vp-w)), 0.6rem);
   display: none; /* shown via .is-active when the playback panel is active */
 }
 .orbiters-react-ui__playback.is-active {
   display: flex;
 }
-
-/* When Playback is active the waveform docks in the bottom row, so lift the XYZ knobs into the
-   main row (bottom-aligned) — they sit directly ABOVE the waveform (Bruna: knobs on top, waveform
-   below, not full height). Different rows ⇒ they stack with no overlap. Gated via :has so
-   jam/sensors/cosmic panels are unaffected. */
-.orbiters-react-ui:has(.orbiters-react-ui__playback.is-active) .orbiters-react-ui__xyz {
-  grid-row: 2;
-  align-self: end;
+/* The box's empty part is the scene's: a drag there turns the planet. Only what it holds takes a touch. */
+.orbiters-react-ui .orbiters-react-ui__playback[data-ui-interactive] {
+  pointer-events: none;
 }
-
-/* The lifted XYZ knobs share the main row (row 2) with the info panel (which spans cols 1-2). The
-   knob row is full-width, so they're separated VERTICALLY: keep the info readout pinned to the TOP
-   (it already is) and cap its height during playback so it can't grow down into the bottom-aligned
-   knobs. A clean spatial guard — no z-index stacking hack (review finding). */
-.orbiters-react-ui:has(.orbiters-react-ui__playback.is-active) .orbiters-react-ui__info-panel {
-  max-height: 40%;
-}
-
-.orbiters-react-ui__playback-stage {
-  position: relative;
-  width: 100%;
-  min-width: 0;
-  flex: 1 1 auto;
+.orbiters-react-ui__playback > * {
+  pointer-events: auto;
+  flex: 0 1 auto;
   min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+/* A generator's editor: the surfaces' title row above it (the lib's FoldRow: tabs while they fit the
+   box's width, a dropdown when not), so the row keeps the box's full width to measure against. */
+.orbiters-react-ui__playback > .orbiters-react-ui__playback-tabs {
+  flex: none;
+  align-self: stretch;
+  overflow: visible;
+}
+/* A module that is off (its power, on the row's right end): the surface under the row dims, the same
+   for every surface, and stays editable (a pattern made while off plays when it comes back on). The
+   row keeps full strength, so the power reads. */
+.orbiters-react-ui__playback > .orbiters-react-ui__playback-tabs.is-off ~ *,
+/* The roll draws its row itself: its instrument off, what is under that row dims the same way. */
+.orbiters-react-ui__piano-roll-surface.is-off :is([data-slot="piano-roll-grid"], [data-slot="piano-roll-keys"], [data-slot="piano-roll-lane"], [data-slot="piano-roll-source"]) {
+  opacity: 0.4;
+}
+/* The row's left corner: a module's power, then a generator's To piano roll (as in its panel's header). */
+.orbiters-react-ui__playback-tabs-start {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+/* A surface that fills its box (`data-fill`, PlaybackPanel: the roll, Keys, a track's audio, the
+   Sampler's list, Latent Space) takes what the title row leaves: the roll fits its grid to it (PianoRollSurface).
+   A box too short for every row over the least grid scrolls: no row of the roll is ever dropped. The surface is the box's
+   last child (never the row, while a surface draws nothing yet). */
+.orbiters-react-ui__playback[data-fill] > :last-child:not(.orbiters-react-ui__playback-tabs) {
+  flex-grow: 1;
+}
+.orbiters-react-ui__playback > .orbiters-react-ui__piano-roll-surface {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+/* The Clips section under the roll (the lib's BottomDock): the roll and it share the box, the roll
+   taking what the section leaves. As every panel here: nothing behind the content, the bar alone
+   tinted (as the roll's toolbar). */
+.orbiters-react-ui__piano-roll-surface:has(> .orbiters-react-ui__clip-dock) {
   display: flex;
   flex-direction: column;
 }
-
-/* The waveform host — carries the legacy `--waveform-height` (30vh) floor so the main waveform
-   stays prominent. `min-height` (not a fixed height) so it can still grow with the flex panel on
-   tall screens but never collapses the main waveform. */
-.orbiters-react-ui__playback-host {
-  position: relative;
-  width: 100%;
-  min-width: 0;
+.orbiters-react-ui__piano-roll-surface > [data-slot="piano-roll"] {
+  flex: none;
+}
+.orbiters-react-ui__clip-dock-under {
+  background: transparent;
+  border-top-color: color-mix(in oklab, var(--foreground) 10%, transparent);
+}
+.orbiters-react-ui__clip-dock-under > [data-slot="bottom-dock-bar"] {
+  background: color-mix(in oklab, var(--foreground) 4%, transparent);
+  /* Under the clips, as the piano roll's toolbar is under the roll: the handle stays on top to resize. */
+  order: 1;
+}
+.orbiters-react-ui__clip-dock-under > [data-slot="bottom-dock-body"] {
   flex: 1 1 auto;
-  min-height: var(--waveform-height, clamp(4.5rem, calc(20 * var(--orb-vp-h)), 18rem));
-  overflow: hidden;
+}
+.orbiters-react-ui__clip-dock-under .orbiters-react-ui__clip-rows {
+  max-height: none;
+}
+.orbiters-react-ui__instrument-surface {
+  display: flex;
+  flex-direction: column;
+  padding-block-end: clamp(0.5rem, calc(1.2 * var(--orb-vp-w)), 1rem);
 }
 
-.orbiters-react-ui__playback-times {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  width: 100%;
-  margin-top: 0.2rem;
-  font-variant-numeric: tabular-nums;
-  font-size: clamp(0.65rem, calc(1.3 * var(--orb-vp-w)), 0.85rem);
-  color: var(--primary);
+/* Keys in the instrument's surface: centred in the panel, clear of the dock below it. `keys` is the
+   design library's Keys (its `data-slot`), as wide as its keys. */
+.orbiters-react-ui__keys-surface {
+  padding-block-end: clamp(0.5rem, calc(1.2 * var(--orb-vp-w)), 1rem);
 }
-.orbiters-react-ui__playback-time:last-child {
-  text-align: right;
+/* On the Keys tab the keys sit in the roll's box (it fills it), at its top, as the roll's grid does. */
+.orbiters-react-ui__playback[data-fill] > .orbiters-react-ui__keys-surface {
+  display: flex;
+  flex-direction: column;
+}
+.orbiters-react-ui__keys-surface [data-slot="keys"] {
+  margin-inline: auto;
+}
+
+/* A step sequencer's editor in the instrument's surface: the design library's StepLanes, full width,
+   its playing parameters under it, each a value over its caption. */
+.orbiters-react-ui__steps-surface {
+  padding-block-end: clamp(0.5rem, calc(1.2 * var(--orb-vp-w)), 1rem);
+  padding-inline: clamp(0.5rem, calc(1.2 * var(--orb-vp-w)), 1rem);
+}
+.orbiters-react-ui__steps-surface[data-touch] {
+  padding-inline: 0;
+}
+.orbiters-react-ui__steps-param {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  white-space: nowrap;
+}
+.orbiters-react-ui__steps-param[data-align="start"] {
+  align-items: flex-start;
+}
+/* A knob beside its number and caption (Gate, Swing, Octave). */
+.orbiters-react-ui__steps-control {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+.orbiters-react-ui__steps-caption {
+  display: flex;
+  gap: 4px;
+  font-size: 10px;
+  color: color-mix(in oklab, var(--foreground) 55%, transparent);
+}
+.orbiters-react-ui__steps-caption b {
+  color: var(--foreground);
+}
+
+/* An arpeggiator's surface: its grid (while the Grid is on), the keys with Hold and Grid beside them,
+   then its playing controls, with no line between. The grid and the keys share three columns (labels, steps,
+   side: the grid's tools above the pads), so the keys are exactly as wide as the steps. */
+.orbiters-react-ui__arp-surface {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-block-end: clamp(0.5rem, calc(1.2 * var(--orb-vp-w)), 1rem);
+  padding-inline: clamp(0.5rem, calc(1.2 * var(--orb-vp-w)), 1rem);
+}
+.orbiters-react-ui:not([data-w="wide"]) .orbiters-react-ui__arp-surface {
+  gap: 6px;
+  padding-inline: 10px;
+}
+.orbiters-react-ui__arp-keys {
+  display: grid;
+  grid-template-columns: var(--arp-labels) minmax(0, 1fr) var(--arp-side);
+  column-gap: 10px;
+  align-items: stretch;
+}
+.orbiters-react-ui:not([data-w="wide"]) .orbiters-react-ui__arp-surface .orbiters-react-ui__arp-keys {
+  grid-template-columns: minmax(0, 1fr) var(--arp-side);
+}
+.orbiters-react-ui:not([data-w="wide"]) .orbiters-react-ui__arp-surface .orbiters-react-ui__arp-label {
+  display: none;
+}
+.orbiters-react-ui__arp-label {
+  align-self: center;
+  font-size: 11px;
+  font-weight: 700;
+}
+.orbiters-react-ui__arp-keys-bed {
+  position: relative;
+  min-width: 0;
+}
+.orbiters-react-ui__arp-keys-bed .orbiters-react-ui__keys-surface {
+  padding-block-end: 0;
+}
+.orbiters-react-ui__arp-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  z-index: 3;
+  transform: translateX(-50%);
+  pointer-events: none;
+  padding: 5px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+  background: var(--background);
+  color: var(--foreground);
+  border: 1px solid color-mix(in oklab, var(--foreground) 25%, transparent);
+}
+.orbiters-react-ui__arp-pads {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.orbiters-react-ui__arp-pad {
+  width: 100%;
+  flex: 1;
+  min-height: 44px;
+}
+.orbiters-react-ui__arp-bar {
+  /* Always two rows: the orders, then Rate and the knobs. Nothing reflows as a value changes. */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding-block-start: 4px;
+}
+.orbiters-react-ui__arp-params {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 22px;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.orbiters-react-ui:not([data-w="wide"]) .orbiters-react-ui__arp-surface .orbiters-react-ui__arp-bar {
+  align-items: stretch;
+}
+.orbiters-react-ui:not([data-w="wide"]) .orbiters-react-ui__arp-surface .orbiters-react-ui__arp-params {
+  gap: 14px;
+  padding-block: 2px;
+}
+.orbiters-react-ui__arp-orders {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+}
+.orbiters-react-ui__arp-cell {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+  font-size: 10px;
+  color: color-mix(in oklab, var(--foreground) 55%, transparent);
+}
+.orbiters-react-ui__arp-cell[data-align="start"] {
+  align-items: flex-start;
+}
+.orbiters-react-ui__arp-cell b {
+  color: var(--foreground);
+}
+.orbiters-react-ui__arp-knob {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+/* A value's column keeps its widest reading ("150 % legato", "−24 st"): a turn never moves a neighbour. */
+.orbiters-react-ui__arp-knob .orbiters-react-ui__arp-cell {
+  min-width: 64px;
+}
+.orbiters-react-ui__arp-knob[data-na] > :first-child {
+  opacity: 0.3;
+}
+.orbiters-react-ui__arp-na {
+  font-size: 14px;
+  line-height: 20px;
+}
+.orbiters-react-ui__arp-shift {
+  display: flex;
+  gap: 2px;
+}
+/* The Latent Generator's Rate cell, as its knobs' cells: the caption over the button. */
+.orbiters-react-ui__latent-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+}
+.orbiters-react-ui__latent-cell-label {
+  opacity: 0.7;
+}
+
+/* The bar's own buttons: the library Button, flat (no border) on a soft fill; the one chosen in the
+   module accent (the library's MODULE_ACCENT). The drop-ups render outside the surface, so they
+   carry the accent too, and so does the Rate list wherever it opens (the module panel's Rate menu). */
+.orbiters-react-ui__steps-surface,
+.orbiters-react-ui__steps-pop,
+.orbiters-react-ui__steps-pop-body,
+.orbiters-react-ui__rate-drop {
+  --steps-accent: color-mix(in oklab, var(--highlight) var(--highlight-weight, 100%), var(--foreground));
+  --steps-fill: color-mix(in oklab, var(--foreground) 7%, transparent);
+  --steps-fill-on: color-mix(in oklab, var(--steps-accent) 18%, transparent);
+}
+.orbiters-react-ui__steps-surface [data-slot="step-lanes-footer"] {
+  align-items: center;
+}
+.orbiters-react-ui__steps-drop,
+.orbiters-react-ui__steps-dir,
+.orbiters-react-ui__steps-rate,
+.orbiters-react-ui__steps-dir-row,
+.orbiters-react-ui__steps-keys {
+  height: 24px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 0;
+  font: inherit;
+  color: var(--foreground);
+  background: var(--steps-fill);
+}
+.orbiters-react-ui__steps-drop {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+.orbiters-react-ui__steps-drop[aria-expanded="true"] {
+  background: var(--steps-fill-on);
+}
+.orbiters-react-ui__steps-rate-name {
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.orbiters-react-ui__steps-dir-name {
+  width: 72px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 700;
+}
+.orbiters-react-ui__steps-dirs {
+  display: flex;
+  gap: 2px;
+}
+.orbiters-react-ui__steps-dir {
+  width: 30px;
+  padding: 0;
+  color: color-mix(in oklab, var(--foreground) 60%, transparent);
+}
+.orbiters-react-ui__steps-dir[aria-pressed="true"],
+.orbiters-react-ui__steps-rate[aria-pressed="true"],
+.orbiters-react-ui__steps-dir-row[aria-pressed="true"] {
+  background: var(--steps-fill-on);
+  color: var(--steps-accent);
+}
+.orbiters-react-ui__steps-keys {
+  width: 40px;
+  font-size: 13px;
+  color: color-mix(in oklab, var(--foreground) 55%, transparent);
+}
+.orbiters-react-ui__steps-keys[aria-pressed="true"] {
+  background: var(--steps-fill-on);
+  color: var(--steps-accent);
+}
+/* The drop-ups: Rate's grid (straight · dotted · triplet) and a phone's directions. */
+.orbiters-react-ui__steps-pop {
+  padding: 6px;
+  border-radius: 0;
+  background: var(--background);
+  border: 1px solid color-mix(in oklab, var(--foreground) 30%, transparent);
+  box-shadow: none;
+}
+.orbiters-react-ui__steps-rates {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 2px;
+}
+.orbiters-react-ui__steps-rates-head {
+  font-size: 10px;
+  text-align: center;
+  color: color-mix(in oklab, var(--foreground) 55%, transparent);
+}
+.orbiters-react-ui__steps-rate {
+  height: 32px;
+  min-width: 52px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.orbiters-react-ui__steps-dirs-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.orbiters-react-ui__steps-dir-row {
+  justify-content: flex-start;
+  gap: 8px;
+  height: 40px;
+  padding: 0 8px;
+  font-size: 12px;
 }
 
 .orbiters-react-ui__playback-chrome {
@@ -2111,13 +3205,12 @@ body.midi-learn-mode .midi-indicator {
   align-items: flex-start;
   gap: clamp(0.7rem, calc(1.8 * var(--orb-vp-w)), 1.4rem);
 }
-
 /* Chrome buttons — plain monospace text toggles matching the reference (no box;
    ink = primary; active = green underline; disabled = dimmed). */
 /* The kit Playback panel renders in the mobile bottom-sheet DRAWER, a design-lib portal
    OUTSIDE the `.orbiters-react-ui` scope where `--primary` (= --xplorer-col-1) is defined — there
    `--primary` falls back to the lib's light default and the labels render black. Drive these off the
-   ROOT-level orbiter ink (`--color1`) / Color C (`--color3`) instead — both are `:root` tokens that
+   ROOT-level orbiter ink (`--color1`) / highlight (`--color3`) instead — both are `:root` tokens that
    reach the portal (the kit readouts already use --color1), matching the --muted/--popover remaps. */
 .orbiters-react-ui__playback-btn {
   appearance: none;
@@ -2136,8 +3229,8 @@ body.midi-learn-mode .midi-indicator {
   color: color-mix(in srgb, var(--color1, var(--primary)) 70%, white);
 }
 .orbiters-react-ui__playback-btn.is-active {
-  color: var(--color3, var(--success, #33ff41));
-  border-bottom-color: var(--color3, var(--success, #33ff41));
+  color: var(--color3);
+  border-bottom-color: var(--color3);
 }
 .orbiters-react-ui__playback-btn:disabled {
   opacity: 0.35;
@@ -2154,8 +3247,8 @@ body.midi-learn-mode .midi-indicator {
    (infoPanelStore) → a one-shot fade-in `@keyframes`, NOT a `transition` (the always-on global
    `transition: all` sticks under playback re-renders — the learn-mode-reveal gotcha). */
 /* Info panel — top-left of the main row. It occupies the `info` area, which spans the left lane
-   AND the center column, so a wide readout never forces the left lane wide (the center `1fr` gives
-   it room); `justify-self/align-self: start` pin it to the top-left corner of that area and the
+   AND the center column (the center column alone while a surface shows), so a wide readout never
+   forces the left lane wide; `justify-self/align-self: start` pin it to the top-left corner of that area and the
    canvas shows through the rest. No close button — the Information dropdown toggles the
    panel (re-selecting the active view closes it). Width sizes to content (a fixed % broke the value
    column "2 0 H"), capped so it can't swallow the scene; scrolls if a view is taller than its cell. */
@@ -2229,6 +3322,337 @@ body.midi-learn-mode .midi-indicator {
 .orbiters-react-ui__info-panel[data-info-mode="monitor"] .orbiters-react-ui__info-row-value {
   overflow-wrap: normal;
   white-space: nowrap;
+}
+
+/* The Studio's stage knobs carry their axis's name ("X · Cuts"): grey while named after what it
+   drives, white once the author's; "2/3" beside it while a mapping is muted. */
+.orbiters-react-ui__axis-name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: min(120px, 100%);
+  font-size: 11px;
+  color: var(--primary);
+}
+.orbiters-react-ui__axis-name[data-auto] {
+  color: color-mix(in srgb, var(--primary) 55%, transparent);
+}
+.orbiters-react-ui__axis-name-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.orbiters-react-ui__axis-name-count {
+  flex: none;
+  padding: 0 3px;
+  font-size: 8.5px;
+  border: 1px solid var(--ps-entity-orbiter, var(--primary));
+  color: var(--ps-entity-orbiter, var(--primary));
+}
+
+/* The knob and its value as one block of the axis column (one map-mode target), laid out as the
+   column lays out its own children. */
+.orbiters-react-ui__axis-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: inherit;
+}
+/* The Studio's map mode: the stage's knobs and toggles pick what its Mappings device maps,
+   as MIDI map mode makes a control a target. Its own colour, red, never the mappings' green or the
+   selection blue: every pickable control is ringed faintly, the picked one fully. The theme's own red,
+   resolved where it is drawn (`--orb-map-pick` overrides it); MAP_ACCENT (mapMode.ts) is the same. */
+.orbiters-react-ui__axis-pick[data-map-pick] {
+  cursor: pointer;
+  outline: 1px dashed color-mix(in srgb, var(--orb-map-pick, var(--destructive, #ff3b4a)) 45%, transparent);
+  outline-offset: 4px;
+}
+.orbiters-react-ui__axis-pick[data-map-pick] * {
+  cursor: pointer;
+}
+/* A transport button the Studio can map: the Studio's badge fills it (as a module's badge fills a
+   control) and takes the press, the button under it inert. */
+.orbiters-react-ui__transport-pick {
+  position: relative;
+  display: inline-flex;
+}
+.orbiters-react-ui__transport-pick-body {
+  display: inline-flex;
+}
+.orbiters-react-ui__transport-pick-badge {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+}
+.orbiters-react-ui__axis-pick[data-map-picked] {
+  outline: 2px solid var(--orb-map-pick, var(--destructive, #ff3b4a));
+  background: color-mix(in srgb, var(--orb-map-pick, var(--destructive, #ff3b4a)) 10%, transparent);
+}
+/* A name in map mode: the name as it reads in play, and a pencil after it (the device's old rename
+   treatment). Neutral ink, never the map mode's red: the red marks what is picked, not what is named. */
+.orbiters-react-ui__axis-name[data-editable] {
+  padding: 0;
+  font: inherit;
+  font-size: 11px;
+  background: none;
+  border: none;
+  cursor: text;
+}
+.orbiters-react-ui__axis-name-count[data-map] {
+  border-color: var(--orb-map-pick, var(--destructive, #ff3b4a));
+  color: var(--orb-map-pick, var(--destructive, #ff3b4a));
+}
+.orbiters-react-ui__axis-name-pencil {
+  flex: none;
+  opacity: 0.45;
+}
+.orbiters-react-ui__axis-name[data-editable]:hover .orbiters-react-ui__axis-name-pencil {
+  opacity: 0.9;
+}
+/* Open for editing: in place, no box, a hairline under it. */
+.orbiters-react-ui__axis-name-input {
+  width: 9rem;
+  max-width: min(120px, 100%);
+  padding: 0;
+  font: inherit;
+  font-size: 11px;
+  text-align: center;
+  color: var(--primary);
+  background: none;
+  border: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--primary) 45%, transparent);
+  border-radius: 0;
+  outline: none;
+}
+.orbiters-react-ui__axis-name-input::placeholder {
+  color: color-mix(in srgb, var(--primary) 45%, transparent);
+}
+
+/* ── Cross mappings in the engine monitor (CrossMonitor.tsx) ──────────────────────────────
+   The axis's value next to its name, and a column of screens and range lines over each knob. */
+/* The axis's name and its value under the knob: always two rows, the name over the value, both
+   centred, at every size (Bruna, 20 Oct: one line that became two when a value grew made the whole
+   column jump; a digit more now only widens the value line around its centre). Too long, each ends
+   in "…" (the full text is the title). Never wider than the column. */
+.orbiters-react-ui__axis-caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-grow: 1;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 11px;
+  line-height: 1.3;
+}
+/* While the monitor drives (the value row exists exactly then), the caption holds its two rows even
+   when a row is empty (an axis with no name beside named ones), so the three columns stay level. */
+.orbiters-react-ui__axis-caption:has(> .orbiters-react-ui__axis-value) {
+  min-height: 2lh;
+}
+.orbiters-react-ui__axis-value {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--primary);
+}
+/* The grid's columns: over the scene, above the knobs' row and as wide, a third each so every column
+   is centred on its knob. They show only: a touch passes through to the scene. */
+.orbiters-react-ui__xyz-row {
+  position: relative;
+}
+.orbiters-react-ui__monitor-grid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  display: flex;
+  align-items: flex-end;
+  /* The gap and a range line's height are the layout's own numbers (`MONITOR_LIMITS`), set on the
+     grid: what is drawn is what was counted. */
+  padding-bottom: var(--monitor-gap);
+  color: var(--primary);
+  pointer-events: none;
+}
+/* Hung from the top instead: the grid reaches up to the header's foot (its height set in JS), and
+   the columns start there. */
+.orbiters-react-ui__monitor-grid[data-from="top"] {
+  align-items: flex-start;
+  padding-top: var(--monitor-gap);
+  box-sizing: border-box;
+}
+.orbiters-react-ui__monitor-column {
+  display: flex;
+  flex: 1 1 0;
+  justify-content: center;
+  min-width: 0;
+}
+/* A column's cells, its first row on top. */
+.orbiters-react-ui__monitor-stack {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--monitor-gap);
+  max-width: 100%;
+}
+/* A cell of range lines: a screen's box (its size set inline), the lines from its top. */
+.orbiters-react-ui__monitor-cell {
+  flex: none;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--monitor-gap);
+  overflow: hidden;
+}
+.orbiters-react-ui__monitor-stack > [data-slot="module-range-line"],
+.orbiters-react-ui__monitor-cell > [data-slot="module-range-line"] {
+  flex: none;
+  width: 100%;
+  height: var(--monitor-line);
+  overflow: hidden;
+}
+/* A screen's box, the size the fit gave it: what its words would add past it is cut, never pushed. */
+.orbiters-react-ui__monitor-screen {
+  flex: none;
+  max-width: 100%;
+  overflow: hidden;
+}
+/* A screen with controls of its own (`data-controls`) takes every touch on it, its controls with it: a
+   press that misses a handle by a little stops on the screen (it stays see-through) instead of falling to
+   the axes' knobs under it. A screen that only shows lets the touch through to the Orbiter. */
+.orbiters-react-ui__monitor-screen [data-controls] {
+  pointer-events: auto;
+}
+.orbiters-react-ui__monitor-screen-fit {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+}
+/* Which module a picture is: its name over it, in the middle, as quiet as a screen's own words. It
+   stays when the words give way, and is cut before it pushes anything. */
+.orbiters-react-ui__monitor-screen-title {
+  position: relative;
+  font-size: 10px;
+  text-align: center;
+  white-space: nowrap;
+}
+.orbiters-react-ui__monitor-screen-name {
+  display: block;
+}
+/* The name keeps clear of the power (and a generator's To piano roll, a sequencer's Arm) in the left corner, centred still. */
+.orbiters-react-ui__monitor-screen-title[data-power="one"] {
+  padding-inline: 22px;
+}
+.orbiters-react-ui__monitor-screen-title[data-power="two"] {
+  padding-inline: 44px;
+}
+.orbiters-react-ui__monitor-screen-title[data-power="three"] {
+  padding-inline: 66px;
+}
+.orbiters-react-ui__monitor-screen-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0.6;
+}
+/* A module's power on its name row, in its left corner (then a generator's To piano roll), as in its
+   panel's header: inside the row (as tall as its buttons), never past the screen's top, which cuts. */
+.orbiters-react-ui__monitor-screen-power {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  gap: 4px;
+}
+/* A module's presets on its name row, in its right corner (the power's mirror): the same 18 px square,
+   in the screen's ink. */
+.orbiters-react-ui__monitor-screen-preset {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  display: flex;
+}
+.orbiters-react-ui__monitor-preset-button {
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  padding: 0;
+  pointer-events: auto;
+}
+.orbiters-react-ui__monitor-preset-button svg {
+  width: 12px;
+  height: 12px;
+}
+/* The generator's own picture in its box, under its name: in the middle, and it takes taps (the rest only shows). */
+.orbiters-react-ui__monitor-screen[data-generator] {
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+}
+.orbiters-react-ui__monitor-generator {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+}
+/* A screen with no height of its own (the Drum Sequencer's fills its box) takes the generator's whole
+   box, its wrapper (if any) with it. The screen keeps its own width floor (its layout needs it). */
+.orbiters-react-ui__monitor-fill {
+  display: flex;
+  flex: 1 1 0;
+  align-self: stretch;
+  min-width: 0;
+}
+.orbiters-react-ui__monitor-fill > * {
+  flex: 1 1 0;
+}
+/* Under the screen's own 200 px floor: the fit decides how narrow a screen may be. */
+.orbiters-react-ui__monitor-screen-fit > [data-slot="module-screen"] {
+  flex: 1 1 0;
+  min-width: 0;
+}
+/* A Panel with nothing mapped to show: its name, quiet, so its place still reads. */
+.orbiters-react-ui__monitor-note {
+  margin: auto 0;
+  font-size: calc(var(--orb-panel-text) * 0.92);
+  text-align: center;
+  opacity: 0.5;
+}
+/* The one column, swiped between: only its screens take the touch (a swipe starts on one); around and
+   under them, a touch reaches the scene and the axes as it would with no monitor. */
+.orbiters-react-ui__monitor-pages {
+  display: flex;
+  flex: 1 1 0;
+  justify-content: center;
+  min-width: 0;
+}
+/* The screens, not their stack: the stack is the row's whole width, wider than a screen held to its
+   aspect, and its gaps lie between the screens. A press on a screen still reaches the carousel. */
+.orbiters-react-ui__monitor-pages .orbiters-react-ui__monitor-stack > * {
+  pointer-events: auto;
+}
+/* A toggle's words lie over the grid's foot for a moment: nothing moves to make room. */
+.orbiters-react-ui__monitor-flash {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  margin: 0;
+  padding: 2px 4px;
+  font-size: calc(var(--orb-panel-text) * 0.92);
+  line-height: 1.4;
+  text-align: center;
+  color: var(--ps-entity-orbiter, var(--primary));
+  background: color-mix(in srgb, var(--background, #000) 78%, transparent);
 }
 
 /* ── Login nudge (Tier-1 vanilla→React migration) ───────────────────────────────────────
@@ -2336,6 +3760,19 @@ body.midi-learn-mode .midi-indicator {
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+/* Custom width × height, shown under the options while "Custom" is selected. */
+.orbiters-capture-dialog__custom {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  min-width: 0;
+}
+.orbiters-capture-dialog__custom-hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
 /* The option is now just the interactive wrapper; the brand FourCornerCard draws the frame
    (success-green corners when selected, neutral border otherwise). */
 .orbiters-capture-dialog__option {
@@ -2359,13 +3796,13 @@ body.midi-learn-mode .midi-indicator {
   gap: 0.35rem;
   padding: 0.7rem 0.6rem;
 }
-/* The selected card reads success: tint its content + labels to match the green corners. */
+/* The selected card: its content + labels in the highlight, like its corners. */
 .orbiters-capture-dialog__option[data-active] {
-  color: var(--success, #16a34a);
+  color: var(--highlight);
 }
 /* The resolution carries an explicit color, so re-tint it to success on the selected card. */
 .orbiters-capture-dialog__option[data-active] .orbiters-capture-dialog__option-meta {
-  color: var(--success, #16a34a);
+  color: var(--highlight);
 }
 .orbiters-capture-dialog__option-preview-row {
   display: flex;
@@ -2436,6 +3873,87 @@ body.midi-learn-mode .midi-indicator {
   height: 100%;
 }
 
+/* ── Who can drive this deck ─────────────────────────────────────────────────
+   The faces of everyone the score currently lets play THIS orbiter (rendered by DeckHolders).
+   An OVERLAY, deliberately not a bar: a strip that reserved space would take that space from the
+   scene on every tile, so this sits in a corner the artwork does not use — the same call the
+   focused-tile marker and the sensor badge already made. It hangs just under the top row, which
+   belongs to the header, and is pointer-transparent so it never blocks the tile.
+
+   The faces overlap into a stack the way the score bar's do, and are sized as a share of the TILE
+   (`--orb-vp-min` = the tile's smaller side). SMALL is the point: the tile is already busy, and
+   this is a standing fact you glance at, not a control. The cap is the score bar's own 16px face
+   and the floor is the size below which an initial stops being legible at all. */
+/* An EMPTY deck has no orbiter and so none of the play UI, but the faces on it must land exactly
+   where a filled deck's do — same size, same offset — or a row of decks stops reading as a row.
+   These two boxes are the smallest stand-in for what the play UI otherwise provides: the
+   stage-sized query container, and the element the shared layout tokens are declared on (see the
+   selector lists above — the values are declared ONCE and both hosts read them). Nothing else of
+   the play UI comes with them. */
+.orbiters-deck-frame {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  pointer-events: none;
+}
+.orbiters-deck-tokens {
+  position: absolute;
+  inset: 0;
+}
+
+.orbiters-react-ui__deck-holders {
+  /* The breathing space the faces always keep from the deck's outer edge. Never zero: a face
+     against the edge reads as falling off the deck rather than sitting on it. */
+  --orb-deck-gap: max(3px, calc(1.2 * var(--orb-vp-min)));
+  /* Sized to the band it sits in. A short or phone-sized tile tightens the frame margin until it
+     is barely taller than a face — there the FACE gives way, not the gap, down to the size below
+     which an initial stops being legible at all. */
+  --orb-deck-face: clamp(
+    9px,
+    min(calc(2.2 * var(--orb-vp-min)), calc(var(--orb-margin) - 2 * var(--orb-deck-gap))),
+    1rem
+  );
+  position: absolute;
+  /* ABOVE the transport, in the frame margin the top row already leaves empty — so the faces top
+     the deck rather than hanging off its controls, and nothing in the chrome moves to make room.
+     Centred in that band, and never closer to the edge than the gap. */
+  top: calc(
+    env(safe-area-inset-top, 0px)
+      + max(var(--orb-deck-gap), (var(--orb-margin) - var(--orb-deck-face)) / 2)
+  );
+  /* Centred on the tile — the deck's own middle, so several tiles side by side read as a row of
+     decks each answering the same question in the same place. */
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  /* Same band as the focused-tile marker: above the tile content, below body-portalled menus. */
+  z-index: 4;
+}
+.orbiters-react-ui__deck-holders > * + * {
+  margin-left: calc(var(--orb-deck-face) * -0.28);
+}
+/* The ring is what separates one face from the next where they overlap; it is the tile's own
+   ground rather than a colour of this component's choosing, so it reads over any artwork. */
+.orbiters-react-ui__deck-holder,
+.orbiters-react-ui__deck-holders-more {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--background, #000000) 70%, transparent);
+}
+.orbiters-react-ui__deck-holders-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--orb-deck-face);
+  height: var(--orb-deck-face);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--foreground, #ffffff) 25%, transparent);
+  color: var(--foreground, #ffffff);
+  font-size: calc(var(--orb-deck-face) * 0.42);
+  font-weight: 500;
+  line-height: 1;
+}
+
 /* ── Tile-scoped selection guard ─────────────────────────────────────────────
    The app page disables selection body-wide (style.css), but host-embedded realms never load
    that sheet — a camera drag across a tile (the XYZ pointer drive) would select the chrome's
@@ -2447,17 +3965,10 @@ body.midi-learn-mode .midi-indicator {
   user-select: none;
 }
 
-/* ── Chrome-owned font tokens ────────────────────────────────────────────────
-   A host page carries its own brand tokens at :root (a different --font-title / --font-sans),
-   and the chrome resolves CSS vars through the cascade — so embedded tiles rendered the HOST's
-   fonts (bold host numerals instead of Orbit). Pin the chrome's static font tokens on its own
-   roots; the per-design body family stays themable via --orbiters-font-family (designManager
-   sets it on the tile's theme root). Values match the app's tokens — no in-app change. */
-.orbiters-react-ui,
-.multi-orbiter-cell {
-  --font-title: 'Orbit';
-  --font-sans: var(--orbiters-font-family, 'Lato', sans-serif);
-}
+/* ── Font tokens ──────────────────────────────────────────────────────────────
+   No family is named here. --font-title / --font-sans / --font-mono come from the theme catalog the
+   dashboard publishes, on :root (the host page's, or `ui/catalogFonts.ts` standalone). An Orbiter's
+   own look font is written as --font-sans on its theme root by the look runtime. */
 
 /* The chrome's base family used to arrive by BODY inheritance (the app page sets the body font
    from the design theme) — inside a host page that inheritance delivers the host's brand font.
@@ -2510,8 +4021,422 @@ body.midi-learn-mode .orb-studio__midi-anchors {
   width: 10px;
   height: 10px;
   border-radius: 2px;
-  border: 2px solid var(--highlight-color, #02ff02);
+  border: 2px solid var(--midi-learn-color, #02ff02);
 }
 .orb-studio__midi-legend-entry[data-midi-scope='collection']::before {
   border-color: var(--midi-collection-color, #38b6ff);
+}
+
+/* The waiting room has to FIT, and on a phone it did not.
+
+   The library's DialogContent is a fixed, centred box with no height cap and no scroller: content
+   taller than the viewport is simply cut off at BOTH ends, with no gesture that brings either back.
+   A four-seat room with a queue and the "not everything is included" line ran ~840px tall against a
+   phone's ~700px of usable height, which put the title off the top and Leave off the bottom — the
+   screen read as broken because the two things you most need were the two things you could not
+   reach.
+
+   So: cap it at the viewport and let it scroll. `dvh` rather than `vh` because a mobile browser's
+   URL bar takes real estate that `vh` pretends is still there, and `overscroll-behavior` so the
+   scroll stops here rather than dragging the page behind it. A cap belongs in the library
+   eventually — every dialog has this problem — but the room is the one that outgrew the screen. */
+.orb-room-waiting {
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* The room never grows wider than its box. The dialog is a one-column grid, and an `auto` column
+   takes the widest unbreakable row, so a long seat row once spilled the room off a phone.
+   `minmax(0, 1fr)` holds the column to the box; the rows below give way inside it. Newer design
+   library dialogs do this themselves; kept here so the room holds on any library version. */
+.orb-room-waiting {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* One seat: face, name, badges. The name takes the room left and truncates; the badges keep their
+   own words whole and wrap under each other when they don't fit beside it. Every flex item that
+   holds text gets `min-width: 0`, or its unbreakable text would be its floor. The name's lib wrapper
+   (`user-card-preview`, the hover card + info button) is included: it is an inline-flex span. */
+.orb-room-waiting__seat {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.orb-room-waiting__seat > :first-child {
+  flex-shrink: 0;
+}
+
+.orb-room-waiting__seat-name {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.orb-room-waiting__seat-name > [data-slot="user-card-preview"] {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.orb-room-waiting__seat-avatar {
+  position: relative;
+  display: inline-flex;
+}
+
+/* A seat that has said it is ready: a green check on the corner of the face. */
+.orb-room-waiting__seat-ready {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--success);
+  color: var(--background);
+  box-shadow: 0 0 0 2px var(--background);
+}
+
+.orb-room-waiting__seat-badges {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+/* The collection cover. Sized here rather than inline on the element so the phone rule below can
+   actually win — an inline width beats any stylesheet. */
+.orb-room-waiting .orb-room-waiting__cover {
+  width: 9rem;
+  height: 9rem;
+  object-fit: contain;
+}
+
+/* The column everything below the header sits in. Same story as the cover: the gap tightens on a
+   phone, so it is declared here where the media query can reach it. */
+.orb-room-waiting .orb-room-waiting__body {
+  gap: 1.35rem;
+}
+
+/* And make it shorter, so most rooms never need that scroll at all. The cover is the biggest single
+   thing on the screen and the least load-bearing — it says which pool you are in, which a smaller
+   picture says just as well — and the column's rhythm was tuned on a desktop-sized box. Phones only:
+   nothing above this width was ever cut off. */
+@media (max-width: 30rem) {
+  .orb-room-waiting {
+    padding: 1.15rem;
+  }
+  .orb-room-waiting .orb-room-waiting__cover {
+    width: 6rem;
+    height: 6rem;
+  }
+  .orb-room-waiting .orb-room-waiting__body {
+    gap: 1rem;
+  }
+}
+
+/* Behind the room, the Studio's first-step veil (`.orb-studio[data-step="identity"]
+   .orb-studio__page`): the chrome's own background, lighter in the middle where the room sits and
+   heavier at the edges, over a light blur — so the page underneath stays a backdrop and nothing on it
+   reads as part of the room. The library only draws an overlay for a modal dialog and this one is not
+   modal (see the component), so the room draws it: under the dialog, and under the header, which holds
+   the chat bubble and must stay reachable — as must the chat rail, which stacks above both. It takes
+   the taps that land on it, so nothing behind the room is pressable through it. */
+.orb-room-waiting__scrim {
+  position: fixed;
+  inset: var(--orbiters-top-chrome, 0px) 0 0 0;
+  z-index: 50;
+  background: radial-gradient(
+    120% 90% at 50% 35%,
+    color-mix(in srgb, var(--background) 35%, transparent) 0%,
+    color-mix(in srgb, var(--background) 70%, transparent) 100%
+  );
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+
+/* On a phone the room is the screen, not a box on it: below the library's `sm` width it becomes a
+   sheet from under the room's header to the bottom edge, a gutter all round, the content centred in it
+   (`safe`, so a room taller than the sheet scrolls from its title instead of clipping it). Only the
+   vertical centring is undone: `translate` is set whole, keeping the library's horizontal -50%. */
+@media (max-width: 39.99rem) {
+  .orb-room-waiting {
+    top: calc(var(--orbiters-top-chrome, 0px) + 0.75rem);
+    bottom: 0.75rem;
+    translate: -50% 0;
+    width: calc(100% - 1.5rem);
+    max-height: none;
+    align-content: safe center;
+    border-radius: var(--radius);
+  }
+}
+
+/* The dialog takes focus on open so it is announced; it is not a control, so no ring is drawn on it. */
+.orb-room-waiting:focus,
+.orb-room-waiting:focus-visible {
+  outline: none;
+}
+
+/* The two invitations are `secondary` buttons, and under a chrome preset they can end up painted the
+   SAME colour as the surface they sit on — at which point they stop reading as buttons at all and
+   the code and the link look like two lines of floating text.
+
+   Not a mismatch to correct in the palette: the portal bridge backfills an unset `--secondary` from
+   `--muted` → `--card` → `--background`, and a preset that names only a background legitimately lands
+   on the last of those. The fill is right; what is missing is an EDGE. So give them one, mixed from
+   `currentColor` — the button's own label colour, which is legible against its fill by construction,
+   whatever the preset did or did not define. Deliberately NOT `var(--color-foreground)`: the library
+   aliases that at `:root`, so it substitutes the ROOT's foreground rather than the dark dialog's, and
+   the edge came out black-on-black — the very thing being fixed. Width as well as colour: the
+   library's reset zeroes every border, and `secondary` is the one variant that declares none.
+
+   Kept to this dialog on purpose — the same trap is waiting on every portalled `secondary` control in
+   the app, and closing it generically is its own change, not a line in this one. */
+.orb-room-waiting [data-slot="button"][data-variant="secondary"],
+.orb-room-share [data-slot="button"][data-variant="secondary"] {
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+}
+
+/* The switch has the same exposure and gets the same edge. Its OFF track is `--input`, which the
+   bridge backfills from `--border`, which a spare preset can leave sitting on the background — and a
+   switch you cannot see is a switch that does not work, which is exactly how this one was reported.
+   The library already gives the track a transparent border, so this only needs a colour. */
+.orb-room-waiting [data-slot="switch"] {
+  border-color: color-mix(in srgb, currentColor 30%, transparent);
+}
+
+/* The share preview: the room's story card, shown before it is posted.
+
+   The card is 9:16, and the library's DialogContent has no height of its own — an uncapped image at
+   that ratio grows past both ends of the screen and takes the action button with it, with no scroll
+   to reach it. So the dialog is capped at the viewport exactly as the waiting room is, and the
+   picture is capped again inside it so the button always has somewhere to be. `dvh` for the same
+   reason as next door: a phone's URL bar takes space `vh` pretends is still there. */
+.orb-room-share {
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.orb-room-share .orb-room-share__preview {
+  display: block;
+  width: 100%;
+  max-height: calc(100dvh - 16rem);
+  object-fit: contain;
+  align-self: center;
+}
+
+/* Edit mode refused: covers the page, in place of the editor (the library's StatePage centres in it). */
+.orb-edit-forbidden {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow-y: auto;
+  background: var(--background, #000);
+}
+
+/* A step sequencer's header over its lanes or its pads: the mode switch, the patterns as a numbered
+   strip (Notes) or Shift and the pad tools (Patterns), then the status line. Word buttons are the
+   design's: a tinted block, filled with the module accent while pressed, dimmed while it rests. */
+.orbiters-react-ui__steps-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.orbiters-react-ui__steps-head[data-phone] {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+.orbiters-react-ui__steps-head-end {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+}
+.orbiters-react-ui__surface-word {
+  flex: none;
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 400;
+  white-space: nowrap;
+  border: 0;
+  border-radius: 0;
+  background: color-mix(in oklab, var(--foreground) 14%, transparent);
+  color: var(--foreground);
+}
+.orbiters-react-ui__surface-word[data-phone] {
+  height: 40px;
+}
+.orbiters-react-ui__surface-word[data-grow] {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 4px;
+}
+.orbiters-react-ui__surface-word[aria-pressed="true"],
+.orbiters-react-ui__surface-word[aria-pressed="true"]:hover {
+  background: color-mix(in oklab, var(--highlight) var(--highlight-weight, 100%), var(--foreground));
+  color: var(--background);
+}
+.orbiters-react-ui__surface-word:disabled {
+  opacity: 0.4;
+}
+/* An action as an icon (Store, Copy, Paste, Clear, Undo): square, the icon at 16 px. */
+.orbiters-react-ui__surface-word[data-icon] {
+  width: 28px;
+  padding: 0;
+}
+.orbiters-react-ui__surface-word[data-icon][data-phone] {
+  width: 40px;
+}
+.orbiters-react-ui__surface-word[data-icon][data-grow] {
+  width: auto;
+}
+.orbiters-react-ui__surface-word[data-icon] svg {
+  width: 16px;
+  height: 16px;
+}
+.orbiters-react-ui__steps-sep {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  background: color-mix(in oklab, var(--foreground) 16%, transparent);
+}
+.orbiters-react-ui__steps-tap {
+  flex: none;
+  font-size: 11px;
+  white-space: nowrap;
+  color: color-mix(in oklab, var(--foreground) 55%, transparent);
+}
+.orbiters-react-ui__steps-tap b {
+  /* As wide as the longest it reads ("in 1/16 bar"), so it never moves its neighbours. */
+  display: inline-block;
+  min-width: 74px;
+  font-size: 13px;
+  color: var(--foreground);
+}
+.orbiters-react-ui__steps-status {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: color-mix(in oklab, var(--foreground) 62%, transparent);
+}
+.orbiters-react-ui__steps-status b {
+  color: color-mix(in oklab, var(--highlight) var(--highlight-weight, 100%), var(--foreground));
+}
+/* The strip: 16 numbered cells, each in its pattern's look (playing, waiting, empty). On a phone it
+   scrolls sideways. */
+.orbiters-react-ui__steps-strip {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+.orbiters-react-ui__steps-strip[data-phone] {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.orbiters-react-ui__steps-strip-cell {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.orbiters-react-ui__steps-strip[data-phone] .orbiters-react-ui__steps-strip-cell {
+  width: 40px;
+  height: 40px;
+}
+.orbiters-react-ui__steps-pads {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* A track's waveform on the editor's Audio tab (trackEditor.tsx): fills the body; a press sets where
+   playback starts. */
+.orbiters-react-ui__track-body {
+  position: absolute;
+  inset: 0;
+  cursor: text;
+  color: var(--color1, var(--primary));
+}
+
+
+/* A Rate's button (RateClock.tsx RateMenu), on every surface. */
+.orbiters-react-ui__rate-drop {
+  min-width: 68px;
+}
+/* A Rate's clock (RateClock.tsx): under the note values, the dimensions it can step on, their lanes in
+   the grid's own buttons (flat on --steps-fill, the lit ones in the accent); clocked, the closed button
+   is lit as a picked value and reads the source. */
+.orbiters-react-ui__steps-drop[data-clocked] {
+  background: var(--steps-fill-on);
+  color: var(--steps-accent);
+}
+.orbiters-react-ui__steps-drop[data-clocked="off"] {
+  background: var(--steps-fill);
+  color: color-mix(in oklab, var(--foreground) 45%, transparent);
+}
+.orbiters-react-ui__clock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+  max-width: 300px;
+}
+.orbiters-react-ui__clock-head {
+  text-align: left;
+}
+.orbiters-react-ui__clock-source {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.orbiters-react-ui__clock-source[data-off] {
+  opacity: 0.55;
+}
+.orbiters-react-ui__clock-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 20px;
+  font-size: 12px;
+  color: color-mix(in oklab, var(--foreground) 75%, transparent);
+}
+.orbiters-react-ui__clock-numeral {
+  font-weight: 700;
+  color: var(--foreground);
+}
+.orbiters-react-ui__clock-source[data-on] .orbiters-react-ui__clock-numeral {
+  color: var(--steps-accent);
+}
+.orbiters-react-ui__clock-kind {
+  margin-left: auto;
+  font-size: 11px;
+  color: color-mix(in oklab, var(--foreground) 55%, transparent);
+}
+.orbiters-react-ui__clock-lanes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.orbiters-react-ui__clock-lane {
+  min-width: 0;
+  padding: 0 10px;
 }

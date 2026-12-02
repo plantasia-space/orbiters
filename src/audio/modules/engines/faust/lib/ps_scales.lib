@@ -1,0 +1,52 @@
+//################################## ps_scales.lib ########################################
+// GENERATED from SCALES in src/sync/tonality.ts by src/audio/modules/engines/faust/scalesLib.ts.
+// Do not edit: change SCALES, then run UPDATE_SCALES_LIB=1 npx vitest run tests/audio/notes/scalesLib.test.ts
+//
+// The 35 scales, in SCALES order, as 12-bit masks of semitones above the root (bit i =
+// interval i). `mask(i)` for the scale at index i; an index past the list is 0.
+//
+//    0 major
+//    1 minor
+//    2 dorian
+//    3 mixolydian
+//    4 lydian
+//    5 phrygian
+//    6 locrian
+//    7 wholeTone
+//    8 halfWholeDiminished
+//    9 wholeHalfDiminished
+//   10 minorBlues
+//   11 minorPentatonic
+//   12 majorPentatonic
+//   13 harmonicMinor
+//   14 harmonicMajor
+//   15 dorianSharp4
+//   16 phrygianDominant
+//   17 melodicMinor
+//   18 lydianAugmented
+//   19 lydianDominant
+//   20 superLocrian
+//   21 spanish8Tone
+//   22 bhairav
+//   23 hungarianMinor
+//   24 hirajoshi
+//   25 inSen
+//   26 iwato
+//   27 kumoi
+//   28 pelogSelisir
+//   29 pelogTembung
+//   30 messiaen3
+//   31 messiaen4
+//   32 messiaen5
+//   33 messiaen6
+//   34 messiaen7
+//##########################################################################################
+
+declare name "ps_scales";
+declare version "1.0.0";
+declare author "Plantasia Space";
+
+ba = library("basics.lib");
+
+COUNT = 35;
+mask(i) = (2741, 1453, 1709, 1717, 2773, 1451, 1387, 1365, 1755, 2925, 1257, 1193, 661, 2477, 2485, 1741, 1459, 2733, 2901, 1749, 1371, 1403, 2483, 2509, 397, 1187, 1123, 653, 395, 419, 3549, 2535, 2275, 3445, 3055) : ba.selectn(COUNT, i);

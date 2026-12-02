@@ -3,7 +3,7 @@
  * @description The one seam every input source routes through (contract).
  *
  * Today the four input sources each hand-roll their push into ParameterManager:
- *   - CosmicLFO        → pm.setDimensionValue(axis, dim, rawValue, src, 10)
+ *   - the LFO bank     → pm.setDimensionValue(axis, dim, rawValue, src, 11)
  *   - SensorsController → pm.setDimensionValue(...) OR pm.setNormalizedValue(...) (priority 15)
  *   - CameraController  → pm.addDeltaNormalized(axis, deltaNorm, src, 1)
  *   - MIDIController    → pm.setDimensionValue(...) (priority from PRIORITY_MAP) — plus a
@@ -31,11 +31,32 @@
  */
 export type ValueKind = 'raw' | 'normalized' | 'delta' | 'rawDelta';
 
+/**
+ * What kind of stream a source is — declared at the mint, because only the source itself knows.
+ *
+ *   - `generator`: a machine stream of ABSOLUTE samples whose next tick supersedes any rollback —
+ *     phone tilt, an automation lane. Nobody's hand rests on it, and it self-heals from a state
+ *     repair landing mid-stream.
+ *   - `clock`: a generator every peer of a room computes for itself, from the settings the room
+ *     shares and the room's clock — an LFO bank axis. The room never sends its values, and no
+ *     grant is needed to write them: each peer writes the same ones.
+ *   - `hand` (the default): direct user manipulation, or any stream that does NOT pass the
+ *     supersedes-a-rollback test. The camera is the instructive case: it writes DELTAS, so a
+ *     rollback mid-drag would accumulate every following delta from the stale value.
+ *
+ * Consumers (the room client) read this declaration via `isGeneratorSource` instead of parsing
+ * source-id strings.
+ */
+export interface SourceOptions {
+  /** Stream nature of this source. Defaults to `hand`. */
+  stream?: 'generator' | 'clock' | 'hand';
+}
+
 /** Per-call options for {@link InputSource.set}. */
 export interface SetOptions {
   /**
    * Interpretation of the pushed value. Defaults to `raw` (the most common case:
-   * CosmicLFO, MIDI, and Sensors' multidimensional path).
+   * the LFO bank, MIDI, and Sensors' multidimensional path).
    */
   kind?: ValueKind;
   /**
@@ -77,7 +98,11 @@ export interface InputRouter {
   /**
    * Mint an {@link InputSource} bound to `id` and `defaultPriority`. The handle resolves its
    * dimension scope through the shared ScopingResolver, optionally consulting the router's
-   * ParameterManager fallback for multidimensional axes (CosmicLFO's behaviour).
+   * ParameterManager fallback for multidimensional axes.
+   *
+   * `opts` declares the source's stream nature ({@link SourceOptions}) — minting with
+   * `{ stream: 'generator' }` registers the id so `isGeneratorSource(id)` answers true everywhere;
+   * `{ stream: 'clock' }` makes `isClockSource(id)` true as well.
    */
-  source(id: string, defaultPriority: number): InputSource;
+  source(id: string, defaultPriority: number, opts?: SourceOptions): InputSource;
 }

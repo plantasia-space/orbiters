@@ -20,6 +20,15 @@ export type InfoMode = 'monitor' | 'track' | 'entangled-world' | 'orbiter';
 
 const INFO_MODES: readonly InfoMode[] = ['monitor', 'track', 'entangled-world', 'orbiter'];
 
+/**
+ * The views with something to show, in menu order: the monitor (the voice's own, always there), and
+ * each of the others only while it has rows. An Orbiter playing on its own has no audio, so no audio
+ * view; one is back as soon as an audio loads.
+ */
+export function shownInfoModes(rowsOf: (mode: InfoMode) => readonly unknown[]): InfoMode[] {
+  return INFO_MODES.filter((mode) => mode === 'monitor' || rowsOf(mode).length > 0);
+}
+
 /** A per-voice Info-panel store. Stable for the life of its OrbitersUI root (created once). */
 export interface InfoPanelStore {
   /** The active Info view, or null when the panel is closed. */

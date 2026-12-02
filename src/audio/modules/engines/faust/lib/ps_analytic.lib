@@ -1,0 +1,62 @@
+//################################## ps_analytic.lib ######################################
+// A sound's analytic signal and what reads it: the Hilbert pair (the Frequency Shifter's single
+// sideband, the Waveshaper's envelope and phase) and the Chebyshev curves the Waveshaper draws its
+// harmonics with. Kept apart from ps_mixbus.lib so an edit here rebuilds only the modules that use it.
+//
+//   psan = library("ps_analytic.lib");
+//
+// Specs: ps-fe/planning/audio-modules/audio-effects/{frequencyShifter,waveshaper}/SPEC.md
+// No transcendental call per sample: multiply-adds and, in the modules, f32.sqrt.
+//##########################################################################################
+
+//---------------------------------- Chebyshev ---------------------------------------------
+// The Chebyshev curve (the Waveshaper): Σ w_n·T_n(u) for n = 2 … 8, T_1 = u,
+// T_2 = 2u² − 1, T_{n+1} = 2u·T_n − T_{n−1}. Fed the cosine of a sound's phase, T_n gives exactly
+// its n-th harmonic (T_n(cos φ) = cos nφ). One multiply-add per order; the square is
+// u·max(u, −1) (|u| ≤ 1 here), so FAUST emits no pow. The clamp is a guard: the Waveshaper's u is
+// within ±1 by construction. Stateless, so psmb.os2 takes it.
+chebyshev(w2, w3, w4, w5, w6, w7, w8, v) =
+  w2 * t2 + w3 * t3 + w4 * t4 + w5 * t5 + w6 * t6 + w7 * t7 + w8 * t8
+with {
+  u = max(-1, min(1, v));
+  t2 = 2 * u * max(u, -1) - 1;
+  t3 = 2 * u * t2 - u;
+  t4 = 2 * u * t3 - t2;
+  t5 = 2 * u * t4 - t3;
+  t6 = 2 * u * t5 - t4;
+  t7 = 2 * u * t6 - t5;
+  t8 = 2 * u * t7 - t6;
+};
+
+// The same curve, centred, for an input that may be a scaled cosine u = a·cos φ (a ≤ 1: the
+// Waveshaper's low-passed pair, divided by an envelope it may sit under). There T_n(u) carries, beside
+// its harmonics, a slow part that follows a: the even orders their mean over the cycle (T_2: a² − 1, a
+// thump on every onset), the odd orders a share of the fundamental (T_3: 3(a² − 1)·u). Both are
+// polynomials in a2 = a² and 0 at a = 1, subtracted here: a full-scale cosine is drawn exactly as
+// chebyshev() draws it; a scaled one keeps only its harmonics (falling as aⁿ, which is what keeps a
+// high tone from aliasing). a2 changes at the envelope's pace, so it rides into os2 as the weights do.
+chebyshevCentred(w2, w3, w4, w5, w6, w7, w8, a2, v) =
+  chebyshev(w2, w3, w4, w5, w6, w7, w8, v) - even - u * odd
+with {
+  u = max(-1, min(1, v));
+  even = w2 * (a2 - 1)
+       + w4 * (a2 * (3 * a2 - 4) + 1)
+       + w6 * (a2 * (a2 * (10 * a2 - 18) + 9) - 1)
+       + w8 * (a2 * (a2 * (a2 * (35 * a2 - 80) + 60) - 16) + 1);
+  odd = w3 * (3 * a2 - 3)
+      + w5 * (a2 * (10 * a2 - 15) + 5)
+      + w7 * (a2 * (a2 * (35 * a2 - 70) + 42) - 7);
+};
+
+//---------------------------------- the Hilbert pair --------------------------------------
+
+// A sound's analytic pair, hilbertI + i·hilbertQ (the Frequency Shifter's single sideband, the
+// Waveshaper's envelope and phase). Two chains of six all-pass sections in z²,
+// (c − z⁻²) / (1 − c·z⁻²), the Q chain one sample later: 90° apart within 0.118° from 0.0002·SR to
+// 0.4998·SR, so an unwanted sideband sits ≈ −60 dB from 20 Hz at 44.1 … 96 kHz (Frequency Shifter
+// SPEC §3.1, bench/hilbert-design.mjs `6 0.0002`).
+hilbertAp2(c) = \(x).((\(yd).(c * (x + yd') - x'')) ~ _);
+hilbertI = hilbertAp2(0.098407156039) : hilbertAp2(0.563618756394) : hilbertAp2(0.856220530402)
+         : hilbertAp2(0.958353369828) : hilbertAp2(0.988241829476) : hilbertAp2(0.997162291617);
+hilbertQ = hilbertAp2(0.326450083532) : hilbertAp2(0.742484704512) : hilbertAp2(0.922094718222)
+         : hilbertAp2(0.977809941915) : hilbertAp2(0.993946715600) : hilbertAp2(0.999172712931) : mem;

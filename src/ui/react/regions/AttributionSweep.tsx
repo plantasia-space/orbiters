@@ -8,18 +8,18 @@
  *
  * Ownership: the React UI owns the sweep because it already owns the Info-panel view state
  * (`infoPanelStore`). It is driven by the imperative capture engine's STATE EVENT (a clean
- * UI → export dependency), not the other way around — `capture.js` stays presentation-agnostic.
+ * UI → export dependency), not the other way around — `capture.ts` stays presentation-agnostic.
  *
  * Scope: the sweep runs ONLY in the capture window (`isCaptureWindow()`). That is the sole context
  * where a recording starts AND its output is the file the user keeps; the live play UI is untouched.
  *
- * Re-trigger guard: `capture.js` re-emits the `recording` state every second (its elapsed-time
+ * Re-trigger guard: `capture.ts` re-emits the `recording` state every second (its elapsed-time
  * ticker), so the sweep keys on the idle→recording TRANSITION — never on a mid-recording tick.
  */
 import { useEffect, useRef } from 'react';
-import { useEngineInfo } from '../../../react/engine/EngineContext';
-import { CAPTURE_STATES, CAPTURE_STATE_CHANGE_EVENT, captureControl } from '../../../export/capture.js';
-import { isCaptureWindow } from '../../../export/captureWindow.js';
+import { useEngineInfo } from '../engine/EngineContext';
+import { CAPTURE_STATES, CAPTURE_STATE_CHANGE_EVENT, captureControl } from '../../../export/capture';
+import { isCaptureWindow } from '../../../export/captureWindow';
 import { type InfoMode } from './infoPanelStore';
 import { useInfoPanelStore } from './InfoPanelStoreContext';
 

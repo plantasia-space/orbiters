@@ -1,0 +1,21 @@
+{
+  // Options every part of the repo shares. tsc is type-check only (`noEmit`): Vite, Vitest and
+  // esbuild transpile. `allowJs` is off: the only JavaScript left is generated or vendored, and each
+  // such file TypeScript imports has its `.d.ts` beside it (see the guard in tests/typescriptOnly.test.ts).
+  "compilerOptions": {
+    "target": "ESNext",
+    "useDefineForClassFields": true,
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "allowJs": false
+  }
+}

@@ -6,7 +6,8 @@
  * is byte-identical there. The producer (HeaderBar menu) and consumers (InfoPanel, AttributionSweep)
  * are siblings under OrbitersUI, so the provider owns the shared-per-voice state neither sibling owns.
  */
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { PERF_BUILD, perfExpose } from '../../../perf/perf';
 import { NAV_MOBILE_MEDIA_QUERY } from 'plantasia.space-design/react';
 import { createInfoPanelStore, type InfoPanelStore } from './infoPanelStore';
 
@@ -29,6 +30,7 @@ export function InfoPanelStoreProvider({ children }: { children: ReactNode }) {
   // opens it on demand from the header menu. Desktop keeps the monitor open on load. The store
   // is created once and stable for its lifetime, so the mode is decided from the viewport at mount.
   const [store] = useState(() => createInfoPanelStore(isMobileViewportNow() ? null : 'monitor'));
+  useEffect(() => (PERF_BUILD ? perfExpose('play.info', store) : undefined), [store]);
   return <InfoPanelStoreContext.Provider value={store}>{children}</InfoPanelStoreContext.Provider>;
 }
 

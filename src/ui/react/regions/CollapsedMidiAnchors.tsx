@@ -30,10 +30,19 @@ export interface CollapsedMidiAnchorItem {
   midiProps: Record<string, string>;
 }
 
-export function CollapsedMidiAnchors({ items }: { items: CollapsedMidiAnchorItem[] }) {
+export function CollapsedMidiAnchors({ items, className, learnable = true }: {
+  items: CollapsedMidiAnchorItem[];
+  className?: string;
+  /**
+   * False: the anchors only keep the mappings answering, and never show, not even in learn mode (the
+   * mixer's, whose controls are learned on the open mixer only). Hidden (`display: none`), they have
+   * no box, so no learn overlay and no CH/CC badge attaches to them: that is what keeps them out.
+   */
+  learnable?: boolean;
+}) {
   if (items.length === 0) return null;
   return (
-    <div className="orbiters-react-ui__midi-anchors" data-ui-interactive aria-hidden="true">
+    <div className={className ? `orbiters-react-ui__midi-anchors ${className}` : 'orbiters-react-ui__midi-anchors'} data-ui-interactive aria-hidden="true" hidden={!learnable}>
       {items.map((item) => (
         <button
           key={item.componentId}

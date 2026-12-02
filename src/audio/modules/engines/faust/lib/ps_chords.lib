@@ -1,0 +1,115 @@
+//################################## ps_chords.lib ########################################
+// GENERATED from src/audio/modules/midi-effects/chord/v1/shapes.ts (chordsLibSource).
+// Do not edit: change shapes.ts, then run UPDATE_CHORDS_LIB=1 npx vitest run tests/audio/modules/midiEffects/chord.test.ts
+//
+// Chord's shapes (In key), as degree steps above the played note, by index:
+//    0 Triad    0 2 4
+//    1 Seventh  0 2 4 6
+//    2 Ninth    0 2 4 6 8
+//    3 Sixth    0 2 4 5
+//    4 Add 9    0 2 4 8
+//    5 Sus 2    0 1 4
+//    6 Sus 4    0 3 4
+//    7 Shell    0 2 6
+//    8 Fifths   0 4
+//    9 Power    0 4 7
+//   10 Octaves  0 7 14
+//   11 Quartal  0 3 6 9
+//
+// step(c, s): step c of shape s, −1 past the shape's notes.
+// cell(j, c): the set's offset c of chord j (the note j semitones above the root), in semitones from
+// the played key, -25 = empty; its default is the Diatonic triads set's.
+//##########################################################################################
+
+declare name "ps_chords";
+declare version "1.0.0";
+declare author "Plantasia Space";
+
+ba = library("basics.lib");
+
+SHAPES = 12;
+EMPTY = -25;
+
+step = case {
+  (0, s) => (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) : ba.selectn(SHAPES, s);
+  (1, s) => (2, 2, 2, 2, 2, 1, 3, 2, 4, 4, 7, 3) : ba.selectn(SHAPES, s);
+  (2, s) => (4, 4, 4, 4, 4, 4, 4, 6, -1, 7, 14, 6) : ba.selectn(SHAPES, s);
+  (3, s) => (-1, 6, 6, 5, 8, -1, -1, -1, -1, -1, -1, 9) : ba.selectn(SHAPES, s);
+  (4, s) => (-1, -1, 8, -1, -1, -1, -1, -1, -1, -1, -1, -1) : ba.selectn(SHAPES, s);
+  (5, s) => (-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1) : ba.selectn(SHAPES, s);
+};
+
+cell = case {
+  (0, 0) => nentry("set0n0", 0, -25, 24, 1);
+  (0, 1) => nentry("set0n1", 4, -25, 24, 1);
+  (0, 2) => nentry("set0n2", 7, -25, 24, 1);
+  (0, 3) => nentry("set0n3", -25, -25, 24, 1);
+  (0, 4) => nentry("set0n4", -25, -25, 24, 1);
+  (0, 5) => nentry("set0n5", -25, -25, 24, 1);
+  (1, 0) => nentry("set1n0", 0, -25, 24, 1);
+  (1, 1) => nentry("set1n1", 3, -25, 24, 1);
+  (1, 2) => nentry("set1n2", 6, -25, 24, 1);
+  (1, 3) => nentry("set1n3", -25, -25, 24, 1);
+  (1, 4) => nentry("set1n4", -25, -25, 24, 1);
+  (1, 5) => nentry("set1n5", -25, -25, 24, 1);
+  (2, 0) => nentry("set2n0", 0, -25, 24, 1);
+  (2, 1) => nentry("set2n1", 3, -25, 24, 1);
+  (2, 2) => nentry("set2n2", 7, -25, 24, 1);
+  (2, 3) => nentry("set2n3", -25, -25, 24, 1);
+  (2, 4) => nentry("set2n4", -25, -25, 24, 1);
+  (2, 5) => nentry("set2n5", -25, -25, 24, 1);
+  (3, 0) => nentry("set3n0", 0, -25, 24, 1);
+  (3, 1) => nentry("set3n1", 3, -25, 24, 1);
+  (3, 2) => nentry("set3n2", 6, -25, 24, 1);
+  (3, 3) => nentry("set3n3", -25, -25, 24, 1);
+  (3, 4) => nentry("set3n4", -25, -25, 24, 1);
+  (3, 5) => nentry("set3n5", -25, -25, 24, 1);
+  (4, 0) => nentry("set4n0", 0, -25, 24, 1);
+  (4, 1) => nentry("set4n1", 3, -25, 24, 1);
+  (4, 2) => nentry("set4n2", 7, -25, 24, 1);
+  (4, 3) => nentry("set4n3", -25, -25, 24, 1);
+  (4, 4) => nentry("set4n4", -25, -25, 24, 1);
+  (4, 5) => nentry("set4n5", -25, -25, 24, 1);
+  (5, 0) => nentry("set5n0", 0, -25, 24, 1);
+  (5, 1) => nentry("set5n1", 4, -25, 24, 1);
+  (5, 2) => nentry("set5n2", 7, -25, 24, 1);
+  (5, 3) => nentry("set5n3", -25, -25, 24, 1);
+  (5, 4) => nentry("set5n4", -25, -25, 24, 1);
+  (5, 5) => nentry("set5n5", -25, -25, 24, 1);
+  (6, 0) => nentry("set6n0", 0, -25, 24, 1);
+  (6, 1) => nentry("set6n1", 3, -25, 24, 1);
+  (6, 2) => nentry("set6n2", 6, -25, 24, 1);
+  (6, 3) => nentry("set6n3", -25, -25, 24, 1);
+  (6, 4) => nentry("set6n4", -25, -25, 24, 1);
+  (6, 5) => nentry("set6n5", -25, -25, 24, 1);
+  (7, 0) => nentry("set7n0", 0, -25, 24, 1);
+  (7, 1) => nentry("set7n1", 4, -25, 24, 1);
+  (7, 2) => nentry("set7n2", 7, -25, 24, 1);
+  (7, 3) => nentry("set7n3", -25, -25, 24, 1);
+  (7, 4) => nentry("set7n4", -25, -25, 24, 1);
+  (7, 5) => nentry("set7n5", -25, -25, 24, 1);
+  (8, 0) => nentry("set8n0", 0, -25, 24, 1);
+  (8, 1) => nentry("set8n1", 3, -25, 24, 1);
+  (8, 2) => nentry("set8n2", 6, -25, 24, 1);
+  (8, 3) => nentry("set8n3", -25, -25, 24, 1);
+  (8, 4) => nentry("set8n4", -25, -25, 24, 1);
+  (8, 5) => nentry("set8n5", -25, -25, 24, 1);
+  (9, 0) => nentry("set9n0", 0, -25, 24, 1);
+  (9, 1) => nentry("set9n1", 3, -25, 24, 1);
+  (9, 2) => nentry("set9n2", 7, -25, 24, 1);
+  (9, 3) => nentry("set9n3", -25, -25, 24, 1);
+  (9, 4) => nentry("set9n4", -25, -25, 24, 1);
+  (9, 5) => nentry("set9n5", -25, -25, 24, 1);
+  (10, 0) => nentry("set10n0", 0, -25, 24, 1);
+  (10, 1) => nentry("set10n1", 3, -25, 24, 1);
+  (10, 2) => nentry("set10n2", 6, -25, 24, 1);
+  (10, 3) => nentry("set10n3", -25, -25, 24, 1);
+  (10, 4) => nentry("set10n4", -25, -25, 24, 1);
+  (10, 5) => nentry("set10n5", -25, -25, 24, 1);
+  (11, 0) => nentry("set11n0", 0, -25, 24, 1);
+  (11, 1) => nentry("set11n1", 3, -25, 24, 1);
+  (11, 2) => nentry("set11n2", 6, -25, 24, 1);
+  (11, 3) => nentry("set11n3", -25, -25, 24, 1);
+  (11, 4) => nentry("set11n4", -25, -25, 24, 1);
+  (11, 5) => nentry("set11n5", -25, -25, 24, 1);
+};

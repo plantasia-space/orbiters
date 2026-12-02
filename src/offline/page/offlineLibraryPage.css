@@ -1,0 +1,200 @@
+/**
+ * The downloaded library page.
+ *
+ * Everything structural is here rather than in Tailwind utilities: this entry ships the design
+ * library's PRE-COMPILED CSS and has no Tailwind pass of its own, so a utility class written here
+ * would simply not exist. The same rule the studio drawer follows.
+ *
+ * The page is also rendered inside a same-site frame by root, which is why nothing below assumes a
+ * viewport it owns — no fixed positioning, no viewport units for layout, and a background that
+ * paints rather than inheriting whatever is behind the frame.
+ */
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  /* Painted when this page is the whole window (a cold boot at the bare orbiter address). Framed
+     by root, the body stays transparent instead — `.is-framed` below — so the cards sit on root's
+     own page background, in the person's own theme, exactly as they do on the collections page. */
+  background: var(--background, #0b0b0d);
+  color: var(--foreground, #e9e9ee);
+  font-family: var(--font-sans, system-ui, -apple-system, 'Segoe UI', sans-serif);
+}
+
+html.is-framed,
+html.is-framed body {
+  background: transparent;
+}
+
+/* Framed, the page scrolls without a bar of its own: a bar here draws down the middle of the site's
+   page, at the frame's edge, beside the site's own. */
+html.is-framed {
+  scrollbar-width: none;
+}
+
+html.is-framed::-webkit-scrollbar {
+  display: none;
+}
+
+.ps-offline-page {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  padding: 1.5rem 1rem 4rem;
+  /* The site's form width, so a card here is the width it is on the collections page. A ceiling
+     rather than a width: the frame decides how wide this is. */
+  max-width: 42rem;
+  margin: 0 auto;
+}
+
+/* The collections-page heading: the collection glyph and the title, centred. */
+.ps-offline-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  text-align: center;
+}
+
+.ps-offline-note {
+  margin: 0;
+  font-size: 0.875rem;
+  /* The page's h1 is one of these lines: it keeps the line's weight, not a heading's. */
+  font-weight: 400;
+}
+
+/* One column, the way the collections page lists them. */
+.ps-offline-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+/* Root's card padding (`px-6 py-6`). The frame itself is the library's FourCornerCard. */
+.ps-offline-card {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  padding: 1.5rem;
+  box-sizing: border-box;
+}
+
+/* Root's EntityCardHeader: a three-column grid so the title is centred regardless of the actions. */
+.ps-offline-card__header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.ps-offline-card__title {
+  margin: 0;
+  min-width: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.ps-offline-card__title-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.ps-offline-card__title-link:hover {
+  text-decoration: underline;
+}
+
+.ps-offline-card__header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  justify-self: end;
+}
+
+.ps-offline-card__body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+  width: 100%;
+  text-align: center;
+}
+
+/* Root's square cover: full width up to `max-w-sm`, the entity image radius, cropped to fill. */
+.ps-offline-card__cover {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 24rem;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: var(--radius, 0.5rem);
+  color: inherit;
+  text-decoration: none;
+}
+
+.ps-offline-card__cover:hover {
+  opacity: 0.95;
+}
+
+.ps-offline-card__cover[aria-disabled='true'] {
+  /* The bytes are gone. The card still says what it was, and still offers "download again" below —
+     what it must not do is look like something that will play. */
+  cursor: default;
+  opacity: 0.6;
+}
+
+.ps-offline-card__cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ps-offline-card__badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.ps-offline-card__detail {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.ps-offline-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.ps-offline-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+}
+
+.ps-offline-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+/* The page's name, quiet at the start of the line: the site's header carries the title. */
+.ps-offline-name {
+  color: var(--color-foreground, var(--foreground));
+  font-weight: 500;
+}

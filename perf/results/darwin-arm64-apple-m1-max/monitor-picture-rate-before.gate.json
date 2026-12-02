@@ -1,0 +1,3268 @@
+{
+  "date": "2026-10-15T14:51:07.839Z",
+  "commit": "12ce2140",
+  "dirty": true,
+  "mode": "gate",
+  "url": "https://local.plantasia.space:5184",
+  "chrome": "Chrome/155.0.8059.41",
+  "machine": "darwin-arm64-apple-m1-max",
+  "viewport": {
+    "width": 390,
+    "height": 844,
+    "deviceScaleFactor": 3,
+    "mobile": true
+  },
+  "windows": 5,
+  "seconds": 4,
+  "audio": {
+    "state": "running",
+    "sampleRate": 44100,
+    "baseLatencyMs": 10,
+    "outputLatencyMs": 24,
+    "renderCapacity": false,
+    "underrunEvents": 0,
+    "underrunMs": 0,
+    "playedMs": 4010.5,
+    "averageLatencyMs": 28.1,
+    "maximumLatencyMs": 29.7
+  },
+  "results": [
+    {
+      "scenario": "edit.sweep.mappings-9",
+      "cpu": 1,
+      "setup": {
+        "modules": 3,
+        "mappings": 9
+      },
+      "windows": [
+        {
+          "mode": "gate",
+          "elapsedMs": 4014.4,
+          "counters": {
+            "params.write": 1149,
+            "params.write.x": 241,
+            "params.source.PerfSweep": 723,
+            "params.notify": 4041,
+            "modules.setParam": 1744,
+            "params.write.sync-bpm": 213,
+            "params.source.sync-bpm-display-mirror": 213,
+            "params.write.sync-track-bpm": 213,
+            "params.source.none": 213,
+            "play.invoke": 723,
+            "params.write.y": 241,
+            "params.write.z": 241,
+            "studio.panel.build": 695,
+            "studio.screen.build": 695,
+            "monitor.render": 482,
+            "screen.tap.read": 95
+          },
+          "series": {
+            "play.invoke.ms": {
+              "count": 723,
+              "sum": 48,
+              "p50": 0,
+              "p95": 0.2,
+              "max": 0.8
+            },
+            "frame.ms": {
+              "count": 240,
+              "sum": 3999.9,
+              "p50": 16.7,
+              "p95": 16.7,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4010.5,
+              "averageLatencyMs": 28.1,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 60.00000000000001,
+              "frameTimeMs": 16.666666666666664,
+              "calls": 11,
+              "triangles": 12536,
+              "geometries": 5,
+              "textures": 8,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 85,
+              "totalMB": 139
+            }
+          }
+        },
+        {
+          "mode": "gate",
+          "elapsedMs": 4015.1,
+          "counters": {
+            "params.write": 1149,
+            "params.write.x": 241,
+            "params.source.PerfSweep": 723,
+            "params.notify": 4041,
+            "modules.setParam": 1738,
+            "params.write.sync-bpm": 213,
+            "params.source.sync-bpm-display-mirror": 213,
+            "params.write.sync-track-bpm": 213,
+            "params.source.none": 213,
+            "play.invoke": 723,
+            "params.write.y": 241,
+            "params.write.z": 241,
+            "studio.panel.build": 695,
+            "studio.screen.build": 695,
+            "monitor.render": 478,
+            "screen.tap.read": 96
+          },
+          "series": {
+            "play.invoke.ms": {
+              "count": 723,
+              "sum": 44.8,
+              "p50": 0,
+              "p95": 0.2,
+              "max": 0.4
+            },
+            "frame.ms": {
+              "count": 240,
+              "sum": 3999.8,
+              "p50": 16.7,
+              "p95": 16.7,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4004.7,
+              "averageLatencyMs": 28.1,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 60.004000266684464,
+              "frameTimeMs": 16.66555555555555,
+              "calls": 11,
+              "triangles": 12536,
+              "geometries": 5,
+              "textures": 8,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 99,
+              "totalMB": 141
+            }
+          }
+        },
+        {
+          "mode": "gate",
+          "elapsedMs": 4016,
+          "counters": {
+            "params.write": 1149,
+            "params.write.x": 241,
+            "params.source.PerfSweep": 723,
+            "params.notify": 4041,
+            "modules.setParam": 1739,
+            "params.write.sync-bpm": 213,
+            "params.source.sync-bpm-display-mirror": 213,
+            "params.write.sync-track-bpm": 213,
+            "params.source.none": 213,
+            "play.invoke": 723,
+            "params.write.y": 241,
+            "params.write.z": 241,
+            "studio.panel.build": 695,
+            "studio.screen.build": 695,
+            "monitor.render": 478,
+            "screen.tap.read": 95
+          },
+          "series": {
+            "play.invoke.ms": {
+              "count": 723,
+              "sum": 42.4,
+              "p50": 0,
+              "p95": 0.2,
+              "max": 0.3
+            },
+            "frame.ms": {
+              "count": 240,
+              "sum": 3999.8,
+              "p50": 16.7,
+              "p95": 16.8,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4010.6,
+              "averageLatencyMs": 28.1,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 60.00400026668439,
+              "frameTimeMs": 16.66555555555557,
+              "calls": 11,
+              "triangles": 12536,
+              "geometries": 5,
+              "textures": 8,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 95,
+              "totalMB": 143
+            }
+          }
+        },
+        {
+          "mode": "gate",
+          "elapsedMs": 4015,
+          "counters": {
+            "params.write": 1149,
+            "params.write.x": 241,
+            "params.source.PerfSweep": 723,
+            "params.notify": 4041,
+            "modules.setParam": 1740,
+            "params.write.sync-bpm": 213,
+            "params.source.sync-bpm-display-mirror": 213,
+            "params.write.sync-track-bpm": 213,
+            "params.source.none": 213,
+            "play.invoke": 723,
+            "params.write.y": 241,
+            "params.write.z": 241,
+            "studio.panel.build": 695,
+            "studio.screen.build": 695,
+            "screen.tap.read": 96,
+            "monitor.render": 480
+          },
+          "series": {
+            "play.invoke.ms": {
+              "count": 723,
+              "sum": 42,
+              "p50": 0,
+              "p95": 0.2,
+              "max": 0.3
+            },
+            "frame.ms": {
+              "count": 240,
+              "sum": 3999.8,
+              "p50": 16.7,
+              "p95": 16.8,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4001.8,
+              "averageLatencyMs": 28.1,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 60.00400026668439,
+              "frameTimeMs": 16.66555555555557,
+              "calls": 11,
+              "triangles": 12536,
+              "geometries": 5,
+              "textures": 8,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 75,
+              "totalMB": 145
+            }
+          }
+        },
+        {
+          "mode": "gate",
+          "elapsedMs": 4015.5,
+          "counters": {
+            "params.write": 1149,
+            "params.write.x": 241,
+            "params.source.PerfSweep": 723,
+            "params.notify": 4041,
+            "modules.setParam": 1738,
+            "params.write.sync-bpm": 213,
+            "params.source.sync-bpm-display-mirror": 213,
+            "params.write.sync-track-bpm": 213,
+            "params.source.none": 213,
+            "play.invoke": 723,
+            "params.write.y": 241,
+            "params.write.z": 241,
+            "studio.panel.build": 695,
+            "studio.screen.build": 695,
+            "monitor.render": 478,
+            "screen.tap.read": 96
+          },
+          "series": {
+            "play.invoke.ms": {
+              "count": 723,
+              "sum": 41.8,
+              "p50": 0,
+              "p95": 0.2,
+              "max": 0.4
+            },
+            "frame.ms": {
+              "count": 240,
+              "sum": 3999.8,
+              "p50": 16.7,
+              "p95": 16.8,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4004.9,
+              "averageLatencyMs": 28.1,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 60.00400026668439,
+              "frameTimeMs": 16.66555555555557,
+              "calls": 11,
+              "triangles": 12536,
+              "geometries": 5,
+              "textures": 8,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 87,
+              "totalMB": 145
+            }
+          }
+        }
+      ],
+      "summary": {
+        "rates": {
+          "modules.setParam": 433.02,
+          "monitor.render": 119.05,
+          "params.notify": 1006.45,
+          "params.source.PerfSweep": 180.07,
+          "params.source.none": 53.05,
+          "params.source.sync-bpm-display-mirror": 53.05,
+          "params.write": 286.17,
+          "params.write.sync-bpm": 53.05,
+          "params.write.sync-track-bpm": 53.05,
+          "params.write.x": 60.02,
+          "params.write.y": 60.02,
+          "params.write.z": 60.02,
+          "play.invoke": 180.07,
+          "screen.tap.read": 23.91,
+          "studio.panel.build": 173.1,
+          "studio.screen.build": 173.1
+        },
+        "series": {
+          "frame.ms": {
+            "p50": 16.7,
+            "p95": 16.8,
+            "max": 16.8,
+            "perSecond": 59.77,
+            "msPerSecond": 996.19
+          },
+          "play.invoke.ms": {
+            "p50": 0,
+            "p95": 0.2,
+            "max": 0.8,
+            "perSecond": 180.07,
+            "msPerSecond": 10.56
+          }
+        },
+        "readings": {
+          "audio.averageLatencyMs": {
+            "median": 28.1,
+            "max": 28.1
+          },
+          "audio.baseLatencyMs": {
+            "median": 10,
+            "max": 10
+          },
+          "audio.maximumLatencyMs": {
+            "median": 29.7,
+            "max": 29.7
+          },
+          "audio.outputLatencyMs": {
+            "median": 24,
+            "max": 24
+          },
+          "audio.playedMs": {
+            "median": 4004.9,
+            "max": 4010.6
+          },
+          "audio.sampleRate": {
+            "median": 44100,
+            "max": 44100
+          },
+          "audio.underrunEvents": {
+            "median": 0,
+            "max": 0
+          },
+          "audio.underrunMs": {
+            "median": 0,
+            "max": 0
+          },
+          "memory.totalMB": {
+            "median": 143,
+            "max": 145
+          },
+          "memory.usedMB": {
+            "median": 87,
+            "max": 99
+          },
+          "scene.calls": {
+            "median": 11,
+            "max": 11
+          },
+          "scene.fps": {
+            "median": 60.004,
+            "max": 60.004
+          },
+          "scene.frameTimeMs": {
+            "median": 16.666,
+            "max": 16.667
+          },
+          "scene.geometries": {
+            "median": 5,
+            "max": 5
+          },
+          "scene.textures": {
+            "median": 8,
+            "max": 8
+          },
+          "scene.triangles": {
+            "median": 12536,
+            "max": 12536
+          }
+        }
+      }
+    },
+    {
+      "scenario": "edit.sweep.mappings-9.dock-closed",
+      "cpu": 1,
+      "setup": {
+        "modules": 3,
+        "mappings": 9,
+        "dockMounted": false,
+        "mappingsDriving": 9
+      },
+      "windows": [
+        {
+          "mode": "gate",
+          "elapsedMs": 4015.1,
+          "counters": {
+            "params.write": 1153,
+            "params.write.x": 241,
+            "params.source.PerfSweep": 723,
+            "params.notify": 4045,
+            "modules.setParam": 1751,
+            "params.write.sync-bpm": 215,
+            "params.source.sync-bpm-display-mirror": 215,
+            "params.write.sync-track-bpm": 215,
+            "params.source.none": 215,
+            "play.invoke": 723,
+            "params.write.y": 241,
+            "params.write.z": 241,
+            "monitor.render": 482
+          },
+          "series": {
+            "play.invoke.ms": {
+              "count": 723,
+              "sum": 42.8,
+              "p50": 0,
+              "p95": 0.2,
+              "max": 0.4
+            },
+            "frame.ms": {
+              "count": 240,
+              "sum": 3999.8,
+              "p50": 16.7,
+              "p95": 16.8,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4001.9,
+              "averageLatencyMs": 28.1,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 60.00400026668443,
+              "frameTimeMs": 16.66555555555556,
+              "calls": 11,
+              "triangles": 12536,
+              "geometries": 5,
+              "textures": 8,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 65,
+              "totalMB": 124
+            }
+          }
+        },
+        {
+          "mode": "gate",
+          "elapsedMs": 4015.8,
+          "counters": {
+            "params.write": 1153,
+            "params.write.x": 241,
+            "params.source.PerfSweep": 723,
+            "params.notify": 4045,
+            "modules.setParam": 1750,
+            "params.write.sync-bpm": 215,
+            "params.source.sync-bpm-display-mirror": 215,
+            "params.write.sync-track-bpm": 215,
+            "params.source.none": 215,
+            "play.invoke": 723,
+            "params.write.y": 241,
+            "params.write.z": 241,
+            "monitor.render": 482
+          },
+          "series": {
+            "play.invoke.ms": {
+              "count": 723,
+              "sum": 49.2,
+              "p50": 0,
+              "p95": 0.2,
+              "max": 2.9
+            },
+            "frame.ms": {
+              "count": 240,
+              "sum": 3999.7,
+              "p50": 16.7,
+              "p95": 16.7,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4007.6,
+              "averageLatencyMs": 28.1,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 60.00400026668443,
+              "frameTimeMs": 16.66555555555556,
+              "calls": 11,
+              "triangles": 12536,
+              "geometries": 5,
+              "textures": 8,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 79,
+              "totalMB": 125
+            }
+          }
+        },
+        {
+          "mode": "gate",
+          "elapsedMs": 4016.5,
+          "counters": {
+            "params.write": 1153,
+            "params.write.x": 241,
+            "params.source.PerfSweep": 723,
+            "params.notify": 4045,
+            "modules.setParam": 1750,
+            "params.write.sync-bpm": 215,
+            "params.source.sync-bpm-display-mirror": 215,
+            "params.write.sync-track-bpm": 215,
+            "params.source.none": 215,
+            "play.invoke": 723,
+            "params.write.y": 241,
+            "params.write.z": 241,
+            "monitor.render": 482
+          },
+          "series": {
+            "play.invoke.ms": {
+              "count": 723,
+              "sum": 44.4,
+              "p50": 0,
+              "p95": 0.2,
+              "max": 0.3
+            },
+            "frame.ms": {
+              "count": 240,
+              "sum": 3999.8,
+              "p50": 16.7,
+              "p95": 16.7,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4013.5,
+              "averageLatencyMs": 28.1,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 59.99999999999997,
+              "frameTimeMs": 16.666666666666675,
+              "calls": 11,
+              "triangles": 12536,
+              "geometries": 5,
+              "textures": 8,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 67,
+              "totalMB": 125
+            }
+          }
+        },
+        {
+          "mode": "gate",
+          "elapsedMs": 4016.1,
+          "counters": {
+            "params.write": 1153,
+            "params.write.x": 241,
+            "params.source.PerfSweep": 723,
+            "params.notify": 4045,
+            "modules.setParam": 1751,
+            "params.write.sync-bpm": 215,
+            "params.source.sync-bpm-display-mirror": 215,
+            "params.write.sync-track-bpm": 215,
+            "params.source.none": 215,
+            "play.invoke": 723,
+            "params.write.y": 241,
+            "params.write.z": 241,
+            "monitor.render": 482
+          },
+          "series": {
+            "play.invoke.ms": {
+              "count": 723,
+              "sum": 46.2,
+              "p50": 0,
+              "p95": 0.2,
+              "max": 0.7
+            },
+            "frame.ms": {
+              "count": 240,
+              "sum": 3999.9,
+              "p50": 16.7,
+              "p95": 16.8,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 3999,
+              "averageLatencyMs": 28.2,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 60.004000266684365,
+              "frameTimeMs": 16.665555555555578,
+              "calls": 11,
+              "triangles": 12536,
+              "geometries": 5,
+              "textures": 8,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 78,
+              "totalMB": 125
+            }
+          }
+        },
+        {
+          "mode": "gate",
+          "elapsedMs": 4018.4,
+          "counters": {
+            "params.write": 1153,
+            "params.write.x": 241,
+            "params.source.PerfSweep": 723,
+            "params.notify": 4045,
+            "modules.setParam": 1752,
+            "params.write.sync-bpm": 215,
+            "params.source.sync-bpm-display-mirror": 215,
+            "params.write.sync-track-bpm": 215,
+            "params.source.none": 215,
+            "play.invoke": 723,
+            "params.write.y": 241,
+            "params.write.z": 241,
+            "monitor.render": 482
+          },
+          "series": {
+            "play.invoke.ms": {
+              "count": 723,
+              "sum": 45.8,
+              "p50": 0,
+              "p95": 0.2,
+              "max": 0.4
+            },
+            "frame.ms": {
+              "count": 240,
+              "sum": 3999.9,
+              "p50": 16.7,
+              "p95": 16.8,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4007.7,
+              "averageLatencyMs": 28.2,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 59.99999999999997,
+              "frameTimeMs": 16.666666666666675,
+              "calls": 11,
+              "triangles": 12536,
+              "geometries": 5,
+              "textures": 8,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 73,
+              "totalMB": 125
+            }
+          }
+        }
+      ],
+      "summary": {
+        "rates": {
+          "modules.setParam": 435.99,
+          "monitor.render": 120.02,
+          "params.notify": 1007.2,
+          "params.source.PerfSweep": 180.03,
+          "params.source.none": 53.53,
+          "params.source.sync-bpm-display-mirror": 53.53,
+          "params.write": 287.09,
+          "params.write.sync-bpm": 53.53,
+          "params.write.sync-track-bpm": 53.53,
+          "params.write.x": 60.01,
+          "params.write.y": 60.01,
+          "params.write.z": 60.01,
+          "play.invoke": 180.03
+        },
+        "series": {
+          "frame.ms": {
+            "p50": 16.7,
+            "p95": 16.8,
+            "max": 16.8,
+            "perSecond": 59.76,
+            "msPerSecond": 995.97
+          },
+          "play.invoke.ms": {
+            "p50": 0,
+            "p95": 0.2,
+            "max": 2.9,
+            "perSecond": 180.03,
+            "msPerSecond": 11.4
+          }
+        },
+        "readings": {
+          "audio.averageLatencyMs": {
+            "median": 28.1,
+            "max": 28.2
+          },
+          "audio.baseLatencyMs": {
+            "median": 10,
+            "max": 10
+          },
+          "audio.maximumLatencyMs": {
+            "median": 29.7,
+            "max": 29.7
+          },
+          "audio.outputLatencyMs": {
+            "median": 24,
+            "max": 24
+          },
+          "audio.playedMs": {
+            "median": 4007.6,
+            "max": 4013.5
+          },
+          "audio.sampleRate": {
+            "median": 44100,
+            "max": 44100
+          },
+          "audio.underrunEvents": {
+            "median": 0,
+            "max": 0
+          },
+          "audio.underrunMs": {
+            "median": 0,
+            "max": 0
+          },
+          "memory.totalMB": {
+            "median": 125,
+            "max": 125
+          },
+          "memory.usedMB": {
+            "median": 73,
+            "max": 79
+          },
+          "scene.calls": {
+            "median": 11,
+            "max": 11
+          },
+          "scene.fps": {
+            "median": 60.004,
+            "max": 60.004
+          },
+          "scene.frameTimeMs": {
+            "median": 16.666,
+            "max": 16.667
+          },
+          "scene.geometries": {
+            "median": 5,
+            "max": 5
+          },
+          "scene.textures": {
+            "median": 8,
+            "max": 8
+          },
+          "scene.triangles": {
+            "median": 12536,
+            "max": 12536
+          }
+        }
+      }
+    },
+    {
+      "scenario": "edit.playing.sweep.mappings-9",
+      "cpu": 1,
+      "setup": {
+        "modules": 3,
+        "mappings": 9
+      },
+      "windows": [
+        {
+          "mode": "gate",
+          "elapsedMs": 4096.9,
+          "counters": {
+            "params.write": 1149,
+            "params.write.x": 241,
+            "params.source.PerfSweep": 723,
+            "params.notify": 4041,
+            "modules.setParam": 1740,
+            "params.write.sync-bpm": 213,
+            "params.source.sync-bpm-display-mirror": 213,
+            "params.write.sync-track-bpm": 213,
+            "params.source.none": 213,
+            "play.invoke": 723,
+            "params.write.y": 241,
+            "params.write.z": 241,
+            "studio.panel.build": 695,
+            "studio.screen.build": 788,
+            "monitor.render": 480,
+            "screen.tap.read": 97,
+            "screen.tap.update": 97
+          },
+          "series": {
+            "play.invoke.ms": {
+              "count": 723,
+              "sum": 55.9,
+              "p50": 0,
+              "p95": 0.3,
+              "max": 0.9
+            },
+            "frame.ms": {
+              "count": 245,
+              "sum": 4083.1,
+              "p50": 16.7,
+              "p95": 16.7,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4010.6,
+              "averageLatencyMs": 28.1,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 59.99999999999999,
+              "frameTimeMs": 16.666666666666668,
+              "calls": 1,
+              "triangles": 2,
+              "geometries": 6,
+              "textures": 9,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 97,
+              "totalMB": 135
+            }
+          }
+        },
+        {
+          "mode": "gate",
+          "elapsedMs": 4022.7,
+          "counters": {
+            "params.write": 1149,
+            "params.write.x": 241,
+            "params.source.PerfSweep": 723,
+            "params.notify": 4041,
+            "modules.setParam": 1742,
+            "params.write.sync-bpm": 213,
+            "params.source.sync-bpm-display-mirror": 213,
+            "params.write.sync-track-bpm": 213,
+            "params.source.none": 213,
+            "play.invoke": 723,
+            "params.write.y": 241,
+            "params.write.z": 241,
+            "studio.panel.build": 695,
+            "studio.screen.build": 785,
+            "monitor.render": 480,
+            "screen.tap.read": 95,
+            "screen.tap.update": 95
+          },
+          "series": {
+            "play.invoke.ms": {
+              "count": 723,
+              "sum": 54.7,
+              "p50": 0,
+              "p95": 0.3,
+              "max": 0.6
+            },
+            "frame.ms": {
+              "count": 240,
+              "sum": 3999.9,
+              "p50": 16.7,
+              "p95": 16.8,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4007.6,
+              "averageLatencyMs": 28.1,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 59.99999999999999,
+              "frameTimeMs": 16.666666666666668,
+              "calls": 1,
+              "triangles": 2,
+              "geometries": 6,
+              "textures": 9,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 77,
+              "totalMB": 138
+            }
+          }
+        },
+        {
+          "mode": "gate",
+          "elapsedMs": 4011,
+          "counters": {
+            "screen.tap.read": 96,
+            "screen.tap.update": 96,
+            "studio.screen.build": 786,
+            "params.write": 1153,
+            "params.write.x": 241,
+            "params.source.PerfSweep": 723,
+            "params.notify": 4045,
+            "modules.setParam": 1746,
+            "params.write.sync-bpm": 215,
+            "params.source.sync-bpm-display-mirror": 215,
+            "params.write.sync-track-bpm": 215,
+            "params.source.none": 215,
+            "play.invoke": 723,
+            "params.write.y": 241,
+            "params.write.z": 241,
+            "studio.panel.build": 697,
+            "monitor.render": 482
+          },
+          "series": {
+            "play.invoke.ms": {
+              "count": 723,
+              "sum": 51,
+              "p50": 0,
+              "p95": 0.2,
+              "max": 0.6
+            },
+            "frame.ms": {
+              "count": 240,
+              "sum": 3999.8,
+              "p50": 16.7,
+              "p95": 16.8,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 3999,
+              "averageLatencyMs": 28.2,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 60.00400026668452,
+              "frameTimeMs": 16.665555555555535,
+              "calls": 1,
+              "triangles": 2,
+              "geometries": 6,
+              "textures": 9,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 87,
+              "totalMB": 138
+            }
+          }
+        },
+        {
+          "mode": "gate",
+          "elapsedMs": 4018.7,
+          "counters": {
+            "params.write": 1149,
+            "params.write.x": 241,
+            "params.source.PerfSweep": 723,
+            "params.notify": 4041,
+            "modules.setParam": 1744,
+            "params.write.sync-bpm": 213,
+            "params.source.sync-bpm-display-mirror": 213,
+            "params.write.sync-track-bpm": 213,
+            "params.source.none": 213,
+            "play.invoke": 723,
+            "params.write.y": 241,
+            "params.write.z": 241,
+            "studio.panel.build": 695,
+            "studio.screen.build": 783,
+            "monitor.render": 482,
+            "screen.tap.read": 96,
+            "screen.tap.update": 96
+          },
+          "series": {
+            "play.invoke.ms": {
+              "count": 723,
+              "sum": 49.8,
+              "p50": 0,
+              "p95": 0.2,
+              "max": 0.4
+            },
+            "frame.ms": {
+              "count": 240,
+              "sum": 3999.9,
+              "p50": 16.7,
+              "p95": 16.8,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4007.7,
+              "averageLatencyMs": 28.2,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 59.99999999999999,
+              "frameTimeMs": 16.666666666666668,
+              "calls": 1,
+              "triangles": 2,
+              "geometries": 6,
+              "textures": 9,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 94,
+              "totalMB": 139
+            }
+          }
+        },
+        {
+          "mode": "gate",
+          "elapsedMs": 4012,
+          "counters": {
+            "params.write": 1151,
+            "params.write.x": 241,
+            "params.source.PerfSweep": 723,
+            "params.notify": 4043,
+            "modules.setParam": 1750,
+            "params.write.sync-bpm": 214,
+            "params.source.sync-bpm-display-mirror": 214,
+            "params.write.sync-track-bpm": 214,
+            "params.source.none": 214,
+            "play.invoke": 723,
+            "params.write.y": 241,
+            "params.write.z": 241,
+            "studio.panel.build": 696,
+            "studio.screen.build": 787,
+            "monitor.render": 482,
+            "screen.tap.read": 95,
+            "screen.tap.update": 95
+          },
+          "series": {
+            "play.invoke.ms": {
+              "count": 723,
+              "sum": 49.4,
+              "p50": 0,
+              "p95": 0.2,
+              "max": 0.7
+            },
+            "frame.ms": {
+              "count": 240,
+              "sum": 3999.9,
+              "p50": 16.7,
+              "p95": 16.8,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4010.6,
+              "averageLatencyMs": 28.2,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 59.99999999999999,
+              "frameTimeMs": 16.666666666666668,
+              "calls": 1,
+              "triangles": 2,
+              "geometries": 6,
+              "textures": 9,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 94,
+              "totalMB": 139
+            }
+          }
+        }
+      ],
+      "summary": {
+        "rates": {
+          "modules.setParam": 433.97,
+          "monitor.render": 119.94,
+          "params.notify": 1005.55,
+          "params.source.PerfSweep": 179.91,
+          "params.source.none": 53,
+          "params.source.sync-bpm-display-mirror": 53,
+          "params.write": 285.91,
+          "params.write.sync-bpm": 53,
+          "params.write.sync-track-bpm": 53,
+          "params.write.x": 59.97,
+          "params.write.y": 59.97,
+          "params.write.z": 59.97,
+          "play.invoke": 179.91,
+          "screen.tap.read": 23.68,
+          "screen.tap.update": 23.68,
+          "studio.panel.build": 172.94,
+          "studio.screen.build": 195.14
+        },
+        "series": {
+          "frame.ms": {
+            "p50": 16.7,
+            "p95": 16.8,
+            "max": 16.8,
+            "perSecond": 59.8,
+            "msPerSecond": 996.63
+          },
+          "play.invoke.ms": {
+            "p50": 0,
+            "p95": 0.2,
+            "max": 0.9,
+            "perSecond": 179.91,
+            "msPerSecond": 12.72
+          }
+        },
+        "readings": {
+          "audio.averageLatencyMs": {
+            "median": 28.2,
+            "max": 28.2
+          },
+          "audio.baseLatencyMs": {
+            "median": 10,
+            "max": 10
+          },
+          "audio.maximumLatencyMs": {
+            "median": 29.7,
+            "max": 29.7
+          },
+          "audio.outputLatencyMs": {
+            "median": 24,
+            "max": 24
+          },
+          "audio.playedMs": {
+            "median": 4007.7,
+            "max": 4010.6
+          },
+          "audio.sampleRate": {
+            "median": 44100,
+            "max": 44100
+          },
+          "audio.underrunEvents": {
+            "median": 0,
+            "max": 0
+          },
+          "audio.underrunMs": {
+            "median": 0,
+            "max": 0
+          },
+          "memory.totalMB": {
+            "median": 138,
+            "max": 139
+          },
+          "memory.usedMB": {
+            "median": 94,
+            "max": 97
+          },
+          "scene.calls": {
+            "median": 1,
+            "max": 1
+          },
+          "scene.fps": {
+            "median": 60,
+            "max": 60.004
+          },
+          "scene.frameTimeMs": {
+            "median": 16.667,
+            "max": 16.667
+          },
+          "scene.geometries": {
+            "median": 6,
+            "max": 6
+          },
+          "scene.textures": {
+            "median": 9,
+            "max": 9
+          },
+          "scene.triangles": {
+            "median": 2,
+            "max": 2
+          }
+        }
+      }
+    },
+    {
+      "scenario": "edit.playing.sweep.filters",
+      "cpu": 1,
+      "setup": {
+        "modules": 3,
+        "mappings": 9
+      },
+      "windows": [
+        {
+          "mode": "gate",
+          "elapsedMs": 4026.4,
+          "counters": {
+            "params.write": 1149,
+            "params.write.x": 241,
+            "params.source.PerfSweep": 723,
+            "params.notify": 4041,
+            "modules.setParam": 1829,
+            "params.write.sync-bpm": 213,
+            "params.source.sync-bpm-display-mirror": 213,
+            "params.write.sync-track-bpm": 213,
+            "params.source.none": 213,
+            "play.invoke": 723,
+            "params.write.y": 241,
+            "params.write.z": 241,
+            "studio.panel.build": 695,
+            "studio.screen.build": 875,
+            "monitor.render": 480,
+            "screen.tap.read": 190,
+            "screen.tap.update": 188
+          },
+          "series": {
+            "play.invoke.ms": {
+              "count": 723,
+              "sum": 52.4,
+              "p50": 0,
+              "p95": 0.3,
+              "max": 0.7
+            },
+            "frame.ms": {
+              "count": 241,
+              "sum": 4016.5,
+              "p50": 16.7,
+              "p95": 16.7,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4004.8,
+              "averageLatencyMs": 28.1,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 60.00000000000002,
+              "frameTimeMs": 16.66666666666666,
+              "calls": 11,
+              "triangles": 12536,
+              "geometries": 5,
+              "textures": 8,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 76,
+              "totalMB": 142
+            }
+          }
+        },
+        {
+          "mode": "gate",
+          "elapsedMs": 4015.8,
+          "counters": {
+            "params.write": 1149,
+            "params.write.x": 241,
+            "params.source.PerfSweep": 723,
+            "params.notify": 4041,
+            "modules.setParam": 1833,
+            "params.write.sync-bpm": 213,
+            "params.source.sync-bpm-display-mirror": 213,
+            "params.write.sync-track-bpm": 213,
+            "params.source.none": 213,
+            "play.invoke": 723,
+            "params.write.y": 241,
+            "params.write.z": 241,
+            "studio.panel.build": 695,
+            "studio.screen.build": 877,
+            "monitor.render": 482,
+            "screen.tap.read": 190,
+            "screen.tap.update": 188
+          },
+          "series": {
+            "play.invoke.ms": {
+              "count": 723,
+              "sum": 49.4,
+              "p50": 0,
+              "p95": 0.2,
+              "max": 0.4
+            },
+            "frame.ms": {
+              "count": 240,
+              "sum": 3999.8,
+              "p50": 16.7,
+              "p95": 16.7,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4010.6,
+              "averageLatencyMs": 28.1,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 60.00400026668448,
+              "frameTimeMs": 16.665555555555546,
+              "calls": 11,
+              "triangles": 12536,
+              "geometries": 5,
+              "textures": 8,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 75,
+              "totalMB": 143
+            }
+          }
+        },
+        {
+          "mode": "gate",
+          "elapsedMs": 4013,
+          "counters": {
+            "params.write": 1153,
+            "params.write.x": 241,
+            "params.source.PerfSweep": 723,
+            "params.notify": 4045,
+            "modules.setParam": 1830,
+            "params.write.sync-bpm": 215,
+            "params.source.sync-bpm-display-mirror": 215,
+            "params.write.sync-track-bpm": 215,
+            "params.source.none": 215,
+            "play.invoke": 723,
+            "params.write.y": 241,
+            "params.write.z": 241,
+            "studio.panel.build": 697,
+            "studio.screen.build": 881,
+            "monitor.render": 482,
+            "screen.tap.read": 192,
+            "screen.tap.update": 191
+          },
+          "series": {
+            "play.invoke.ms": {
+              "count": 723,
+              "sum": 49.5,
+              "p50": 0,
+              "p95": 0.2,
+              "max": 0.3
+            },
+            "frame.ms": {
+              "count": 240,
+              "sum": 3999.9,
+              "p50": 16.7,
+              "p95": 16.7,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4001.8,
+              "averageLatencyMs": 28.1,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 60.0040002666844,
+              "frameTimeMs": 16.665555555555567,
+              "calls": 11,
+              "triangles": 12536,
+              "geometries": 5,
+              "textures": 8,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 82,
+              "totalMB": 143
+            }
+          }
+        },
+        {
+          "mode": "gate",
+          "elapsedMs": 4015.8,
+          "counters": {
+            "params.write": 1149,
+            "params.write.x": 241,
+            "params.source.PerfSweep": 723,
+            "params.notify": 4041,
+            "modules.setParam": 1827,
+            "params.write.sync-bpm": 213,
+            "params.source.sync-bpm-display-mirror": 213,
+            "params.write.sync-track-bpm": 213,
+            "params.source.none": 213,
+            "play.invoke": 723,
+            "params.write.y": 241,
+            "params.write.z": 241,
+            "studio.panel.build": 695,
+            "studio.screen.build": 873,
+            "monitor.render": 478,
+            "screen.tap.read": 190,
+            "screen.tap.update": 188
+          },
+          "series": {
+            "play.invoke.ms": {
+              "count": 723,
+              "sum": 48.5,
+              "p50": 0,
+              "p95": 0.2,
+              "max": 0.5
+            },
+            "frame.ms": {
+              "count": 240,
+              "sum": 3999.8,
+              "p50": 16.7,
+              "p95": 16.8,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4004.8,
+              "averageLatencyMs": 28.2,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 60.0040002666844,
+              "frameTimeMs": 16.665555555555567,
+              "calls": 11,
+              "triangles": 12536,
+              "geometries": 5,
+              "textures": 8,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 91,
+              "totalMB": 144
+            }
+          }
+        },
+        {
+          "mode": "gate",
+          "elapsedMs": 4016.4,
+          "counters": {
+            "params.write": 1149,
+            "params.write.x": 241,
+            "params.source.PerfSweep": 723,
+            "params.notify": 4041,
+            "modules.setParam": 1827,
+            "params.write.sync-bpm": 213,
+            "params.source.sync-bpm-display-mirror": 213,
+            "params.write.sync-track-bpm": 213,
+            "params.source.none": 213,
+            "play.invoke": 723,
+            "params.write.y": 241,
+            "params.write.z": 241,
+            "studio.panel.build": 695,
+            "studio.screen.build": 875,
+            "screen.tap.read": 191,
+            "screen.tap.update": 189,
+            "monitor.render": 478
+          },
+          "series": {
+            "play.invoke.ms": {
+              "count": 723,
+              "sum": 43.8,
+              "p50": 0,
+              "p95": 0.2,
+              "max": 0.3
+            },
+            "frame.ms": {
+              "count": 240,
+              "sum": 3999.8,
+              "p50": 16.7,
+              "p95": 16.7,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4001.9,
+              "averageLatencyMs": 28.2,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 60.00000000000002,
+              "frameTimeMs": 16.66666666666666,
+              "calls": 11,
+              "triangles": 12536,
+              "geometries": 5,
+              "textures": 8,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 101,
+              "totalMB": 145
+            }
+          }
+        }
+      ],
+      "summary": {
+        "rates": {
+          "modules.setParam": 454.95,
+          "monitor.render": 119.21,
+          "params.notify": 1006.28,
+          "params.source.PerfSweep": 180.04,
+          "params.source.none": 53.04,
+          "params.source.sync-bpm-display-mirror": 53.04,
+          "params.write": 286.12,
+          "params.write.sync-bpm": 53.04,
+          "params.write.sync-track-bpm": 53.04,
+          "params.write.x": 60.01,
+          "params.write.y": 60.01,
+          "params.write.z": 60.01,
+          "play.invoke": 180.04,
+          "screen.tap.read": 47.31,
+          "screen.tap.update": 46.82,
+          "studio.panel.build": 173.07,
+          "studio.screen.build": 217.86
+        },
+        "series": {
+          "frame.ms": {
+            "p50": 16.7,
+            "p95": 16.7,
+            "max": 16.8,
+            "perSecond": 59.76,
+            "msPerSecond": 996.02
+          },
+          "play.invoke.ms": {
+            "p50": 0,
+            "p95": 0.2,
+            "max": 0.7,
+            "perSecond": 180.04,
+            "msPerSecond": 12.3
+          }
+        },
+        "readings": {
+          "audio.averageLatencyMs": {
+            "median": 28.1,
+            "max": 28.2
+          },
+          "audio.baseLatencyMs": {
+            "median": 10,
+            "max": 10
+          },
+          "audio.maximumLatencyMs": {
+            "median": 29.7,
+            "max": 29.7
+          },
+          "audio.outputLatencyMs": {
+            "median": 24,
+            "max": 24
+          },
+          "audio.playedMs": {
+            "median": 4004.8,
+            "max": 4010.6
+          },
+          "audio.sampleRate": {
+            "median": 44100,
+            "max": 44100
+          },
+          "audio.underrunEvents": {
+            "median": 0,
+            "max": 0
+          },
+          "audio.underrunMs": {
+            "median": 0,
+            "max": 0
+          },
+          "memory.totalMB": {
+            "median": 143,
+            "max": 145
+          },
+          "memory.usedMB": {
+            "median": 82,
+            "max": 101
+          },
+          "scene.calls": {
+            "median": 11,
+            "max": 11
+          },
+          "scene.fps": {
+            "median": 60.004,
+            "max": 60.004
+          },
+          "scene.frameTimeMs": {
+            "median": 16.666,
+            "max": 16.667
+          },
+          "scene.geometries": {
+            "median": 5,
+            "max": 5
+          },
+          "scene.textures": {
+            "median": 8,
+            "max": 8
+          },
+          "scene.triangles": {
+            "median": 12536,
+            "max": 12536
+          }
+        }
+      }
+    },
+    {
+      "scenario": "edit.playing.filters",
+      "cpu": 1,
+      "setup": {
+        "modules": 3,
+        "mappings": 0
+      },
+      "windows": [
+        {
+          "mode": "gate",
+          "elapsedMs": 4007.7,
+          "counters": {
+            "screen.tap.read": 191,
+            "screen.tap.update": 96,
+            "studio.screen.build": 96
+          },
+          "series": {
+            "frame.ms": {
+              "count": 240,
+              "sum": 3999.9,
+              "p50": 16.7,
+              "p95": 16.8,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4013.4,
+              "averageLatencyMs": 28.1,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 60.00000000000001,
+              "frameTimeMs": 16.666666666666664,
+              "calls": 11,
+              "triangles": 12536,
+              "geometries": 5,
+              "textures": 8,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 82,
+              "totalMB": 139
+            }
+          }
+        },
+        {
+          "mode": "gate",
+          "elapsedMs": 4003.9,
+          "counters": {
+            "screen.tap.read": 191,
+            "screen.tap.update": 95,
+            "studio.screen.build": 95
+          },
+          "series": {
+            "frame.ms": {
+              "count": 240,
+              "sum": 3999.8,
+              "p50": 16.7,
+              "p95": 16.8,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4004.8,
+              "averageLatencyMs": 28.1,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 60.00000000000001,
+              "frameTimeMs": 16.666666666666664,
+              "calls": 11,
+              "triangles": 12536,
+              "geometries": 5,
+              "textures": 8,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 65,
+              "totalMB": 128
+            }
+          }
+        },
+        {
+          "mode": "gate",
+          "elapsedMs": 4001.7,
+          "counters": {
+            "screen.tap.read": 190,
+            "screen.tap.update": 95,
+            "studio.screen.build": 95
+          },
+          "series": {
+            "frame.ms": {
+              "count": 239,
+              "sum": 3983.1,
+              "p50": 16.7,
+              "p95": 16.7,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4007.7,
+              "averageLatencyMs": 28.1,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 60.00400026668454,
+              "frameTimeMs": 16.665555555555528,
+              "calls": 11,
+              "triangles": 12536,
+              "geometries": 5,
+              "textures": 8,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 80,
+              "totalMB": 128
+            }
+          }
+        },
+        {
+          "mode": "gate",
+          "elapsedMs": 4001.2,
+          "counters": {
+            "screen.tap.read": 191,
+            "screen.tap.update": 96,
+            "studio.screen.build": 96
+          },
+          "series": {
+            "frame.ms": {
+              "count": 239,
+              "sum": 3983.2,
+              "p50": 16.7,
+              "p95": 16.8,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4004.7,
+              "averageLatencyMs": 28.2,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 60.00400026668439,
+              "frameTimeMs": 16.66555555555557,
+              "calls": 11,
+              "triangles": 12536,
+              "geometries": 5,
+              "textures": 8,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 69,
+              "totalMB": 128
+            }
+          }
+        },
+        {
+          "mode": "gate",
+          "elapsedMs": 4001.7,
+          "counters": {
+            "screen.tap.read": 191,
+            "screen.tap.update": 95,
+            "studio.screen.build": 95
+          },
+          "series": {
+            "frame.ms": {
+              "count": 239,
+              "sum": 3983.1,
+              "p50": 16.7,
+              "p95": 16.7,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4007.7,
+              "averageLatencyMs": 28.2,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 60.00400026668454,
+              "frameTimeMs": 16.665555555555528,
+              "calls": 11,
+              "triangles": 12536,
+              "geometries": 5,
+              "textures": 8,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 84,
+              "totalMB": 128
+            }
+          }
+        }
+      ],
+      "summary": {
+        "rates": {
+          "screen.tap.read": 47.7,
+          "screen.tap.update": 23.74,
+          "studio.screen.build": 23.74
+        },
+        "series": {
+          "frame.ms": {
+            "p50": 16.7,
+            "p95": 16.8,
+            "max": 16.8,
+            "perSecond": 59.73,
+            "msPerSecond": 995.5
+          }
+        },
+        "readings": {
+          "audio.averageLatencyMs": {
+            "median": 28.1,
+            "max": 28.2
+          },
+          "audio.baseLatencyMs": {
+            "median": 10,
+            "max": 10
+          },
+          "audio.maximumLatencyMs": {
+            "median": 29.7,
+            "max": 29.7
+          },
+          "audio.outputLatencyMs": {
+            "median": 24,
+            "max": 24
+          },
+          "audio.playedMs": {
+            "median": 4007.7,
+            "max": 4013.4
+          },
+          "audio.sampleRate": {
+            "median": 44100,
+            "max": 44100
+          },
+          "audio.underrunEvents": {
+            "median": 0,
+            "max": 0
+          },
+          "audio.underrunMs": {
+            "median": 0,
+            "max": 0
+          },
+          "memory.totalMB": {
+            "median": 128,
+            "max": 139
+          },
+          "memory.usedMB": {
+            "median": 80,
+            "max": 84
+          },
+          "scene.calls": {
+            "median": 11,
+            "max": 11
+          },
+          "scene.fps": {
+            "median": 60.004,
+            "max": 60.004
+          },
+          "scene.frameTimeMs": {
+            "median": 16.666,
+            "max": 16.667
+          },
+          "scene.geometries": {
+            "median": 5,
+            "max": 5
+          },
+          "scene.textures": {
+            "median": 8,
+            "max": 8
+          },
+          "scene.triangles": {
+            "median": 12536,
+            "max": 12536
+          }
+        }
+      }
+    },
+    {
+      "scenario": "play.monitor.playing.lfo",
+      "cpu": 1,
+      "setup": {
+        "open": true,
+        "screens": 2
+      },
+      "windows": [
+        {
+          "mode": "gate",
+          "elapsedMs": 4002.7,
+          "counters": {
+            "params.write": 779,
+            "params.write.x": 241,
+            "params.source.CosmicLFO": 723,
+            "params.notify": 3671,
+            "monitor.render": 241,
+            "params.write.y": 241,
+            "modules.setParam": 1110,
+            "params.write.z": 241,
+            "screen.tap.read": 95,
+            "screen.tap.update": 95,
+            "monitor.screen.build": 144,
+            "params.write.sync-bpm": 28,
+            "params.source.sync-bpm-display-mirror": 28,
+            "params.write.sync-track-bpm": 28,
+            "params.source.none": 28
+          },
+          "series": {
+            "frame.ms": {
+              "count": 240,
+              "sum": 3999.9,
+              "p50": 16.7,
+              "p95": 16.8,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4007.6,
+              "averageLatencyMs": 28.1,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 59.999999999999986,
+              "frameTimeMs": 16.66666666666667,
+              "calls": 50,
+              "triangles": 12524,
+              "geometries": 46,
+              "textures": 8,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 100,
+              "totalMB": 142
+            }
+          }
+        },
+        {
+          "mode": "gate",
+          "elapsedMs": 4010.1,
+          "counters": {
+            "params.write": 764,
+            "params.write.x": 240,
+            "params.source.CosmicLFO": 720,
+            "params.notify": 3644,
+            "monitor.render": 240,
+            "params.write.y": 240,
+            "modules.setParam": 1167,
+            "params.write.z": 240,
+            "screen.tap.read": 95,
+            "screen.tap.update": 95,
+            "monitor.screen.build": 134,
+            "params.write.sync-bpm": 22,
+            "params.source.sync-bpm-display-mirror": 22,
+            "params.write.sync-track-bpm": 22,
+            "params.source.none": 22
+          },
+          "series": {
+            "frame.ms": {
+              "count": 239,
+              "sum": 3983.2,
+              "p50": 16.7,
+              "p95": 16.7,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4004.7,
+              "averageLatencyMs": 28.2,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 60.004000266684365,
+              "frameTimeMs": 16.665555555555578,
+              "calls": 50,
+              "triangles": 12524,
+              "geometries": 46,
+              "textures": 8,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 74,
+              "totalMB": 128
+            }
+          }
+        },
+        {
+          "mode": "gate",
+          "elapsedMs": 4007.4,
+          "counters": {
+            "params.write": 751,
+            "params.write.x": 241,
+            "params.source.CosmicLFO": 723,
+            "params.notify": 3643,
+            "monitor.render": 241,
+            "params.write.y": 241,
+            "modules.setParam": 1074,
+            "params.write.z": 241,
+            "screen.tap.read": 96,
+            "screen.tap.update": 96,
+            "monitor.screen.build": 120,
+            "params.write.sync-bpm": 14,
+            "params.source.sync-bpm-display-mirror": 14,
+            "params.write.sync-track-bpm": 14,
+            "params.source.none": 14
+          },
+          "series": {
+            "frame.ms": {
+              "count": 240,
+              "sum": 3999.9,
+              "p50": 16.7,
+              "p95": 16.8,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4007.7,
+              "averageLatencyMs": 28.2,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 59.999999999999986,
+              "frameTimeMs": 16.66666666666667,
+              "calls": 50,
+              "triangles": 12524,
+              "geometries": 46,
+              "textures": 8,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 89,
+              "totalMB": 128
+            }
+          }
+        },
+        {
+          "mode": "gate",
+          "elapsedMs": 4001.8,
+          "counters": {
+            "params.write": 730,
+            "params.write.x": 240,
+            "params.source.CosmicLFO": 720,
+            "params.notify": 3610,
+            "monitor.render": 240,
+            "params.write.y": 240,
+            "modules.setParam": 733,
+            "params.write.z": 240,
+            "screen.tap.read": 95,
+            "screen.tap.update": 95,
+            "monitor.screen.build": 104,
+            "params.write.sync-bpm": 5,
+            "params.source.sync-bpm-display-mirror": 5,
+            "params.write.sync-track-bpm": 5,
+            "params.source.none": 5
+          },
+          "series": {
+            "frame.ms": {
+              "count": 239,
+              "sum": 3983.1,
+              "p50": 16.7,
+              "p95": 16.8,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4001.9,
+              "averageLatencyMs": 28.2,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 60.004000266684365,
+              "frameTimeMs": 16.665555555555578,
+              "calls": 50,
+              "triangles": 12524,
+              "geometries": 46,
+              "textures": 8,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 77,
+              "totalMB": 127
+            }
+          }
+        },
+        {
+          "mode": "gate",
+          "elapsedMs": 4001.8,
+          "counters": {
+            "params.write": 730,
+            "params.write.x": 240,
+            "params.source.CosmicLFO": 720,
+            "params.notify": 3610,
+            "params.write.y": 240,
+            "params.write.z": 240,
+            "monitor.render": 240,
+            "screen.tap.read": 95,
+            "screen.tap.update": 95,
+            "monitor.screen.build": 104,
+            "modules.setParam": 745,
+            "params.write.sync-bpm": 5,
+            "params.source.sync-bpm-display-mirror": 5,
+            "params.write.sync-track-bpm": 5,
+            "params.source.none": 5
+          },
+          "series": {
+            "frame.ms": {
+              "count": 239,
+              "sum": 3983.2,
+              "p50": 16.7,
+              "p95": 16.7,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4001.9,
+              "averageLatencyMs": 28.2,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 59.999999999999986,
+              "frameTimeMs": 16.66666666666667,
+              "calls": 50,
+              "triangles": 12524,
+              "geometries": 46,
+              "textures": 8,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 69,
+              "totalMB": 128
+            }
+          }
+        }
+      ],
+      "summary": {
+        "rates": {
+          "modules.setParam": 268,
+          "monitor.render": 59.97,
+          "monitor.screen.build": 29.94,
+          "params.notify": 908.71,
+          "params.source.CosmicLFO": 179.92,
+          "params.source.none": 3.49,
+          "params.source.sync-bpm-display-mirror": 3.49,
+          "params.write": 187.4,
+          "params.write.sync-bpm": 3.49,
+          "params.write.sync-track-bpm": 3.49,
+          "params.write.x": 59.97,
+          "params.write.y": 59.97,
+          "params.write.z": 59.97,
+          "screen.tap.read": 23.74,
+          "screen.tap.update": 23.74
+        },
+        "series": {
+          "frame.ms": {
+            "p50": 16.7,
+            "p95": 16.8,
+            "max": 16.8,
+            "perSecond": 59.72,
+            "msPerSecond": 995.35
+          }
+        },
+        "readings": {
+          "audio.averageLatencyMs": {
+            "median": 28.2,
+            "max": 28.2
+          },
+          "audio.baseLatencyMs": {
+            "median": 10,
+            "max": 10
+          },
+          "audio.maximumLatencyMs": {
+            "median": 29.7,
+            "max": 29.7
+          },
+          "audio.outputLatencyMs": {
+            "median": 24,
+            "max": 24
+          },
+          "audio.playedMs": {
+            "median": 4004.7,
+            "max": 4007.7
+          },
+          "audio.sampleRate": {
+            "median": 44100,
+            "max": 44100
+          },
+          "audio.underrunEvents": {
+            "median": 0,
+            "max": 0
+          },
+          "audio.underrunMs": {
+            "median": 0,
+            "max": 0
+          },
+          "memory.totalMB": {
+            "median": 128,
+            "max": 142
+          },
+          "memory.usedMB": {
+            "median": 77,
+            "max": 100
+          },
+          "scene.calls": {
+            "median": 50,
+            "max": 50
+          },
+          "scene.fps": {
+            "median": 60,
+            "max": 60.004
+          },
+          "scene.frameTimeMs": {
+            "median": 16.667,
+            "max": 16.667
+          },
+          "scene.geometries": {
+            "median": 46,
+            "max": 46
+          },
+          "scene.textures": {
+            "median": 8,
+            "max": 8
+          },
+          "scene.triangles": {
+            "median": 12524,
+            "max": 12524
+          }
+        }
+      }
+    },
+    {
+      "scenario": "play.monitor.playing.sweep",
+      "cpu": 1,
+      "setup": {
+        "open": true,
+        "screens": 2
+      },
+      "windows": [
+        {
+          "mode": "gate",
+          "elapsedMs": 4013.2,
+          "counters": {
+            "params.write": 1165,
+            "params.write.x": 241,
+            "params.source.PerfSweep": 723,
+            "params.notify": 4057,
+            "modules.setParam": 1753,
+            "params.write.sync-bpm": 221,
+            "params.source.sync-bpm-display-mirror": 221,
+            "params.write.sync-track-bpm": 221,
+            "params.source.none": 221,
+            "play.invoke": 723,
+            "params.write.y": 241,
+            "params.write.z": 241,
+            "monitor.render": 466,
+            "monitor.screen.build": 644,
+            "screen.tap.read": 190,
+            "screen.tap.update": 186
+          },
+          "series": {
+            "play.invoke.ms": {
+              "count": 723,
+              "sum": 65.4,
+              "p50": 0,
+              "p95": 0.3,
+              "max": 0.6
+            },
+            "frame.ms": {
+              "count": 240,
+              "sum": 3999.9,
+              "p50": 16.7,
+              "p95": 16.7,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4004.8,
+              "averageLatencyMs": 28.1,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 59.999999999999986,
+              "frameTimeMs": 16.66666666666667,
+              "calls": 52,
+              "triangles": 12536,
+              "geometries": 46,
+              "textures": 8,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 80,
+              "totalMB": 129
+            }
+          }
+        },
+        {
+          "mode": "gate",
+          "elapsedMs": 4016.4,
+          "counters": {
+            "params.write": 1165,
+            "params.write.x": 241,
+            "params.source.PerfSweep": 723,
+            "params.notify": 4057,
+            "modules.setParam": 1758,
+            "params.write.sync-bpm": 221,
+            "params.source.sync-bpm-display-mirror": 221,
+            "params.write.sync-track-bpm": 221,
+            "params.source.none": 221,
+            "play.invoke": 723,
+            "params.write.y": 241,
+            "params.write.z": 241,
+            "screen.tap.read": 192,
+            "screen.tap.update": 189,
+            "monitor.screen.build": 649,
+            "monitor.render": 468
+          },
+          "series": {
+            "play.invoke.ms": {
+              "count": 723,
+              "sum": 63.2,
+              "p50": 0,
+              "p95": 0.3,
+              "max": 0.6
+            },
+            "frame.ms": {
+              "count": 240,
+              "sum": 3999.9,
+              "p50": 16.7,
+              "p95": 16.7,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4004.8,
+              "averageLatencyMs": 28.1,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 59.999999999999986,
+              "frameTimeMs": 16.66666666666667,
+              "calls": 52,
+              "triangles": 12536,
+              "geometries": 46,
+              "textures": 8,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 80,
+              "totalMB": 129
+            }
+          }
+        },
+        {
+          "mode": "gate",
+          "elapsedMs": 4016.1,
+          "counters": {
+            "params.write": 1165,
+            "params.write.x": 241,
+            "params.source.PerfSweep": 723,
+            "params.notify": 4057,
+            "modules.setParam": 1755,
+            "params.write.sync-bpm": 221,
+            "params.source.sync-bpm-display-mirror": 221,
+            "params.write.sync-track-bpm": 221,
+            "params.source.none": 221,
+            "play.invoke": 723,
+            "params.write.y": 241,
+            "params.write.z": 241,
+            "monitor.render": 467,
+            "monitor.screen.build": 650,
+            "screen.tap.read": 190,
+            "screen.tap.update": 190
+          },
+          "series": {
+            "play.invoke.ms": {
+              "count": 723,
+              "sum": 63.3,
+              "p50": 0,
+              "p95": 0.3,
+              "max": 0.7
+            },
+            "frame.ms": {
+              "count": 240,
+              "sum": 3999.9,
+              "p50": 16.7,
+              "p95": 16.7,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4004.7,
+              "averageLatencyMs": 28.1,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 60.004000266684365,
+              "frameTimeMs": 16.665555555555578,
+              "calls": 52,
+              "triangles": 12536,
+              "geometries": 46,
+              "textures": 8,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 89,
+              "totalMB": 129
+            }
+          }
+        },
+        {
+          "mode": "gate",
+          "elapsedMs": 4014.6,
+          "counters": {
+            "params.write": 1165,
+            "params.write.x": 241,
+            "params.source.PerfSweep": 723,
+            "params.notify": 4057,
+            "modules.setParam": 1754,
+            "params.write.sync-bpm": 221,
+            "params.source.sync-bpm-display-mirror": 221,
+            "params.write.sync-track-bpm": 221,
+            "params.source.none": 221,
+            "play.invoke": 723,
+            "params.write.y": 241,
+            "params.write.z": 241,
+            "monitor.render": 466,
+            "monitor.screen.build": 648,
+            "screen.tap.read": 190,
+            "screen.tap.update": 188
+          },
+          "series": {
+            "play.invoke.ms": {
+              "count": 723,
+              "sum": 62.6,
+              "p50": 0,
+              "p95": 0.3,
+              "max": 0.6
+            },
+            "frame.ms": {
+              "count": 240,
+              "sum": 3999.9,
+              "p50": 16.7,
+              "p95": 16.8,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4007.7,
+              "averageLatencyMs": 28.2,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 59.999999999999986,
+              "frameTimeMs": 16.66666666666667,
+              "calls": 52,
+              "triangles": 12536,
+              "geometries": 46,
+              "textures": 8,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 79,
+              "totalMB": 129
+            }
+          }
+        },
+        {
+          "mode": "gate",
+          "elapsedMs": 4015.9,
+          "counters": {
+            "params.write": 1165,
+            "params.write.x": 241,
+            "params.source.PerfSweep": 723,
+            "params.notify": 4057,
+            "modules.setParam": 1757,
+            "params.write.sync-bpm": 221,
+            "params.source.sync-bpm-display-mirror": 221,
+            "params.write.sync-track-bpm": 221,
+            "params.source.none": 221,
+            "play.invoke": 723,
+            "params.write.y": 241,
+            "params.write.z": 241,
+            "monitor.render": 468,
+            "monitor.screen.build": 644,
+            "screen.tap.read": 192,
+            "screen.tap.update": 188
+          },
+          "series": {
+            "play.invoke.ms": {
+              "count": 723,
+              "sum": 61.8,
+              "p50": 0,
+              "p95": 0.3,
+              "max": 0.4
+            },
+            "frame.ms": {
+              "count": 240,
+              "sum": 3999.8,
+              "p50": 16.7,
+              "p95": 16.7,
+              "max": 16.8
+            }
+          },
+          "readings": {
+            "main": {
+              "observed": [
+                "longtask",
+                "long-animation-frame",
+                "event"
+              ],
+              "topScripts": []
+            },
+            "audio": {
+              "state": "running",
+              "sampleRate": 44100,
+              "baseLatencyMs": 10,
+              "outputLatencyMs": 24,
+              "renderCapacity": false,
+              "underrunEvents": 0,
+              "underrunMs": 0,
+              "playedMs": 4001.9,
+              "averageLatencyMs": 28.2,
+              "maximumLatencyMs": 29.7
+            },
+            "scene": {
+              "available": true,
+              "fps": 60.004000266684365,
+              "frameTimeMs": 16.665555555555578,
+              "calls": 52,
+              "triangles": 12536,
+              "geometries": 46,
+              "textures": 8,
+              "sceneProfile": "full"
+            },
+            "memory": {
+              "available": true,
+              "usedMB": 89,
+              "totalMB": 129
+            }
+          }
+        }
+      ],
+      "summary": {
+        "rates": {
+          "modules.setParam": 436.99,
+          "monitor.render": 116.28,
+          "monitor.screen.build": 161.41,
+          "params.notify": 1010.23,
+          "params.source.PerfSweep": 180.03,
+          "params.source.none": 55.03,
+          "params.source.sync-bpm-display-mirror": 55.03,
+          "params.write": 290.1,
+          "params.write.sync-bpm": 55.03,
+          "params.write.sync-track-bpm": 55.03,
+          "params.write.x": 60.01,
+          "params.write.y": 60.01,
+          "params.write.z": 60.01,
+          "play.invoke": 180.03,
+          "screen.tap.read": 47.34,
+          "screen.tap.update": 46.83
+        },
+        "series": {
+          "frame.ms": {
+            "p50": 16.7,
+            "p95": 16.7,
+            "max": 16.8,
+            "perSecond": 59.76,
+            "msPerSecond": 995.99
+          },
+          "play.invoke.ms": {
+            "p50": 0,
+            "p95": 0.3,
+            "max": 0.7,
+            "perSecond": 180.03,
+            "msPerSecond": 15.74
+          }
+        },
+        "readings": {
+          "audio.averageLatencyMs": {
+            "median": 28.1,
+            "max": 28.2
+          },
+          "audio.baseLatencyMs": {
+            "median": 10,
+            "max": 10
+          },
+          "audio.maximumLatencyMs": {
+            "median": 29.7,
+            "max": 29.7
+          },
+          "audio.outputLatencyMs": {
+            "median": 24,
+            "max": 24
+          },
+          "audio.playedMs": {
+            "median": 4004.8,
+            "max": 4007.7
+          },
+          "audio.sampleRate": {
+            "median": 44100,
+            "max": 44100
+          },
+          "audio.underrunEvents": {
+            "median": 0,
+            "max": 0
+          },
+          "audio.underrunMs": {
+            "median": 0,
+            "max": 0
+          },
+          "memory.totalMB": {
+            "median": 129,
+            "max": 129
+          },
+          "memory.usedMB": {
+            "median": 80,
+            "max": 89
+          },
+          "scene.calls": {
+            "median": 52,
+            "max": 52
+          },
+          "scene.fps": {
+            "median": 60,
+            "max": 60.004
+          },
+          "scene.frameTimeMs": {
+            "median": 16.667,
+            "max": 16.667
+          },
+          "scene.geometries": {
+            "median": 46,
+            "max": 46
+          },
+          "scene.textures": {
+            "median": 8,
+            "max": 8
+          },
+          "scene.triangles": {
+            "median": 12536,
+            "max": 12536
+          }
+        }
+      }
+    }
+  ]
+}

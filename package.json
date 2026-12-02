@@ -1,64 +1,100 @@
 {
   "name": "orbiters",
-  "description": "Regenerative music playground for Plantasia Space worlds: orbiter playback, effects rack, sensors/LFO input, and multiplayer sync, rendered with Three.js and Tone.js.",
+  "description": "Regenerative music playground for Plantasia Space worlds: orbiter playback, effects rack, sensors/LFO input, and multiplayer sync, rendered with Three.js and the Web Audio API.",
   "private": true,
   "license": "AGPL-3.0-only",
-  "version": "2.0.0",
+  "version": "2.4.0",
   "type": "module",
   "files": [
-    "src/**/*"
+    "src/**/*",
+    "public/faust/**/*",
+    "public/embed/**/*"
   ],
   "exports": {
     "./multi": {
       "types": "./src/multi/index.d.ts",
-      "default": "./src/multi/index.js"
+      "default": "./src/multi/index.ts"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./modules": {
+      "types": "./src/modules/index.d.ts",
+      "default": "./src/modules/index.ts"
+    }
   },
   "scripts": {
+    "prepare": "node scripts/faust-build.mjs --compiler-only --module-types",
+    "types:modules:check": "npm run prepare && git diff --exit-code -- src/modules/index.d.ts",
+    "predev": "node scripts/faust-build.mjs --compiler-only",
     "dev": "vite",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
+    "test:parity": "PS_PARITY=1 vitest run tests/parity",
+    "prebuild": "node scripts/faust-build.mjs --compiler-only",
     "build": "vite build",
     "lint": "eslint .",
-    "docs": "jsdoc -c jsdoc.conf.json",
-    "docs:md": "jsdoc2md --files src/**/*.js > entangled-worlds-reference/entangled-worlds-reference.md",
-    "docs:docusaurus": "node scripts/generate-docs.js",
+    "typecheck": "tsc -p tsconfig.app.json && tsc -p tsconfig.test.json && tsc -p tsconfig.node.json && tsc -p tsconfig.faust-build.json",
     "lint:strict": "eslint . --max-warnings=0",
-    "lint:fallback": "node scripts/lint.js"
+    "lint:fallback": "esbuild scripts/lint.ts --bundle --platform=node --format=esm --outfile=dist-perf-runner/lint.mjs --log-level=error && node dist-perf-runner/lint.mjs",
+    "bench:audio": "esbuild bench/run.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-perf-runner/bench-run.mjs --log-level=error && node dist-perf-runner/bench-run.mjs",
+    "perf:build": "ORBITERS_PERF=1 NODE_ENV=production vite build --mode development --outDir dist-perf",
+    "perf:build:profiling": "ORBITERS_PERF=1 ORBITERS_PERF_PROFILING=1 NODE_ENV=production vite build --mode development --outDir dist-perf",
+    "perf:serve": "vite preview --outDir dist-perf --port 5184 --strictPort",
+    "vendor:stretch": "esbuild scripts/vendor-stretch-engine.ts --bundle --platform=node --format=esm --outfile=dist-perf-runner/vendor-stretch-engine.mjs --log-level=error && node dist-perf-runner/vendor-stretch-engine.mjs",
+    "perf": "esbuild perf/run.ts --bundle --platform=node --format=esm --outfile=dist-perf-runner/run.mjs --log-level=warning && node --experimental-websocket dist-perf-runner/run.mjs",
+    "perf:compare": "esbuild perf/compare.ts --bundle --platform=node --format=esm --outfile=dist-perf-runner/compare.mjs --log-level=warning && node dist-perf-runner/compare.mjs",
+    "inventory:tone": "esbuild scripts/tone-inventory.ts --bundle --platform=node --format=esm --outfile=dist-perf-runner/tone-inventory.mjs --log-level=error && node dist-perf-runner/tone-inventory.mjs",
+    "bench:weights": "esbuild scripts/measure-module-weights.ts --bundle --platform=node --format=esm --outfile=dist-perf-runner/measure-module-weights.mjs --log-level=error --loader:.wasm=empty && node dist-perf-runner/measure-module-weights.mjs",
+    "assistant:catalog": "esbuild scripts/assistant-catalog.ts --bundle --platform=node --format=esm --outfile=dist-perf-runner/assistant-catalog.mjs --log-level=error --loader:.wasm=empty && node dist-perf-runner/assistant-catalog.mjs",
+    "site:modules": "esbuild scripts/site-modules.ts --bundle --platform=node --format=esm --outfile=dist-perf-runner/site-modules.mjs --log-level=error && node dist-perf-runner/site-modules.mjs",
+    "faust:build": "node scripts/faust-build.mjs",
+    "backfill:legacy": "esbuild scripts/backfill-legacy-racks.ts --bundle --platform=node --format=esm --outfile=dist-perf-runner/backfill-legacy-racks.mjs --log-level=error --loader:.wasm=empty && node dist-perf-runner/backfill-legacy-racks.mjs",
+    "backfill:loads": "esbuild scripts/backfill-release-loads.ts --bundle --platform=node --format=esm --outfile=dist-perf-runner/backfill-release-loads.mjs --log-level=error && node dist-perf-runner/backfill-release-loads.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@grame/faustwasm": "0.18.2",
+    "@types/node": "^20.19.43",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
+    "@types/three": "^0.166.0",
     "@vitejs/plugin-react": "^4.7.0",
     "@vitest/coverage-v8": "^4.1.7",
-    "clean-jsdoc-theme": "^4.3.0",
+    "binaryen": "132.0.0",
     "esbuild": "^0.25.5",
     "eslint": "^10.0.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "fake-indexeddb": "^6.2.5",
     "globals": "^17.3.0",
-    "jsdoc": "^4.0.4",
-    "jsdoc-to-markdown": "^9.1.1",
     "jsdom": "^29.1.1",
     "remark-breaks": "^4.0.0",
+    "rollup": "^4.0.0",
+    "rollup-plugin-dts": "^6.5.1",
     "typescript": "^5.9.3",
+    "typescript-eslint": "^8.70.1",
     "vite": "^6.3.5",
+    "vite-plugin-pwa": "^1.3.0",
     "vite-plugin-restart": "^0.4.1",
-    "vitest": "^4.1.7"
+    "vitest": "^4.1.7",
+    "workbox-cacheable-response": "^7.4.1",
+    "workbox-expiration": "^7.4.1",
+    "workbox-precaching": "^7.4.1",
+    "workbox-routing": "^7.4.1",
+    "workbox-strategies": "^7.4.1"
   },
   "dependencies": {
-    "entangled-worlds-orbiters-shared": "^2.4.1",
+    "entangled-worlds-orbiters-shared": "^6.1.1",
     "i18next": "^25.4.0",
-    "lucide-react": "^1.18.0",
-    "plantasia.space-design": "^0.22.18",
+    "lucide-react": "^1.48.0",
+    "onnxruntime-web": "1.30.0",
+    "plantasia.space-design": "^0.98.0",
+    "plantasia.space-orchidea": "^0.22.6",
     "qrcode": "^1.5.4",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "signalsmith-stretch": "^1.3.2",
     "three": "^0.166.1",
-    "three-stdlib": "^2.34.0",
-    "tone": "^15.1.22"
+    "three-stdlib": "^2.34.0"
   },
   "engines": {
     "node": ">=20.19.0"

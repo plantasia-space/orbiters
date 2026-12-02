@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 /**
  * Foundation proof: a trivial React island rendered by Vite + @vitejs/plugin-react
  * inside the orbiters Vite app. Confirms TS/TSX compiles, React 19 mounts, and state/events
- * work — with zero coupling to Main.js. Dev-only; not shipped, not part of the app boot.
+ * work — with zero coupling to Main.ts. Dev-only; not shipped, not part of the app boot.
  */
 function FoundationCheck() {
   const [count, setCount] = useState(0);

@@ -1,0 +1,661 @@
+/* ── Orbiter Studio, three-step shell ──────────────────────────────────────────
+   Header on top, the stage (the live Orbiter + play UI) in the middle, the bottom dock under it —
+   one column. The header and dock sit in the flow on every size, so `.orb-studio`'s bottom padding
+   (the rail editor's reserve for its portalled sheet) is dropped. The canvas frame reserves both through the root vars StudioShell publishes. The shell layer stays pointer-transparent so canvas
+   drags fall through the stage; chrome surfaces opt back in. Real CSS: orbiters has no Tailwind
+   build, so layout lives here and the lib classes only style lib components. */
+/* The class twice, so this outranks `.orb-studio`'s reserve padding whatever order the sheets load in. */
+.orb-studio.orb-studio {
+  flex-direction: column;
+  padding-bottom: 0;
+}
+
+.orb-studio__header,
+.orb-studio__dock,
+.orb-studio__page,
+.orb-studio__orchidea {
+  pointer-events: auto;
+  color: var(--card-foreground);
+}
+
+.orb-studio__header {
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 2;
+}
+/* HeaderShell is sticky by default; in this column it simply heads the flow. */
+.orb-studio__header [data-slot="header-shell"] {
+  position: relative;
+}
+
+.orb-studio__header-cluster {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+}
+.orb-studio__glyph {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+}
+.orb-studio__title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.orb-studio__name {
+  min-width: 0;
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+
+/* Above phone width: the two side clusters take equal shares and the steps size to their content,
+   so the steps sit on the page's centre line (as in the Entangled World Studio) and the leading
+   cluster fills its column, which is the room the Orbiter name measures to show or give way. */
+.orb-studio__header[data-roomy] [data-slot="header-shell-grid"] {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+.orb-studio__header[data-roomy] .orb-studio__header-cluster--lead {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* Mobile header: the same single row, icons only, packed like the Entangled World Studio's so the
+   three clusters fit a narrow phone. */
+.orb-studio__header[data-mobile] {
+  padding-top: env(safe-area-inset-top, 0px);
+  background: var(--background);
+}
+.orb-studio__header[data-mobile] [data-slot="header-shell-grid"] {
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+  gap: 0.25rem;
+}
+.orb-studio__header[data-mobile] [data-slot="header-shell-grid"] {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.orb-studio__steps[data-collapsed] {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.orb-studio__header[data-mobile] .orb-studio__header-cluster {
+  gap: 0.1rem;
+}
+.orb-studio__header[data-mobile] .orb-studio__icon-button {
+  width: 30px;
+  height: 30px;
+}
+.orb-studio[data-mobile] .orb-studio__dock [role="tab"] {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* The room between header and dock: the stage, and on Identity / Release the page in its place. */
+.orb-studio__body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+}
+/* Orchidea, the assistant: a panel on the Studio's right edge from under the header to the bottom
+   (SideDock sizes it). The stage and the dock give its width back as a margin; on a phone the reserve
+   is 0 and it lies over the stage, as wide as the screen allows. */
+.orb-studio__orchidea {
+  position: absolute;
+  top: var(--orb-studio-header-reserve, 0px);
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  max-width: 100%;
+}
+/* Phones: a bottom sheet instead of the side panel. Half the screen, so the stage stays
+   playable above it; the chevron gives it the whole height. The sheet is portalled to <body>, so it
+   names its own z: above the Studio's chrome (30), under its own menus and drop-ups (the lib's 50). */
+.orb-studio__orchidea-sheet[data-slot="drawer-content"] {
+  height: 55dvh;
+  max-height: calc(100dvh - 24px);
+  z-index: 40;
+  color: var(--card-foreground);
+  border-top: 1px solid var(--border);
+  transition: height 200ms ease;
+}
+.orb-studio__orchidea-sheet[data-full] {
+  height: calc(100dvh - 24px);
+}
+/* Top left, beside the grab handle: the header's own menu keeps the right corner. */
+.orb-studio__orchidea-sheet-size {
+  position: absolute;
+  top: 2px;
+  left: 8px;
+}
+.orb-studio__orchidea-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.orb-studio__orchidea-sheet-body > * {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.orb-studio__body,
+.orb-studio__dock {
+  margin-right: var(--orb-studio-side-reserve, 0px);
+}
+/* The stage keeps the rail editor's placeholder rules (.orb-studio__stage). */
+.orb-studio .orb-studio__stage {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+/* Covered by a full-page step: hide the whole play UI (all its layers inherit this) without
+   changing its layout, so the Orbiter does not re-fit on every step switch. */
+.orb-studio .orb-studio__stage[data-covered] {
+  visibility: hidden;
+}
+
+/* Release: a full page in the stage's place. */
+.orb-studio__page {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  background: var(--background);
+}
+.orb-studio__page-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem;
+}
+/* A full-page step: its sections one under another. */
+.orb-studio__stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+/* Release and Preview sections, laid out like the platform's Orbiter form. */
+.orb-studio__section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.orb-studio__section-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 400;
+}
+.orb-studio__section-lede,
+.orb-studio__hint {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+.orb-studio__hint {
+  font-size: 0.75rem;
+}
+.orb-studio__hint[data-invalid] {
+  color: var(--destructive);
+}
+.orb-studio__cover {
+  width: 100%;
+  max-width: 28rem;
+  margin: 0 auto;
+}
+
+.orb-studio__dock-title {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.orb-studio__dock-bar {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+/* On a phone the tabs and the Dimensions view switch share the row: a 360 px screen holds both. */
+@media (max-width: 639px) {
+  .orb-studio__dock-bar {
+    gap: 0.25rem;
+  }
+}
+/* A phone's view switch scrolls by touch inside its own box, never pushing the bar past the screen. */
+@media (max-width: 639px) {
+  .orb-studio__dimensions-views {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .orb-studio__dimensions-views::-webkit-scrollbar {
+    display: none;
+  }
+}
+/* A module header's own actions (presets, the menu) sit flush against the panel's clipped edge, so
+   they take the power button's flat treatment: no outward corner brackets, a wash on hover and while
+   pressed or open, and a focus ring drawn inside the button. */
+.orb-studio__module-action.orb-studio__module-action {
+  width: 1.75rem;
+  height: auto;
+  border-radius: 0;
+  box-shadow: none;
+}
+.orb-studio__module-action.h-7 {
+  width: 100%;
+  height: 1.75rem;
+}
+.orb-studio__module-action > [data-corner] {
+  display: none;
+}
+.orb-studio__module-action:hover,
+.orb-studio__module-action[aria-expanded='true'] {
+  background: color-mix(in oklch, var(--foreground) 9%, transparent);
+}
+.orb-studio__module-action:active {
+  background: color-mix(in oklch, var(--foreground) 16%, transparent);
+}
+.orb-studio__module-action:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--highlight);
+}
+/* Touch: each action is its own 44 px target, so the two never overlap. */
+@media (pointer: coarse) {
+  .orb-studio__module-action.orb-studio__module-action:not(.h-7) {
+    width: 2.75rem;
+  }
+}
+.orb-studio__dock-body {
+  height: 100%;
+}
+/* On a touch screen the module chain scrolls sideways by touch, so its scrollbar goes: drawn, it
+   adds its height under the modules and the dock scrolls a few px up and down at every size. A mouse
+   keeps it, to reach the modules past the edge. */
+@media (pointer: coarse) {
+  .orb-studio__modules {
+    scrollbar-width: none;
+  }
+  .orb-studio__modules::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* The Visual step's rack: the look modules, a hairline, then the devices, side by side with no
+   links (it is no signal chain), each part named down its side. */
+.orb-studio__visual-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  padding-inline: 10px;
+}
+.orb-studio__visual-label {
+  align-self: center;
+  flex: none;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  color: color-mix(in oklch, var(--foreground) 40%, transparent);
+}
+.orb-studio__visual-separator {
+  flex: none;
+  width: 1px;
+  margin-inline: 3px;
+  background: color-mix(in oklch, var(--foreground) 14%, transparent);
+}
+/* A module whose editor is still to come: its parts named, centred in its controls. */
+.orb-studio__visual-pending {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  font-size: 10.5px;
+  color: color-mix(in oklch, var(--foreground) 45%, transparent);
+}
+
+/* The Panel module's screens: the type sample, and a small panel in the look's colours. */
+.orb-look__type,
+.orb-look__mini {
+  position: absolute;
+  inset: 4px 10px 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+}
+.orb-look__type-pair {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+}
+.orb-look__type-one {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.orb-look__aa {
+  font-size: 44px;
+  line-height: 0.95;
+}
+.orb-look__aa--body {
+  font-size: 34px;
+  color: color-mix(in oklch, var(--foreground) 85%, transparent);
+}
+.orb-look__type-label,
+.orb-look__font-label {
+  font-size: 9px;
+  white-space: nowrap;
+  color: color-mix(in oklch, var(--foreground) 45%, transparent);
+}
+.orb-look__type-line {
+  overflow: hidden;
+  font-size: 10.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: color-mix(in oklch, var(--foreground) 70%, transparent);
+}
+.orb-look__dims {
+  display: flex;
+  gap: 5px;
+}
+.orb-look__dims span {
+  display: flex;
+  width: 28px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid color-mix(in oklch, var(--foreground) 20%, transparent);
+  font-size: 12px;
+  color: color-mix(in oklch, var(--foreground) 60%, transparent);
+}
+.orb-look__dims span[data-picked] {
+  border-width: 1.5px;
+}
+.orb-look__ctrl {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.orb-look__knob {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 50%;
+  background: conic-gradient(from 225deg, var(--orb-look-knob) 0 170deg, color-mix(in oklch, var(--foreground) 13%, transparent) 0 270deg, transparent 0);
+  mask: radial-gradient(circle, transparent 55%, #000 56%);
+}
+.orb-look__line {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 9.5px;
+  color: color-mix(in oklch, var(--foreground) 60%, transparent);
+}
+.orb-look__line i {
+  position: relative;
+  display: block;
+  height: 4px;
+  background: color-mix(in oklch, var(--foreground) 14%, transparent);
+}
+.orb-look__line i::after {
+  content: '';
+  position: absolute;
+  inset: 0 42% 0 0;
+  background: var(--orb-look-line);
+}
+/* Its rows: a swatch or a font, its name, and where its value comes from (the theme, or its own). */
+.orb-look__row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.orb-look__swatch {
+  width: 22px;
+  flex: none;
+}
+/* A row never spills out of its tile: the colour's name gives way first, then the source mark
+   (at most half the row), and both truncate. */
+.orb-look__row-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.orb-look__source {
+  margin-left: auto;
+  padding-left: 6px;
+  min-width: 0;
+  max-width: 50%;
+  overflow: hidden;
+}
+.orb-look__font {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+/* The font's name truncates inside its share of the tile: a longer name never widens the module. */
+.orb-look__font-pick {
+  flex: 0 1 auto;
+  flex-shrink: 10;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  height: 22px;
+  padding: 0 7px;
+  border: 0;
+  background: color-mix(in oklch, var(--foreground) 6%, transparent);
+  color: inherit;
+  font-size: 10.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.orb-look__font-pick:focus-visible {
+  outline: 1px solid var(--highlight);
+}
+.orb-look__sets {
+  font-size: 9px;
+  white-space: nowrap;
+  color: color-mix(in oklch, var(--foreground) 50%, transparent);
+}
+.orb-look__sets::before {
+  content: '→ ';
+  color: var(--highlight);
+}
+.orb-look__menu {
+  max-height: min(60vh, 420px);
+  overflow-y: auto;
+}
+
+/* A section frame (the design library's two-corner card), padded as the platform's form pads it. */
+.orb-studio__card {
+  width: 100%;
+  min-width: 0;
+  padding: 1rem;
+}
+.orb-studio__card .orb-studio__section + .orb-studio__section {
+  margin-top: 1.5rem;
+}
+@media (min-width: 768px) {
+  .orb-studio__card {
+    padding: 1.5rem;
+  }
+}
+.orb-studio__release-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.orb-studio__release-button {
+  width: 100%;
+  min-height: 3rem;
+  white-space: normal;
+  line-height: 1.25;
+}
+.orb-studio__release-rules {
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+.orb-studio__release-rules p {
+  margin: 0;
+}
+.orb-studio__release-rules a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* The header's Preview dropdown: the world and audio pickers, one under the other. */
+.orb-studio__preview-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.orb-studio__preview-menu .orb-studio__section {
+  gap: 0.5rem;
+}
+.orb-studio__preview-menu .orb-studio__section-title {
+  font-size: 1rem;
+}
+
+/* The empty World I's question: two cards side by side, stacked on a phone. */
+.orb-studio__first-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 40rem;
+  padding: 0.75rem;
+}
+.orb-studio__first-choice .orb-studio__section-title {
+  font-size: 1rem;
+}
+.orb-studio__first-choice-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* Room for the corner brackets, which sit just outside each card. */
+  gap: 1.25rem;
+}
+@media (max-width: 639px) {
+  .orb-studio__first-choice-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Each answer is a lib corner card (in the accent of what it plays) holding one plain button: the
+   glyph beside the title and its line, both starting on the same edge. */
+.orb-studio__choice-card {
+  min-width: 0;
+}
+.orb-studio__choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 0.75rem;
+  row-gap: 0.25rem;
+  align-items: center;
+  width: 100%;
+  padding: 1rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.orb-studio__choice:focus-visible {
+  outline: 1px solid var(--highlight);
+  outline-offset: 2px;
+}
+.orb-studio__choice-glyph {
+  grid-row: 1 / span 2;
+  align-self: start;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.orb-studio__choice[data-kind="audio"] .orb-studio__choice-glyph {
+  color: var(--ps-entity-track);
+}
+.orb-studio__choice[data-kind="notes"] .orb-studio__choice-glyph {
+  color: var(--ps-entity-orbiter);
+}
+.orb-studio__choice-title {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.5rem;
+}
+.orb-studio__choice-text {
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+.orb-studio__choice:hover .orb-studio__choice-text {
+  color: var(--card-foreground);
+}
+
+/* The dock bar's "Plays Notes · Change" while World I's answer stands with nothing in it yet. */
+.orb-studio__kind-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: auto;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+.orb-studio__kind-change.orb-studio__kind-change {
+  height: auto;
+  padding: 0;
+  font-size: 0.75rem;
+}
+
+/* A track module with no audio: its header notice's "Choose audio" breathes with the library's
+   attention cue (the transport's play uses the same, in the highlight) until the picker opens. */
+[data-asks-audio] [data-slot="module-panel-requirement-action"] {
+  --attention: var(--highlight);
+  animation: ps-attention-breathe 2.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-asks-audio] [data-slot="module-panel-requirement-action"] {
+    animation: none;
+  }
+}
+
+/* The plan-limit notice: over the top of the stage, under the header, on every step (it overlays
+   rather than takes room, so the stage and the canvas keep their fit). */
+.orb-studio__save-alert {
+  position: absolute;
+  top: var(--orb-studio-header-reserve, 0px);
+  left: 0;
+  right: 0;
+  z-index: 3;
+  pointer-events: auto;
+  border-radius: 0;
+}
+
+/* A note head compiling (the first time a chain is used): the progress cursor wherever the pointer
+   is, over the knobs and buttons too, for the seconds it takes. */
+.orb-studio[data-heads-building],
+.orb-studio[data-heads-building] * {
+  cursor: progress !important;
+}
+
+/* A guided tutorial's card stays over the Studio (which keeps its layers under 5) but under the
+   menus and dialogs it asks the person to open: a picker opened from the card's step lies over it. */
+body:has(.orb-studio) {
+  --tutorial-z: 45;
+}

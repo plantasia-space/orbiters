@@ -201,18 +201,3 @@
 .list-group-item-action {
   cursor: pointer;
 }
-
-/* Mechanics — the visual surface is the design library's `tooltipContentClass` (applied by
- * uiCoreShim's Tooltip node), so a tooltip reads identically to the rest of the platform.
- * EXCEPTION: the box metrics (padding, radius) are restated below with the library's own values,
- * because the app's unlayered universal reset zeroes the lib's layered `px-3 py-1.5 rounded-md`
- * utilities — unlayered app CSS always wins on a shared property. Keep them in step with
- * `tooltipContentClass`; everything else (background, ink, font) must come from the lib classes. */
-.orbiters-tooltip {
-  position: fixed;
-  z-index: 2000;
-  max-width: min(18rem, 80vw);
-  pointer-events: none;
-  padding: 0.375rem 0.75rem;
-  border-radius: calc(var(--radius, 0.625rem) - 2px);
-}

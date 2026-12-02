@@ -1,0 +1,50 @@
+//################################## ps_wavetable.lib #######################################
+// What a wavetable oscillator needs to read the built-in tables (src/audio/wavetables/build.ts)
+// and to bend its read: the layout of one table, the mip a key starts on, and the effects' phase
+// maths. The tables themselves are a soundfile, one part a table, loaded by our worklet layer.
+//
+//   wt = library("ps_wavetable.lib");
+//   at = wt.cellAt(frame, mip);        // where a frame's mip starts in its table
+//
+// Per sample nothing here calls a transcendental function: in wasm each is a call out to JavaScript.
+//##########################################################################################
+
+declare name "ps_wavetable";
+declare version "1.0.0";
+declare author "Plantasia Space";
+
+ma = library("maths.lib");
+ba = library("basics.lib");
+fi2 = library("ps_filters.lib");
+
+//---------------------------------- the layout (build.ts) --------------------------------------
+// A table: nine frames (the eighth repeated, so frame k + 1 never needs a `min`), each nine mips;
+// mip m keeps the harmonics ≤ 256 / 2^m in a cycle of L_m cells (8 a harmonic, 512 at least) and one
+// guard cell (cell 0 again).
+FRAME = 6665;
+MIPS = 9;
+mipAt = \(m).((waveform{0, 2049, 3074, 3587, 4100, 4613, 5126, 5639, 6152}, int(m)) : rdtable);
+mipLength = \(m).((waveform{2048, 1024, 512, 512, 512, 512, 512, 512, 512}, int(m)) : rdtable);
+cellAt = \(frame, mip).(int(frame) * FRAME + mipAt(mip));
+
+//---------------------------------- the mip a key starts on ------------------------------------
+// The first mip whose top harmonic stays under 0.45 · SR at the key plus 2 semitones (room for
+// vibrato and small pitch moves). The table holds log2 of what each key's 256 harmonics need, without
+// the rate (a table filled at init must not read the sample rate: it isn't known yet there, measured);
+// the rate's log2 is a constant, so a key's mip is a table read, a subtraction and a ceil: no log per
+// sample.
+MARGIN = 2;
+mipKeyWave = log(256 * ba.midikey2hz(float(ba.time) + MARGIN) / 0.45) / log(2);
+LOG2_SR = log(ma.SR) / log(2);
+mipOfKey = \(k).(rdtable(128, mipKeyWave, int(max(0, min(127, k)))) - LOG2_SR : ceil : max(0) : min(MIPS - 1));
+// Octaves to move up for a pitch `up` semitones above the latched key (past the margin).
+mipUp = \(up).(ceil(max(0, up - MARGIN) / 12));
+
+//---------------------------------- the effects ------------------------------------------------
+// Sync: the read runs 2^(3a) times as fast (a 0 … 1), from the 2^x table: no `pow`.
+syncRatio = \(a).(fi2.hzAt(fi2.O_MIN + 3 * a) / fi2.F_MIN);
+// Warp: the first b of the cycle squeezed into its first half, the rest stretched into the second.
+warpB = \(a).(0.5 - 0.45 * a);
+warpPhase = \(p, b).(select2(p < b, 0.5 + (p - b) / (2 * (1 - b)), p / (2 * b)));
+// Warp's squeeze is 0.5 / b, up to 10: ceil(log2) of it as compares, 0 … 4 mips.
+warpShift = \(b).((b < 0.5) + (b < 0.25) + (b < 0.125) + (b < 0.0625));

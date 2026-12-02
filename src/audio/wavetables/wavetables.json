@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "tableFloats": 59985,
+  "frames": 9,
+  "frameCells": 6665,
+  "mips": [
+    {
+      "at": 0,
+      "length": 2048
+    },
+    {
+      "at": 2049,
+      "length": 1024
+    },
+    {
+      "at": 3074,
+      "length": 512
+    },
+    {
+      "at": 3587,
+      "length": 512
+    },
+    {
+      "at": 4100,
+      "length": 512
+    },
+    {
+      "at": 4613,
+      "length": 512
+    },
+    {
+      "at": 5126,
+      "length": 512
+    },
+    {
+      "at": 5639,
+      "length": 512
+    },
+    {
+      "at": 6152,
+      "length": 512
+    }
+  ],
+  "tables": [
+    {
+      "key": "sineSaw",
+      "hash": "91510c44"
+    },
+    {
+      "key": "sawSquare",
+      "hash": "80bb688a"
+    },
+    {
+      "key": "pulse",
+      "hash": "c5d2015c"
+    },
+    {
+      "key": "triSaw",
+      "hash": "e53593a9"
+    },
+    {
+      "key": "resonant",
+      "hash": "6f4b0e3b"
+    },
+    {
+      "key": "comb",
+      "hash": "868f9a3f"
+    },
+    {
+      "key": "metal",
+      "hash": "a994ebe6"
+    },
+    {
+      "key": "phase",
+      "hash": "31336e07"
+    },
+    {
+      "key": "vowels",
+      "hash": "c1f8084c"
+    },
+    {
+      "key": "choir",
+      "hash": "90114e2b"
+    },
+    {
+      "key": "throat",
+      "hash": "3529589b"
+    },
+    {
+      "key": "whistle",
+      "hash": "12c7aa51"
+    },
+    {
+      "key": "drawbars",
+      "hash": "06f13766"
+    },
+    {
+      "key": "epiano",
+      "hash": "390f7299"
+    },
+    {
+      "key": "clav",
+      "hash": "64d3ab18"
+    },
+    {
+      "key": "glass",
+      "hash": "ead2a274"
+    }
+  ]
+}

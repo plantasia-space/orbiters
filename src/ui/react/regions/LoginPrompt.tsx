@@ -1,7 +1,7 @@
 /**
  * @file src/ui/react/regions/LoginPrompt.tsx
  * @description React login nudge (Tier-1 migration). Replaces the body-appended, hand-positioned link
- * `loginPrompt.js` built (with its own resize/orientation listeners). Driven imperatively by the
+ * `loginPrompt.ts` built (with its own resize/orientation listeners). Driven imperatively by the
  * auth/settings/MIDI flows through `loginPromptBridge`; rendered inline in the HeaderBar (no JS layout).
  * Renders null until a flow triggers it (logged-out) and the shell registers the sink.
  */

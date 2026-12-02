@@ -9,38 +9,24 @@
  *
  * Entirely event-driven: it subscribes to the engine's grain-spawn seam (the
  * same one the 3D disk layer uses) and manages its dots imperatively — no
- * React state, no RAF, zero work while no grains play. Dots live well under
+ * React state, no RAF, zero work while no grains play. It follows the grain
+ * instrument's Panel 2D: off, it holds no subscription and draws nothing. Dots live well under
  * two seconds, so a zoom change mid-life is imperceptible; everything new is
  * placed at the current px/sec.
  */
 import * as React from 'react';
 
-import { voiceRegistry } from '../../../voice/VoiceRegistry.js';
-import { GRANULAR_ENGINE_ID } from '../../../audio/granular/GranularEngine.js';
-
-type GrainSpawn = {
-  positionSec: number;
-  durationSec: number;
-  pan: number;
-  pitch: number;
-  reversed: boolean;
-};
-
-type GranularEngineLike = {
-  addGrainListener: (listener: (spawn: GrainSpawn) => void) => () => void;
-  peekParams: () => { positionSpray: number };
-};
-
-type SourceEngineAdapter = {
-  peekSourceEngine?: (id: string) => GranularEngineLike | null;
-  observeSourceEngines?: (cb: (id: string, engine: GranularEngineLike | null) => void) => () => void;
-};
+import { useEngineGrains } from '../engine/EngineContext';
+import { useGrainsShown } from './voiceDimension';
+import type { GrainSource, GrainSpawn } from '../engine/engineTypes';
 
 /** Bound on simultaneously mounted dots (engine caps ~20 sounding grains; the
  *  extra headroom covers fade-out tails). */
 const MAX_DOTS = 40;
 
-export function GrainWaveformLayer({ voiceId, pxPerSec }: { voiceId: string | number | null; pxPerSec: number }) {
+export function GrainWaveformLayer({ pxPerSec }: { pxPerSec: number }) {
+  const grains = useEngineGrains();
+  const shown = useGrainsShown();
   const hostRef = React.useRef<HTMLDivElement>(null);
   // The listener reads the CURRENT zoom without re-subscribing on every zoom change.
   const pxPerSecRef = React.useRef(pxPerSec);
@@ -48,14 +34,9 @@ export function GrainWaveformLayer({ voiceId, pxPerSec }: { voiceId: string | nu
 
   React.useEffect(() => {
     const host = hostRef.current;
-    if (!host) return undefined;
-    const entry = (voiceId != null ? voiceRegistry.get(voiceId) : voiceRegistry.getActive()) as
-      | { audioEngine?: SourceEngineAdapter | null }
-      | null;
-    const adapter = entry?.audioEngine ?? null;
-    if (!adapter?.observeSourceEngines) return undefined;
+    if (!host || !shown) return undefined;
 
-    let engine: GranularEngineLike | null = null;
+    let engine: GrainSource | null = null;
     let unsubscribeGrains: (() => void) | null = null;
     let liveDots = 0;
     let sprayEl: HTMLDivElement | null = null;
@@ -117,19 +98,16 @@ export function GrainWaveformLayer({ voiceId, pxPerSec }: { voiceId: string | nu
       host.appendChild(dot);
     };
 
-    const bind = (next: GranularEngineLike | null) => {
+    const bind = (next: GrainSource | null) => {
       unsubscribeGrains?.();
       engine = next;
       unsubscribeGrains = next ? next.addGrainListener(onGrain) : null;
       if (!next) hideSpray();
     };
 
-    // One peek covers an engine created before this panel mounted (persisted
-    // rack config); the observation covers every later create/dispose.
-    bind(adapter.peekSourceEngine?.(GRANULAR_ENGINE_ID) ?? null);
-    const unobserve = adapter.observeSourceEngines((id, next) => {
-      if (id === GRANULAR_ENGINE_ID) bind(next);
-    });
+    // Now for an engine made before this panel mounted (persisted rack config), then every later
+    // create/dispose.
+    const unobserve = grains.observe(bind);
 
     return () => {
       unobserve();
@@ -137,7 +115,7 @@ export function GrainWaveformLayer({ voiceId, pxPerSec }: { voiceId: string | nu
       window.clearTimeout(sprayHideTimer);
       host.replaceChildren();
     };
-  }, [voiceId]);
+  }, [grains, shown]);
 
   return <div ref={hostRef} className="kit-waveform__grain-layer" aria-hidden="true" />;
 }

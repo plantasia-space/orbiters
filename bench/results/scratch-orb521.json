@@ -1,0 +1,3176 @@
+{
+  "ranAt": "2026-10-05T17:44:38.980Z",
+  "machine": {
+    "cpu": "Apple M1 Max",
+    "cores": 10,
+    "memoryGb": 32,
+    "platform": "darwin",
+    "release": "23.6.0",
+    "arch": "arm64"
+  },
+  "browser": {
+    "version": "Google Chrome 154.0.8037.97"
+  },
+  "conditions": {
+    "sampleRate": 44100,
+    "renderQuantum": 128,
+    "renderSecondsPerPass": 10,
+    "passesPerCase": 5,
+    "trackSeconds": 30,
+    "bufferingMode": "buffered — one full-track chunk, as the mobile path uploads it",
+    "automationHz": 30,
+    "dimensionStages": [
+      "EW::I",
+      "EW::II",
+      "EW::III"
+    ],
+    "axesPerStage": [
+      "x",
+      "y",
+      "z"
+    ],
+    "axisSubjects": {
+      "x": "bitcrusher",
+      "y": "compressor",
+      "z": "filter"
+    },
+    "maxModulesPerAxis": 1,
+    "worstCaseSimultaneousEffects": 9,
+    "hardwareConcurrency": 10
+  },
+  "implementations": [
+    {
+      "id": "tone",
+      "label": "Tone.js",
+      "note": "Tone's own processors at the compiled modules' working points: the reference.",
+      "unavailable": null
+    },
+    {
+      "id": "app-js",
+      "label": "The app's own JavaScript DSP",
+      "note": "Hand-written DSP that never came from Tone. Its fate is a separate decision from the catalogue port.",
+      "unavailable": null
+    },
+    {
+      "id": "faust",
+      "label": "FAUST",
+      "note": "Compiled DSP: the modules the app ships.",
+      "unavailable": null
+    },
+    {
+      "id": "faust-voice",
+      "label": "FAUST voice (play mode)",
+      "note": "The same compiled modules, each dimension stage composed into one program and one AudioWorklet.",
+      "unavailable": null
+    }
+  ],
+  "skipped": [],
+  "cases": [
+    {
+      "id": "floor",
+      "kind": "graph",
+      "subject": "floor",
+      "variant": null,
+      "implementation": "none",
+      "what": "One voice, no effects, no dimension stages. The cost of playback itself, and the baseline every effect cost is measured against.",
+      "cpuPerAudioSecond": {
+        "median": 0.005630000019073486,
+        "min": 0.00545,
+        "max": 0.006779999995231628,
+        "samples": [
+          0.00545,
+          0.005579999995231628,
+          0.005630000019073486,
+          0.005820000004768372,
+          0.006779999995231628
+        ]
+      },
+      "outputRms": 0.24888220200688727,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 0,
+        "effectsTotal": 0,
+        "automatedParams": 0,
+        "automationHz": 0,
+        "workingPoints": [],
+        "graph": [
+          "Player",
+          "Gain(normalization)",
+          "Gain(input level)",
+          "Gain(body level)",
+          "Gain(-0.5dB master)",
+          "Limiter(-1dB)",
+          "Meter",
+          "Destination"
+        ]
+      }
+    },
+    {
+      "id": "tone.bitcrusher",
+      "kind": "graph",
+      "subject": "bitcrusher",
+      "variant": null,
+      "implementation": "tone",
+      "what": "One voice with a single BitCrusher — AudioWorklet running per-sample JavaScript.",
+      "cpuPerAudioSecond": {
+        "median": 0.013290000009536743,
+        "min": 0.012170000004768372,
+        "max": 0.01377000000476837,
+        "samples": [
+          0.012170000004768372,
+          0.013089999985694885,
+          0.013290000009536743,
+          0.01335,
+          0.01377000000476837
+        ]
+      },
+      "outputRms": 0.11954313229892742,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "effectsTotal": 1,
+        "automatedParams": 1,
+        "automationHz": 30,
+        "workingPoints": [
+          {
+            "axis": "x",
+            "subject": "bitcrusher",
+            "effect": "BitCrusher",
+            "costClass": "AudioWorklet running per-sample JavaScript",
+            "bits": 8
+          }
+        ],
+        "graph": [
+          "Player",
+          "Gain(normalization)",
+          "Gain(input level)",
+          "EW::I{Gain(-1dB stage trim) → tone:bitcrusher[x] → Channel(deck panner) → Gain(stage out)}",
+          "Gain(body level)",
+          "Gain(-0.5dB master)",
+          "Limiter(-1dB)",
+          "Meter",
+          "Destination"
+        ]
+      }
+    },
+    {
+      "id": "tone.compressor",
+      "kind": "graph",
+      "subject": "compressor",
+      "variant": null,
+      "implementation": "tone",
+      "what": "One voice with a single Compressor — native processor.",
+      "cpuPerAudioSecond": {
+        "median": 0.008389999985694886,
+        "min": 0.008190000009536744,
+        "max": 0.008789999985694885,
+        "samples": [
+          0.008190000009536744,
+          0.008340000009536743,
+          0.008389999985694886,
+          0.008479999995231628,
+          0.008789999985694885
+        ]
+      },
+      "outputRms": 0.12601345052020307,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "effectsTotal": 1,
+        "automatedParams": 1,
+        "automationHz": 30,
+        "workingPoints": [
+          {
+            "axis": "y",
+            "subject": "compressor",
+            "effect": "Compressor",
+            "costClass": "native processor",
+            "threshold": -24,
+            "ratio": 4
+          }
+        ],
+        "graph": [
+          "Player",
+          "Gain(normalization)",
+          "Gain(input level)",
+          "EW::I{Gain(-1dB stage trim) → tone:compressor[y] → Channel(deck panner) → Gain(stage out)}",
+          "Gain(body level)",
+          "Gain(-0.5dB master)",
+          "Limiter(-1dB)",
+          "Meter",
+          "Destination"
+        ]
+      }
+    },
+    {
+      "id": "tone.filter",
+      "kind": "graph",
+      "subject": "filter",
+      "variant": null,
+      "implementation": "tone",
+      "what": "One voice with a single Biquad Filter — native processor.",
+      "cpuPerAudioSecond": {
+        "median": 0.00715,
+        "min": 0.006929999995231628,
+        "max": 0.008489999985694885,
+        "samples": [
+          0.006929999995231628,
+          0.0071,
+          0.00715,
+          0.00715,
+          0.008489999985694885
+        ]
+      },
+      "outputRms": 0.11255912650173219,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "effectsTotal": 1,
+        "automatedParams": 1,
+        "automationHz": 30,
+        "workingPoints": [
+          {
+            "axis": "z",
+            "subject": "filter",
+            "effect": "Biquad Filter",
+            "costClass": "native processor",
+            "frequency": 2000,
+            "Q": 2
+          }
+        ],
+        "graph": [
+          "Player",
+          "Gain(normalization)",
+          "Gain(input level)",
+          "EW::I{Gain(-1dB stage trim) → tone:filter[z] → Channel(deck panner) → Gain(stage out)}",
+          "Gain(body level)",
+          "Gain(-0.5dB master)",
+          "Limiter(-1dB)",
+          "Meter",
+          "Destination"
+        ]
+      }
+    },
+    {
+      "id": "tone.stage",
+      "kind": "graph",
+      "subject": "stage",
+      "variant": null,
+      "implementation": "tone",
+      "what": "One dimension stage fully populated: 3 effects in series.",
+      "cpuPerAudioSecond": {
+        "median": 0.016270000004768373,
+        "min": 0.01545,
+        "max": 0.016389999985694886,
+        "samples": [
+          0.01545,
+          0.015940000009536742,
+          0.016270000004768373,
+          0.016270000004768373,
+          0.016389999985694886
+        ]
+      },
+      "outputRms": 0.11865598869095019,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 3,
+        "effectsTotal": 3,
+        "automatedParams": 3,
+        "automationHz": 30,
+        "workingPoints": [
+          {
+            "axis": "x",
+            "subject": "bitcrusher",
+            "effect": "BitCrusher",
+            "costClass": "AudioWorklet running per-sample JavaScript",
+            "bits": 8
+          },
+          {
+            "axis": "y",
+            "subject": "compressor",
+            "effect": "Compressor",
+            "costClass": "native processor",
+            "threshold": -24,
+            "ratio": 4
+          },
+          {
+            "axis": "z",
+            "subject": "filter",
+            "effect": "Biquad Filter",
+            "costClass": "native processor",
+            "frequency": 2000,
+            "Q": 2
+          }
+        ],
+        "graph": [
+          "Player",
+          "Gain(normalization)",
+          "Gain(input level)",
+          "EW::I{Gain(-1dB stage trim) → tone:bitcrusher[x] → tone:compressor[y] → tone:filter[z] → Channel(deck panner) → Gain(stage out)}",
+          "Gain(body level)",
+          "Gain(-0.5dB master)",
+          "Limiter(-1dB)",
+          "Meter",
+          "Destination"
+        ]
+      }
+    },
+    {
+      "id": "tone.worst",
+      "kind": "graph",
+      "subject": "worst",
+      "variant": null,
+      "implementation": "tone",
+      "what": "All 3 dimension stages audible and full — 9 effects in series, the most one voice can carry.",
+      "cpuPerAudioSecond": {
+        "median": 0.034159999990463256,
+        "min": 0.0326,
+        "max": 0.03439000000953674,
+        "samples": [
+          0.0326,
+          0.034019999980926516,
+          0.034159999990463256,
+          0.03417000000476837,
+          0.03439000000953674
+        ]
+      },
+      "outputRms": 0.0781599840353449,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 9,
+        "effectsTotal": 9,
+        "automatedParams": 9,
+        "automationHz": 30,
+        "workingPoints": [
+          {
+            "axis": "x",
+            "subject": "bitcrusher",
+            "effect": "BitCrusher",
+            "costClass": "AudioWorklet running per-sample JavaScript",
+            "bits": 8
+          },
+          {
+            "axis": "y",
+            "subject": "compressor",
+            "effect": "Compressor",
+            "costClass": "native processor",
+            "threshold": -24,
+            "ratio": 4
+          },
+          {
+            "axis": "z",
+            "subject": "filter",
+            "effect": "Biquad Filter",
+            "costClass": "native processor",
+            "frequency": 2000,
+            "Q": 2
+          }
+        ],
+        "graph": [
+          "Player",
+          "Gain(normalization)",
+          "Gain(input level)",
+          "EW::I{Gain(-1dB stage trim) → tone:bitcrusher[x] → tone:compressor[y] → tone:filter[z] → Channel(deck panner) → Gain(stage out)}",
+          "EW::II{Gain(-1dB stage trim) → tone:bitcrusher[x] → tone:compressor[y] → tone:filter[z] → Channel(deck panner) → Gain(stage out)}",
+          "EW::III{Gain(-1dB stage trim) → tone:bitcrusher[x] → tone:compressor[y] → tone:filter[z] → Channel(deck panner) → Gain(stage out)}",
+          "Gain(body level)",
+          "Gain(-0.5dB master)",
+          "Limiter(-1dB)",
+          "Meter",
+          "Destination"
+        ]
+      }
+    },
+    {
+      "id": "tone.orbiters3",
+      "kind": "graph",
+      "subject": "orbiters3",
+      "variant": null,
+      "implementation": "tone",
+      "what": "Three orbiters, each with a full dimension stage, summed into one bus and one shared limiter.",
+      "cpuPerAudioSecond": {
+        "median": 0.03475999999046326,
+        "min": 0.034440000009536745,
+        "max": 0.038709999990463255,
+        "samples": [
+          0.034440000009536745,
+          0.03465,
+          0.03475999999046326,
+          0.035779999995231626,
+          0.038709999990463255
+        ]
+      },
+      "outputRms": 0.35596170159241564,
+      "detail": {
+        "voices": 3,
+        "effectsPerVoice": 3,
+        "effectsTotal": 9,
+        "automatedParams": 9,
+        "automationHz": 30,
+        "workingPoints": [
+          {
+            "axis": "x",
+            "subject": "bitcrusher",
+            "effect": "BitCrusher",
+            "costClass": "AudioWorklet running per-sample JavaScript",
+            "bits": 8
+          },
+          {
+            "axis": "y",
+            "subject": "compressor",
+            "effect": "Compressor",
+            "costClass": "native processor",
+            "threshold": -24,
+            "ratio": 4
+          },
+          {
+            "axis": "z",
+            "subject": "filter",
+            "effect": "Biquad Filter",
+            "costClass": "native processor",
+            "frequency": 2000,
+            "Q": 2
+          }
+        ],
+        "graph": [
+          "Player",
+          "Gain(normalization)",
+          "Gain(input level)",
+          "EW::I{Gain(-1dB stage trim) → tone:bitcrusher[x] → tone:compressor[y] → tone:filter[z] → Channel(deck panner) → Gain(stage out)}",
+          "Gain(body level)",
+          "Gain(-0.5dB master)",
+          "Meter",
+          "→ shared mix bus"
+        ]
+      }
+    },
+    {
+      "id": "app-js.grains.idle.x1",
+      "kind": "kernel",
+      "subject": "grains",
+      "variant": "Grains 0 % · 1 orbiter",
+      "implementation": "app-js",
+      "what": "The early-out: Granular present, the track only.",
+      "cpuPerAudioSecond": {
+        "median": 0.00015,
+        "min": 0.00012999999523162842,
+        "max": 0.00044000000953674316,
+        "samples": [
+          0.00012999999523162842,
+          0.00014000000953674315,
+          0.00015,
+          0.00015999999046325685,
+          0.00044000000953674316
+        ]
+      },
+      "outputRms": 1,
+      "detail": {
+        "blocks": 3445,
+        "params": {
+          "mix": 0
+        },
+        "grainPool": 20,
+        "overlapCap": 6,
+        "renderQuantum": 128,
+        "orbiters": 1
+      }
+    },
+    {
+      "id": "app-js.grains.d12.x1",
+      "kind": "kernel",
+      "subject": "grains",
+      "variant": "12 /s × 120 ms · 1 orbiter",
+      "implementation": "app-js",
+      "what": "The defaults, all grains.",
+      "cpuPerAudioSecond": {
+        "median": 0.0007799999952316284,
+        "min": 0.0006700000047683716,
+        "max": 0.0013100000143051148,
+        "samples": [
+          0.0006700000047683716,
+          0.0006799999952316284,
+          0.0007799999952316284,
+          0.0010799999952316283,
+          0.0013100000143051148
+        ]
+      },
+      "outputRms": 1,
+      "detail": {
+        "blocks": 3445,
+        "params": {
+          "mix": 1,
+          "density": 12,
+          "sizeSec": 0.12
+        },
+        "grainPool": 20,
+        "overlapCap": 6,
+        "renderQuantum": 128,
+        "orbiters": 1
+      }
+    },
+    {
+      "id": "app-js.grains.cap.x1",
+      "kind": "kernel",
+      "subject": "grains",
+      "variant": "50 /s × 120 ms · 1 orbiter",
+      "implementation": "app-js",
+      "what": "At the overlap cap (6).",
+      "cpuPerAudioSecond": {
+        "median": 0.00175,
+        "min": 0.0016700000047683715,
+        "max": 0.002240000009536743,
+        "samples": [
+          0.0016700000047683715,
+          0.0016899999856948853,
+          0.00175,
+          0.0019700000047683714,
+          0.002240000009536743
+        ]
+      },
+      "outputRms": 1,
+      "detail": {
+        "blocks": 3445,
+        "params": {
+          "mix": 1,
+          "density": 50,
+          "sizeSec": 0.12
+        },
+        "grainPool": 20,
+        "overlapCap": 6,
+        "renderQuantum": 128,
+        "orbiters": 1
+      }
+    },
+    {
+      "id": "app-js.grains.stress.x1",
+      "kind": "kernel",
+      "subject": "grains",
+      "variant": "pool of 20 · 1 orbiter",
+      "implementation": "app-js",
+      "what": "Cap lifted: the pool full, pitch ×2, half the grains reversed.",
+      "cpuPerAudioSecond": {
+        "median": 0.0049399999856948856,
+        "min": 0.004629999995231628,
+        "max": 0.005220000004768371,
+        "samples": [
+          0.004629999995231628,
+          0.004680000019073486,
+          0.0049399999856948856,
+          0.005039999985694885,
+          0.005220000004768371
+        ]
+      },
+      "outputRms": 1,
+      "detail": {
+        "blocks": 3445,
+        "params": {
+          "mix": 1,
+          "density": 80,
+          "sizeSec": 0.5,
+          "semitones": 12,
+          "reverse": 0.5
+        },
+        "grainPool": 20,
+        "overlapCap": 1000,
+        "renderQuantum": 128,
+        "orbiters": 1
+      }
+    },
+    {
+      "id": "app-js.grains.idle.x3",
+      "kind": "kernel",
+      "subject": "grains",
+      "variant": "Grains 0 % · 3 orbiters",
+      "implementation": "app-js",
+      "what": "The early-out: Granular present, the track only.",
+      "cpuPerAudioSecond": {
+        "median": 0.00013999998569488525,
+        "min": 0.00006999998092651367,
+        "max": 0.00031000001430511476,
+        "samples": [
+          0.00006999998092651367,
+          0.00013000001907348632,
+          0.00013999998569488525,
+          0.00016999998092651368,
+          0.00031000001430511476
+        ]
+      },
+      "outputRms": 1,
+      "detail": {
+        "blocks": 3445,
+        "params": {
+          "mix": 0
+        },
+        "grainPool": 20,
+        "overlapCap": 6,
+        "renderQuantum": 128,
+        "orbiters": 3
+      }
+    },
+    {
+      "id": "app-js.grains.d12.x3",
+      "kind": "kernel",
+      "subject": "grains",
+      "variant": "12 /s × 120 ms · 3 orbiters",
+      "implementation": "app-js",
+      "what": "The defaults, all grains.",
+      "cpuPerAudioSecond": {
+        "median": 0.001959999990463257,
+        "min": 0.0018299999952316284,
+        "max": 0.002459999990463257,
+        "samples": [
+          0.0018299999952316284,
+          0.0018900000095367431,
+          0.001959999990463257,
+          0.002190000009536743,
+          0.002459999990463257
+        ]
+      },
+      "outputRms": 1,
+      "detail": {
+        "blocks": 3445,
+        "params": {
+          "mix": 1,
+          "density": 12,
+          "sizeSec": 0.12
+        },
+        "grainPool": 20,
+        "overlapCap": 6,
+        "renderQuantum": 128,
+        "orbiters": 3
+      }
+    },
+    {
+      "id": "app-js.grains.cap.x3",
+      "kind": "kernel",
+      "subject": "grains",
+      "variant": "50 /s × 120 ms · 3 orbiters",
+      "implementation": "app-js",
+      "what": "At the overlap cap (6).",
+      "cpuPerAudioSecond": {
+        "median": 0.005040000009536743,
+        "min": 0.004779999995231628,
+        "max": 0.0052799999952316285,
+        "samples": [
+          0.004779999995231628,
+          0.0048,
+          0.005040000009536743,
+          0.005209999990463256,
+          0.0052799999952316285
+        ]
+      },
+      "outputRms": 1,
+      "detail": {
+        "blocks": 3445,
+        "params": {
+          "mix": 1,
+          "density": 50,
+          "sizeSec": 0.12
+        },
+        "grainPool": 20,
+        "overlapCap": 6,
+        "renderQuantum": 128,
+        "orbiters": 3
+      }
+    },
+    {
+      "id": "app-js.grains.stress.x3",
+      "kind": "kernel",
+      "subject": "grains",
+      "variant": "pool of 20 · 3 orbiters",
+      "implementation": "app-js",
+      "what": "Cap lifted: the pool full, pitch ×2, half the grains reversed.",
+      "cpuPerAudioSecond": {
+        "median": 0.01495,
+        "min": 0.013739999985694886,
+        "max": 0.01702000000476837,
+        "samples": [
+          0.013739999985694886,
+          0.0144,
+          0.01495,
+          0.016560000014305114,
+          0.01702000000476837
+        ]
+      },
+      "outputRms": 1,
+      "detail": {
+        "blocks": 3445,
+        "params": {
+          "mix": 1,
+          "density": 80,
+          "sizeSec": 0.5,
+          "semitones": 12,
+          "reverse": 0.5
+        },
+        "grainPool": 20,
+        "overlapCap": 1000,
+        "renderQuantum": 128,
+        "orbiters": 3
+      }
+    },
+    {
+      "id": "faust.bitcrusher",
+      "kind": "graph",
+      "subject": "bitcrusher",
+      "variant": null,
+      "implementation": "faust",
+      "what": "One voice with a single Bitcrusher — compiled FAUST in an AudioWorklet.",
+      "cpuPerAudioSecond": {
+        "median": 0.008389999985694886,
+        "min": 0.008229999995231628,
+        "max": 0.008520000004768371,
+        "samples": [
+          0.008229999995231628,
+          0.008359999990463256,
+          0.008389999985694886,
+          0.008419999980926513,
+          0.008520000004768371
+        ]
+      },
+      "outputRms": 0.11935622212545027,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "effectsTotal": 1,
+        "automatedParams": 1,
+        "automationHz": 30,
+        "workingPoints": [
+          {
+            "axis": "x",
+            "subject": "bitcrusher",
+            "effect": "Bitcrusher",
+            "costClass": "compiled FAUST in an AudioWorklet",
+            "values": {
+              "resolution": 8,
+              "downsample": 4
+            }
+          }
+        ],
+        "graph": [
+          "Player",
+          "Gain(normalization)",
+          "Gain(input level)",
+          "EW::I{Gain(-1dB stage trim) → faust:bitcrusher[x] → Channel(deck panner) → Gain(stage out)}",
+          "Gain(body level)",
+          "Gain(-0.5dB master)",
+          "Limiter(-1dB)",
+          "Meter",
+          "Destination"
+        ]
+      }
+    },
+    {
+      "id": "faust.compressor",
+      "kind": "graph",
+      "subject": "compressor",
+      "variant": null,
+      "implementation": "faust",
+      "what": "One voice with a single Compressor — compiled FAUST in an AudioWorklet.",
+      "cpuPerAudioSecond": {
+        "median": 0.027270000004768372,
+        "min": 0.026170000004768372,
+        "max": 0.034059999990463254,
+        "samples": [
+          0.026170000004768372,
+          0.02697000000476837,
+          0.027270000004768372,
+          0.030170000004768372,
+          0.034059999990463254
+        ]
+      },
+      "outputRms": 0.05893048752517849,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "effectsTotal": 1,
+        "automatedParams": 1,
+        "automationHz": 30,
+        "workingPoints": [
+          {
+            "axis": "y",
+            "subject": "compressor",
+            "effect": "Compressor",
+            "costClass": "compiled FAUST in an AudioWorklet",
+            "values": {
+              "threshold": -24,
+              "ratio": 4
+            }
+          }
+        ],
+        "graph": [
+          "Player",
+          "Gain(normalization)",
+          "Gain(input level)",
+          "EW::I{Gain(-1dB stage trim) → faust:compressor[y] → Channel(deck panner) → Gain(stage out)}",
+          "Gain(body level)",
+          "Gain(-0.5dB master)",
+          "Limiter(-1dB)",
+          "Meter",
+          "Destination"
+        ]
+      }
+    },
+    {
+      "id": "faust.filter",
+      "kind": "graph",
+      "subject": "filter",
+      "variant": null,
+      "implementation": "faust",
+      "what": "One voice with a single Filters — compiled FAUST in an AudioWorklet.",
+      "cpuPerAudioSecond": {
+        "median": 0.009429999995231628,
+        "min": 0.009219999980926513,
+        "max": 0.01165,
+        "samples": [
+          0.009219999980926513,
+          0.009370000004768371,
+          0.009429999995231628,
+          0.010060000014305114,
+          0.01165
+        ]
+      },
+      "outputRms": 0.12102872310594869,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "effectsTotal": 1,
+        "automatedParams": 0,
+        "automationHz": 30,
+        "workingPoints": [
+          {
+            "axis": "z",
+            "subject": "filter",
+            "effect": "Filters",
+            "costClass": "compiled FAUST in an AudioWorklet",
+            "values": {
+              "position": 0.3,
+              "resonance": 0.4
+            }
+          }
+        ],
+        "graph": [
+          "Player",
+          "Gain(normalization)",
+          "Gain(input level)",
+          "EW::I{Gain(-1dB stage trim) → faust:filter[z] → Channel(deck panner) → Gain(stage out)}",
+          "Gain(body level)",
+          "Gain(-0.5dB master)",
+          "Limiter(-1dB)",
+          "Meter",
+          "Destination"
+        ]
+      }
+    },
+    {
+      "id": "faust.stage",
+      "kind": "graph",
+      "subject": "stage",
+      "variant": null,
+      "implementation": "faust",
+      "what": "One dimension stage fully populated: 3 effects in series.",
+      "cpuPerAudioSecond": {
+        "median": 0.0389,
+        "min": 0.03365,
+        "max": 0.04716000001430511,
+        "samples": [
+          0.03365,
+          0.034669999980926514,
+          0.0389,
+          0.0431,
+          0.04716000001430511
+        ]
+      },
+      "outputRms": 0.05981278930356774,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 3,
+        "effectsTotal": 3,
+        "automatedParams": 2,
+        "automationHz": 30,
+        "workingPoints": [
+          {
+            "axis": "x",
+            "subject": "bitcrusher",
+            "effect": "Bitcrusher",
+            "costClass": "compiled FAUST in an AudioWorklet",
+            "values": {
+              "resolution": 8,
+              "downsample": 4
+            }
+          },
+          {
+            "axis": "y",
+            "subject": "compressor",
+            "effect": "Compressor",
+            "costClass": "compiled FAUST in an AudioWorklet",
+            "values": {
+              "threshold": -24,
+              "ratio": 4
+            }
+          },
+          {
+            "axis": "z",
+            "subject": "filter",
+            "effect": "Filters",
+            "costClass": "compiled FAUST in an AudioWorklet",
+            "values": {
+              "position": 0.3,
+              "resonance": 0.4
+            }
+          }
+        ],
+        "graph": [
+          "Player",
+          "Gain(normalization)",
+          "Gain(input level)",
+          "EW::I{Gain(-1dB stage trim) → faust:bitcrusher[x] → faust:compressor[y] → faust:filter[z] → Channel(deck panner) → Gain(stage out)}",
+          "Gain(body level)",
+          "Gain(-0.5dB master)",
+          "Limiter(-1dB)",
+          "Meter",
+          "Destination"
+        ]
+      }
+    },
+    {
+      "id": "faust.worst",
+      "kind": "graph",
+      "subject": "worst",
+      "variant": null,
+      "implementation": "faust",
+      "what": "All 3 dimension stages audible and full — 9 effects in series, the most one voice can carry.",
+      "cpuPerAudioSecond": {
+        "median": 0.09050999999046326,
+        "min": 0.08638000001907349,
+        "max": 0.09253999998569488,
+        "samples": [
+          0.08638000001907349,
+          0.08780999999046325,
+          0.09050999999046326,
+          0.09132999999523163,
+          0.09253999998569488
+        ]
+      },
+      "outputRms": 0.03224000583463936,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 9,
+        "effectsTotal": 9,
+        "automatedParams": 6,
+        "automationHz": 30,
+        "workingPoints": [
+          {
+            "axis": "x",
+            "subject": "bitcrusher",
+            "effect": "Bitcrusher",
+            "costClass": "compiled FAUST in an AudioWorklet",
+            "values": {
+              "resolution": 8,
+              "downsample": 4
+            }
+          },
+          {
+            "axis": "y",
+            "subject": "compressor",
+            "effect": "Compressor",
+            "costClass": "compiled FAUST in an AudioWorklet",
+            "values": {
+              "threshold": -24,
+              "ratio": 4
+            }
+          },
+          {
+            "axis": "z",
+            "subject": "filter",
+            "effect": "Filters",
+            "costClass": "compiled FAUST in an AudioWorklet",
+            "values": {
+              "position": 0.3,
+              "resonance": 0.4
+            }
+          }
+        ],
+        "graph": [
+          "Player",
+          "Gain(normalization)",
+          "Gain(input level)",
+          "EW::I{Gain(-1dB stage trim) → faust:bitcrusher[x] → faust:compressor[y] → faust:filter[z] → Channel(deck panner) → Gain(stage out)}",
+          "EW::II{Gain(-1dB stage trim) → faust:bitcrusher[x] → faust:compressor[y] → faust:filter[z] → Channel(deck panner) → Gain(stage out)}",
+          "EW::III{Gain(-1dB stage trim) → faust:bitcrusher[x] → faust:compressor[y] → faust:filter[z] → Channel(deck panner) → Gain(stage out)}",
+          "Gain(body level)",
+          "Gain(-0.5dB master)",
+          "Limiter(-1dB)",
+          "Meter",
+          "Destination"
+        ]
+      }
+    },
+    {
+      "id": "faust.orbiters3",
+      "kind": "graph",
+      "subject": "orbiters3",
+      "variant": null,
+      "implementation": "faust",
+      "what": "Three orbiters, each with a full dimension stage, summed into one bus and one shared limiter.",
+      "cpuPerAudioSecond": {
+        "median": 0.08750999999046326,
+        "min": 0.08425,
+        "max": 0.09207000000476837,
+        "samples": [
+          0.08425,
+          0.08599000000953674,
+          0.08750999999046326,
+          0.08759000000953675,
+          0.09207000000476837
+        ]
+      },
+      "outputRms": 0.17943836794788526,
+      "detail": {
+        "voices": 3,
+        "effectsPerVoice": 3,
+        "effectsTotal": 9,
+        "automatedParams": 6,
+        "automationHz": 30,
+        "workingPoints": [
+          {
+            "axis": "x",
+            "subject": "bitcrusher",
+            "effect": "Bitcrusher",
+            "costClass": "compiled FAUST in an AudioWorklet",
+            "values": {
+              "resolution": 8,
+              "downsample": 4
+            }
+          },
+          {
+            "axis": "y",
+            "subject": "compressor",
+            "effect": "Compressor",
+            "costClass": "compiled FAUST in an AudioWorklet",
+            "values": {
+              "threshold": -24,
+              "ratio": 4
+            }
+          },
+          {
+            "axis": "z",
+            "subject": "filter",
+            "effect": "Filters",
+            "costClass": "compiled FAUST in an AudioWorklet",
+            "values": {
+              "position": 0.3,
+              "resonance": 0.4
+            }
+          }
+        ],
+        "graph": [
+          "Player",
+          "Gain(normalization)",
+          "Gain(input level)",
+          "EW::I{Gain(-1dB stage trim) → faust:bitcrusher[x] → faust:compressor[y] → faust:filter[z] → Channel(deck panner) → Gain(stage out)}",
+          "Gain(body level)",
+          "Gain(-0.5dB master)",
+          "Meter",
+          "→ shared mix bus"
+        ]
+      }
+    },
+    {
+      "id": "faust-voice.bitcrusher",
+      "kind": "graph",
+      "subject": "bitcrusher",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "One voice with a single Bitcrusher — compiled FAUST, the stage composed into one AudioWorklet.",
+      "cpuPerAudioSecond": {
+        "median": 0.008910000014305114,
+        "min": 0.008780000019073487,
+        "max": 0.009389999985694885,
+        "samples": [
+          0.008780000019073487,
+          0.008859999990463257,
+          0.008910000014305114,
+          0.00905,
+          0.009389999985694885
+        ]
+      },
+      "outputRms": 0.11935622212545027,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "effectsTotal": 1,
+        "automatedParams": 1,
+        "automationHz": 30,
+        "workingPoints": [
+          {
+            "axis": "x",
+            "subject": "bitcrusher",
+            "effect": "Bitcrusher",
+            "costClass": "compiled FAUST, the stage composed into one AudioWorklet",
+            "values": {
+              "resolution": 8,
+              "downsample": 4
+            }
+          }
+        ],
+        "graph": [
+          "Player",
+          "Gain(normalization)",
+          "Gain(input level)",
+          "EW::I{Gain(-1dB stage trim) → faust-voice:{bitcrusher[x]} → Channel(deck panner) → Gain(stage out)}",
+          "Gain(body level)",
+          "Gain(-0.5dB master)",
+          "Limiter(-1dB)",
+          "Meter",
+          "Destination"
+        ]
+      }
+    },
+    {
+      "id": "faust-voice.compressor",
+      "kind": "graph",
+      "subject": "compressor",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "One voice with a single Compressor — compiled FAUST, the stage composed into one AudioWorklet.",
+      "cpuPerAudioSecond": {
+        "median": 0.0276,
+        "min": 0.0261,
+        "max": 0.028040000009536742,
+        "samples": [
+          0.0261,
+          0.02727999999523163,
+          0.0276,
+          0.027690000009536742,
+          0.028040000009536742
+        ]
+      },
+      "outputRms": 0.05893048752517849,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "effectsTotal": 1,
+        "automatedParams": 1,
+        "automationHz": 30,
+        "workingPoints": [
+          {
+            "axis": "y",
+            "subject": "compressor",
+            "effect": "Compressor",
+            "costClass": "compiled FAUST, the stage composed into one AudioWorklet",
+            "values": {
+              "threshold": -24,
+              "ratio": 4
+            }
+          }
+        ],
+        "graph": [
+          "Player",
+          "Gain(normalization)",
+          "Gain(input level)",
+          "EW::I{Gain(-1dB stage trim) → faust-voice:{compressor[y]} → Channel(deck panner) → Gain(stage out)}",
+          "Gain(body level)",
+          "Gain(-0.5dB master)",
+          "Limiter(-1dB)",
+          "Meter",
+          "Destination"
+        ]
+      }
+    },
+    {
+      "id": "faust-voice.filter",
+      "kind": "graph",
+      "subject": "filter",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "One voice with a single Filters — compiled FAUST, the stage composed into one AudioWorklet.",
+      "cpuPerAudioSecond": {
+        "median": 0.010689999985694885,
+        "min": 0.009970000004768371,
+        "max": 0.010870000004768371,
+        "samples": [
+          0.009970000004768371,
+          0.01,
+          0.010689999985694885,
+          0.010779999995231628,
+          0.010870000004768371
+        ]
+      },
+      "outputRms": 0.12102872310594869,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "effectsTotal": 1,
+        "automatedParams": 0,
+        "automationHz": 30,
+        "workingPoints": [
+          {
+            "axis": "z",
+            "subject": "filter",
+            "effect": "Filters",
+            "costClass": "compiled FAUST, the stage composed into one AudioWorklet",
+            "values": {
+              "position": 0.3,
+              "resonance": 0.4
+            }
+          }
+        ],
+        "graph": [
+          "Player",
+          "Gain(normalization)",
+          "Gain(input level)",
+          "EW::I{Gain(-1dB stage trim) → faust-voice:{filter[z]} → Channel(deck panner) → Gain(stage out)}",
+          "Gain(body level)",
+          "Gain(-0.5dB master)",
+          "Limiter(-1dB)",
+          "Meter",
+          "Destination"
+        ]
+      }
+    },
+    {
+      "id": "faust-voice.stage",
+      "kind": "graph",
+      "subject": "stage",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "One dimension stage fully populated: 3 effects in series.",
+      "cpuPerAudioSecond": {
+        "median": 0.03935,
+        "min": 0.03385,
+        "max": 0.06732000000476837,
+        "samples": [
+          0.03385,
+          0.038790000009536744,
+          0.03935,
+          0.041130000019073486,
+          0.06732000000476837
+        ]
+      },
+      "outputRms": 0.05981278930356774,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 3,
+        "effectsTotal": 3,
+        "automatedParams": 2,
+        "automationHz": 30,
+        "workingPoints": [
+          {
+            "axis": "x",
+            "subject": "bitcrusher",
+            "effect": "Bitcrusher",
+            "costClass": "compiled FAUST, the stage composed into one AudioWorklet",
+            "values": {
+              "resolution": 8,
+              "downsample": 4
+            }
+          },
+          {
+            "axis": "y",
+            "subject": "compressor",
+            "effect": "Compressor",
+            "costClass": "compiled FAUST, the stage composed into one AudioWorklet",
+            "values": {
+              "threshold": -24,
+              "ratio": 4
+            }
+          },
+          {
+            "axis": "z",
+            "subject": "filter",
+            "effect": "Filters",
+            "costClass": "compiled FAUST, the stage composed into one AudioWorklet",
+            "values": {
+              "position": 0.3,
+              "resonance": 0.4
+            }
+          }
+        ],
+        "graph": [
+          "Player",
+          "Gain(normalization)",
+          "Gain(input level)",
+          "EW::I{Gain(-1dB stage trim) → faust-voice:{bitcrusher[x] : compressor[y] : filter[z]} → Channel(deck panner) → Gain(stage out)}",
+          "Gain(body level)",
+          "Gain(-0.5dB master)",
+          "Limiter(-1dB)",
+          "Meter",
+          "Destination"
+        ]
+      }
+    },
+    {
+      "id": "faust-voice.worst",
+      "kind": "graph",
+      "subject": "worst",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "All 3 dimension stages audible and full — 9 effects in series, the most one voice can carry.",
+      "cpuPerAudioSecond": {
+        "median": 0.08937999999523163,
+        "min": 0.08815,
+        "max": 0.09882000000476837,
+        "samples": [
+          0.08815,
+          0.08932000000476838,
+          0.08937999999523163,
+          0.09454000000953675,
+          0.09882000000476837
+        ]
+      },
+      "outputRms": 0.03224000583463936,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 9,
+        "effectsTotal": 9,
+        "automatedParams": 6,
+        "automationHz": 30,
+        "workingPoints": [
+          {
+            "axis": "x",
+            "subject": "bitcrusher",
+            "effect": "Bitcrusher",
+            "costClass": "compiled FAUST, the stage composed into one AudioWorklet",
+            "values": {
+              "resolution": 8,
+              "downsample": 4
+            }
+          },
+          {
+            "axis": "y",
+            "subject": "compressor",
+            "effect": "Compressor",
+            "costClass": "compiled FAUST, the stage composed into one AudioWorklet",
+            "values": {
+              "threshold": -24,
+              "ratio": 4
+            }
+          },
+          {
+            "axis": "z",
+            "subject": "filter",
+            "effect": "Filters",
+            "costClass": "compiled FAUST, the stage composed into one AudioWorklet",
+            "values": {
+              "position": 0.3,
+              "resonance": 0.4
+            }
+          }
+        ],
+        "graph": [
+          "Player",
+          "Gain(normalization)",
+          "Gain(input level)",
+          "EW::I{Gain(-1dB stage trim) → faust-voice:{bitcrusher[x] : compressor[y] : filter[z]} → Channel(deck panner) → Gain(stage out)}",
+          "EW::II{Gain(-1dB stage trim) → faust-voice:{bitcrusher[x] : compressor[y] : filter[z]} → Channel(deck panner) → Gain(stage out)}",
+          "EW::III{Gain(-1dB stage trim) → faust-voice:{bitcrusher[x] : compressor[y] : filter[z]} → Channel(deck panner) → Gain(stage out)}",
+          "Gain(body level)",
+          "Gain(-0.5dB master)",
+          "Limiter(-1dB)",
+          "Meter",
+          "Destination"
+        ]
+      }
+    },
+    {
+      "id": "faust-voice.orbiters3",
+      "kind": "graph",
+      "subject": "orbiters3",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "Three orbiters, each with a full dimension stage, summed into one bus and one shared limiter.",
+      "cpuPerAudioSecond": {
+        "median": 0.10348999998569489,
+        "min": 0.09657000000476837,
+        "max": 0.11190999999046326,
+        "samples": [
+          0.09657000000476837,
+          0.10027999999523163,
+          0.10348999998569489,
+          0.11155999999046326,
+          0.11190999999046326
+        ]
+      },
+      "outputRms": 0.17943836794788526,
+      "detail": {
+        "voices": 3,
+        "effectsPerVoice": 3,
+        "effectsTotal": 9,
+        "automatedParams": 6,
+        "automationHz": 30,
+        "workingPoints": [
+          {
+            "axis": "x",
+            "subject": "bitcrusher",
+            "effect": "Bitcrusher",
+            "costClass": "compiled FAUST, the stage composed into one AudioWorklet",
+            "values": {
+              "resolution": 8,
+              "downsample": 4
+            }
+          },
+          {
+            "axis": "y",
+            "subject": "compressor",
+            "effect": "Compressor",
+            "costClass": "compiled FAUST, the stage composed into one AudioWorklet",
+            "values": {
+              "threshold": -24,
+              "ratio": 4
+            }
+          },
+          {
+            "axis": "z",
+            "subject": "filter",
+            "effect": "Filters",
+            "costClass": "compiled FAUST, the stage composed into one AudioWorklet",
+            "values": {
+              "position": 0.3,
+              "resonance": 0.4
+            }
+          }
+        ],
+        "graph": [
+          "Player",
+          "Gain(normalization)",
+          "Gain(input level)",
+          "EW::I{Gain(-1dB stage trim) → faust-voice:{bitcrusher[x] : compressor[y] : filter[z]} → Channel(deck panner) → Gain(stage out)}",
+          "Gain(body level)",
+          "Gain(-0.5dB master)",
+          "Meter",
+          "→ shared mix bus"
+        ]
+      }
+    },
+    {
+      "id": "faust-voice.notes8.noteTest",
+      "kind": "graph",
+      "subject": "notes8.noteTest",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: noteTest, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.012220000004768371,
+        "min": 0.011589999985694885,
+        "max": 0.013340000009536742,
+        "samples": [
+          0.011589999985694885,
+          0.01185,
+          0.012220000004768371,
+          0.01232000000476837,
+          0.013340000009536742
+        ]
+      },
+      "outputRms": 0.18201994561247858,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 0,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "noteTest",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "noteTest",
+        "modules": [],
+        "values": {},
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 139,
+        "wasmKB": 22
+      }
+    },
+    {
+      "id": "faust-voice.notes8.arpeggiator",
+      "kind": "graph",
+      "subject": "notes8.arpeggiator",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: arpeggiator → noteTest, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.0552,
+        "min": 0.0533,
+        "max": 0.06528999998569489,
+        "samples": [
+          0.0533,
+          0.05335999999046326,
+          0.0552,
+          0.05835,
+          0.06528999998569489
+        ]
+      },
+      "outputRms": 0.11446911236108569,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "arpeggiator",
+          "noteTest",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "noteTest",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 1026,
+        "wasmKB": 71
+      }
+    },
+    {
+      "id": "faust-voice.notes8.arpeggiator-shuffle",
+      "kind": "graph",
+      "subject": "notes8.arpeggiator-shuffle",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: arpeggiator → noteTest, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.06193999998569488,
+        "min": 0.05795999999046326,
+        "max": 0.07059000000953675,
+        "samples": [
+          0.05795999999046326,
+          0.058439999985694886,
+          0.06193999998569488,
+          0.06485,
+          0.07059000000953675
+        ]
+      },
+      "outputRms": 0.11394239423984202,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "arpeggiator",
+          "noteTest",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "noteTest",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 11
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 1026,
+        "wasmKB": 71
+      }
+    },
+    {
+      "id": "faust-voice.notes8.benchSynth",
+      "kind": "graph",
+      "subject": "notes8.benchSynth",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: benchSynth, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.16578999998569488,
+        "min": 0.16052999999523163,
+        "max": 0.18829000000953675,
+        "samples": [
+          0.16052999999523163,
+          0.16202999999523163,
+          0.16578999998569488,
+          0.17852999999523164,
+          0.18829000000953675
+        ]
+      },
+      "outputRms": 0.08745913376042529,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 0,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "benchSynth",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "benchSynth",
+        "modules": [],
+        "values": {},
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 678,
+        "wasmKB": 46
+      }
+    },
+    {
+      "id": "faust-voice.notes8.arpeggiator-benchSynth",
+      "kind": "graph",
+      "subject": "notes8.arpeggiator-benchSynth",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: arpeggiator → benchSynth, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.2117399999856949,
+        "min": 0.20912000000476838,
+        "max": 0.21774000000953675,
+        "samples": [
+          0.20912000000476838,
+          0.20962000000476838,
+          0.2117399999856949,
+          0.21285,
+          0.21774000000953675
+        ]
+      },
+      "outputRms": 0.0630237476082565,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "arpeggiator",
+          "benchSynth",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "benchSynth",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 1788,
+        "wasmKB": 95
+      }
+    },
+    {
+      "id": "faust-voice.notes8.arpeggiator-benchSynth-x9",
+      "kind": "graph",
+      "subject": "notes8.arpeggiator-benchSynth-x9",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "9 8-lane note heads: arpeggiator → benchSynth, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 1.7510599999904632,
+        "min": 1.69875,
+        "max": 1.8468200000047683,
+        "samples": [
+          1.69875,
+          1.73945,
+          1.7510599999904632,
+          1.7745700000047684,
+          1.8468200000047683
+        ]
+      },
+      "outputRms": 0.5672137284691146,
+      "detail": {
+        "voices": 9,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "arpeggiator",
+          "benchSynth",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 9,
+        "instrument": "benchSynth",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 1788,
+        "wasmKB": 95
+      }
+    },
+    {
+      "id": "faust-voice.notes8.subtractive",
+      "kind": "graph",
+      "subject": "notes8.subtractive",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: subtractive, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.06352999999523162,
+        "min": 0.06215,
+        "max": 0.06658999998569488,
+        "samples": [
+          0.06215,
+          0.06287999999523163,
+          0.06352999999523162,
+          0.06387000000476838,
+          0.06658999998569488
+        ]
+      },
+      "outputRms": 0.22222522978860837,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 0,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "subtractive",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "subtractive",
+        "modules": [],
+        "values": {},
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 1062,
+        "wasmKB": 62
+      }
+    },
+    {
+      "id": "faust-voice.notes8.arpeggiator-subtractive",
+      "kind": "graph",
+      "subject": "notes8.arpeggiator-subtractive",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: arpeggiator → subtractive, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.1011,
+        "min": 0.0999,
+        "max": 0.10142000000476838,
+        "samples": [
+          0.0999,
+          0.10003999998569489,
+          0.1011,
+          0.10112000000476837,
+          0.10142000000476838
+        ]
+      },
+      "outputRms": 0.11195806175854989,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "arpeggiator",
+          "subtractive",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "subtractive",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 2518,
+        "wasmKB": 112
+      }
+    },
+    {
+      "id": "faust-voice.notes8.arpeggiator-subtractive-x2",
+      "kind": "graph",
+      "subject": "notes8.arpeggiator-subtractive-x2",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "2 8-lane note heads: arpeggiator → subtractive, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.2037300000190735,
+        "min": 0.1982,
+        "max": 0.2099,
+        "samples": [
+          0.1982,
+          0.19977000000476838,
+          0.2037300000190735,
+          0.20420999999046327,
+          0.2099
+        ]
+      },
+      "outputRms": 0.22391612351709977,
+      "detail": {
+        "voices": 2,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "arpeggiator",
+          "subtractive",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 2,
+        "instrument": "subtractive",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 2518,
+        "wasmKB": 112
+      }
+    },
+    {
+      "id": "faust-voice.notes8.arpeggiator-subtractive-x3",
+      "kind": "graph",
+      "subject": "notes8.arpeggiator-subtractive-x3",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "3 8-lane note heads: arpeggiator → subtractive, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.3125199999809265,
+        "min": 0.30295,
+        "max": 0.32744000000953677,
+        "samples": [
+          0.30295,
+          0.3060300000190735,
+          0.3125199999809265,
+          0.31271999998092653,
+          0.32744000000953677
+        ]
+      },
+      "outputRms": 0.33587418527354157,
+      "detail": {
+        "voices": 3,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "arpeggiator",
+          "subtractive",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 3,
+        "instrument": "subtractive",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 2518,
+        "wasmKB": 112
+      }
+    },
+    {
+      "id": "faust-voice.notes8.arpeggiator-subtractive-x9",
+      "kind": "graph",
+      "subject": "notes8.arpeggiator-subtractive-x9",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "9 8-lane note heads: arpeggiator → subtractive, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.9241799999952316,
+        "min": 0.9109,
+        "max": 1.028489999985695,
+        "samples": [
+          0.9109,
+          0.9123200000047683,
+          0.9241799999952316,
+          0.9694700000047684,
+          1.028489999985695
+        ]
+      },
+      "outputRms": 1.0076225559687537,
+      "detail": {
+        "voices": 9,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "arpeggiator",
+          "subtractive",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 9,
+        "instrument": "subtractive",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 2518,
+        "wasmKB": 112
+      }
+    },
+    {
+      "id": "faust-voice.notes8.sampler",
+      "kind": "graph",
+      "subject": "notes8.sampler",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: sampler, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.029909999990463256,
+        "min": 0.02965,
+        "max": 0.03052000000476837,
+        "samples": [
+          0.02965,
+          0.02965,
+          0.029909999990463256,
+          0.030409999990463257,
+          0.03052000000476837
+        ]
+      },
+      "outputRms": 0.05308747865926062,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 0,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "sampler",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "sampler",
+        "modules": [],
+        "values": {},
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 5054,
+        "wasmKB": 51
+      }
+    },
+    {
+      "id": "faust-voice.notes8.arpeggiator-sampler",
+      "kind": "graph",
+      "subject": "notes8.arpeggiator-sampler",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: arpeggiator → sampler, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.06728999998569489,
+        "min": 0.06581000001430512,
+        "max": 0.07067000000476838,
+        "samples": [
+          0.06581000001430512,
+          0.06632000000476837,
+          0.06728999998569489,
+          0.06881999998092651,
+          0.07067000000476838
+        ]
+      },
+      "outputRms": 0.052178285261935214,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "arpeggiator",
+          "sampler",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "sampler",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 5915,
+        "wasmKB": 102
+      }
+    },
+    {
+      "id": "faust-voice.notes8.arpeggiator-sampler-loop",
+      "kind": "graph",
+      "subject": "notes8.arpeggiator-sampler-loop",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: arpeggiator → sampler, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.07810999999046325,
+        "min": 0.07143000001907349,
+        "max": 0.09555999999046326,
+        "samples": [
+          0.07143000001907349,
+          0.07351999998092651,
+          0.07810999999046325,
+          0.08701999998092651,
+          0.09555999999046326
+        ]
+      },
+      "outputRms": 0.047289085021681,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "arpeggiator",
+          "sampler",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "sampler",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 5915,
+        "wasmKB": 102
+      }
+    },
+    {
+      "id": "faust-voice.notes8.arpeggiator-sampler-x9",
+      "kind": "graph",
+      "subject": "notes8.arpeggiator-sampler-x9",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "9 8-lane note heads: arpeggiator → sampler, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.6267,
+        "min": 0.6002200000047684,
+        "max": 0.6663900000095367,
+        "samples": [
+          0.6002200000047684,
+          0.6229699999809265,
+          0.6267,
+          0.6337,
+          0.6663900000095367
+        ]
+      },
+      "outputRms": 0.4696045677532059,
+      "detail": {
+        "voices": 9,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "arpeggiator",
+          "sampler",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 9,
+        "instrument": "sampler",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 5915,
+        "wasmKB": 102
+      }
+    },
+    {
+      "id": "faust-voice.notes8.noteEcho-subtractive",
+      "kind": "graph",
+      "subject": "notes8.noteEcho-subtractive",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: noteEchox2 → subtractive, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.079,
+        "min": 0.07659000000953674,
+        "max": 0.08315999999046325,
+        "samples": [
+          0.07659000000953674,
+          0.0788,
+          0.079,
+          0.08309000000953674,
+          0.08315999999046325
+        ]
+      },
+      "outputRms": 0.22222522978860837,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "noteEchox2",
+          "subtractive",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "subtractive",
+        "modules": [
+          "noteEchox2"
+        ],
+        "values": {
+          "level": 80,
+          "rate": 8
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 1245,
+        "wasmKB": 77
+      }
+    },
+    {
+      "id": "faust-voice.notes8.noteEcho3-subtractive",
+      "kind": "graph",
+      "subject": "notes8.noteEcho3-subtractive",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: noteEchox4 → subtractive, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.0831,
+        "min": 0.08087999999523163,
+        "max": 0.08633999998569489,
+        "samples": [
+          0.08087999999523163,
+          0.0811,
+          0.0831,
+          0.08453000001907349,
+          0.08633999998569489
+        ]
+      },
+      "outputRms": 0.20001721640581394,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "noteEchox4",
+          "subtractive",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "subtractive",
+        "modules": [
+          "noteEchox4"
+        ],
+        "values": {
+          "level": 80,
+          "rate": 8
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 1206,
+        "wasmKB": 77
+      }
+    },
+    {
+      "id": "faust-voice.notes8.velocity-subtractive",
+      "kind": "graph",
+      "subject": "notes8.velocity-subtractive",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: velocity → subtractive, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.08846999998092651,
+        "min": 0.08803999998569488,
+        "max": 0.09022000000476837,
+        "samples": [
+          0.08803999998569488,
+          0.08814000000953674,
+          0.08846999998092651,
+          0.09012999999523162,
+          0.09022000000476837
+        ]
+      },
+      "outputRms": 0.29480370134088435,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "velocity",
+          "subtractive",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "subtractive",
+        "modules": [
+          "velocity"
+        ],
+        "values": {
+          "random": 10,
+          "drive": 30
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 2283,
+        "wasmKB": 106
+      }
+    },
+    {
+      "id": "faust-voice.notes16.noteTest",
+      "kind": "graph",
+      "subject": "notes16.noteTest",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 16-lane note head: noteTest, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.015119999980926514,
+        "min": 0.014779999995231628,
+        "max": 0.016839999985694885,
+        "samples": [
+          0.014779999995231628,
+          0.014939999985694886,
+          0.015119999980926514,
+          0.015339999985694885,
+          0.016839999985694885
+        ]
+      },
+      "outputRms": 0.18201994561247858,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 0,
+        "automatedParams": 0,
+        "graph": [
+          "16 note lanes",
+          "noteTest",
+          "out"
+        ],
+        "lanes": 16,
+        "heads": 1,
+        "instrument": "noteTest",
+        "modules": [],
+        "values": {},
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 196,
+        "wasmKB": 38
+      }
+    },
+    {
+      "id": "faust-voice.notes16.arpeggiator",
+      "kind": "graph",
+      "subject": "notes16.arpeggiator",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 16-lane note head: arpeggiator → noteTest, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.07202000000476837,
+        "min": 0.0701,
+        "max": 0.07737000000476837,
+        "samples": [
+          0.0701,
+          0.07037000000476837,
+          0.07202000000476837,
+          0.07349000000953675,
+          0.07737000000476837
+        ]
+      },
+      "outputRms": 0.11446911236108569,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "16 note lanes",
+          "arpeggiator",
+          "noteTest",
+          "out"
+        ],
+        "lanes": 16,
+        "heads": 1,
+        "instrument": "noteTest",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 3503,
+        "wasmKB": 116
+      }
+    },
+    {
+      "id": "faust-voice.notes16.arpeggiator-shuffle",
+      "kind": "graph",
+      "subject": "notes16.arpeggiator-shuffle",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 16-lane note head: arpeggiator → noteTest, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.07437999999523162,
+        "min": 0.072,
+        "max": 0.07842999999523163,
+        "samples": [
+          0.072,
+          0.0741,
+          0.07437999999523162,
+          0.07632000000476837,
+          0.07842999999523163
+        ]
+      },
+      "outputRms": 0.11394239423984202,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "16 note lanes",
+          "arpeggiator",
+          "noteTest",
+          "out"
+        ],
+        "lanes": 16,
+        "heads": 1,
+        "instrument": "noteTest",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 11
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 3503,
+        "wasmKB": 116
+      }
+    },
+    {
+      "id": "faust-voice.notes16.benchSynth",
+      "kind": "graph",
+      "subject": "notes16.benchSynth",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 16-lane note head: benchSynth, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.2939799999952316,
+        "min": 0.2875,
+        "max": 0.31310999999046324,
+        "samples": [
+          0.2875,
+          0.28845999999046323,
+          0.2939799999952316,
+          0.2945800000190735,
+          0.31310999999046324
+        ]
+      },
+      "outputRms": 0.08745913376042529,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 0,
+        "automatedParams": 0,
+        "graph": [
+          "16 note lanes",
+          "benchSynth",
+          "out"
+        ],
+        "lanes": 16,
+        "heads": 1,
+        "instrument": "benchSynth",
+        "modules": [],
+        "values": {},
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 925,
+        "wasmKB": 83
+      }
+    },
+    {
+      "id": "faust-voice.notes16.arpeggiator-benchSynth",
+      "kind": "graph",
+      "subject": "notes16.arpeggiator-benchSynth",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 16-lane note head: arpeggiator → benchSynth, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.35940999999046325,
+        "min": 0.35362999999523165,
+        "max": 0.37241000001430513,
+        "samples": [
+          0.35362999999523165,
+          0.3545600000143051,
+          0.35940999999046325,
+          0.3651299999952316,
+          0.37241000001430513
+        ]
+      },
+      "outputRms": 0.0630237476082565,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "16 note lanes",
+          "arpeggiator",
+          "benchSynth",
+          "out"
+        ],
+        "lanes": 16,
+        "heads": 1,
+        "instrument": "benchSynth",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 4758,
+        "wasmKB": 161
+      }
+    },
+    {
+      "id": "faust-voice.notes16.arpeggiator-benchSynth-x9",
+      "kind": "graph",
+      "subject": "notes16.arpeggiator-benchSynth-x9",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "9 16-lane note heads: arpeggiator → benchSynth, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 3.3861,
+        "min": 3.2971700000047686,
+        "max": 3.6730200000047684,
+        "samples": [
+          3.2971700000047686,
+          3.3800299999952315,
+          3.3861,
+          3.4396799999952314,
+          3.6730200000047684
+        ]
+      },
+      "outputRms": 0.5672137284691146,
+      "detail": {
+        "voices": 9,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "16 note lanes",
+          "arpeggiator",
+          "benchSynth",
+          "out"
+        ],
+        "lanes": 16,
+        "heads": 9,
+        "instrument": "benchSynth",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 4758,
+        "wasmKB": 161
+      }
+    },
+    {
+      "id": "faust-voice.notes16.subtractive",
+      "kind": "graph",
+      "subject": "notes16.subtractive",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 16-lane note head: subtractive, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.11067000000476837,
+        "min": 0.10606000001430511,
+        "max": 0.11466000001430511,
+        "samples": [
+          0.10606000001430511,
+          0.10756999998092652,
+          0.11067000000476837,
+          0.11397000000476837,
+          0.11466000001430511
+        ]
+      },
+      "outputRms": 0.22222522978860837,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 0,
+        "automatedParams": 0,
+        "graph": [
+          "16 note lanes",
+          "subtractive",
+          "out"
+        ],
+        "lanes": 16,
+        "heads": 1,
+        "instrument": "subtractive",
+        "modules": [],
+        "values": {},
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 2074,
+        "wasmKB": 104
+      }
+    },
+    {
+      "id": "faust-voice.notes16.arpeggiator-subtractive",
+      "kind": "graph",
+      "subject": "notes16.arpeggiator-subtractive",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 16-lane note head: arpeggiator → subtractive, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.16642000000476836,
+        "min": 0.16611000001430512,
+        "max": 0.16954000000953676,
+        "samples": [
+          0.16611000001430512,
+          0.16632000000476838,
+          0.16642000000476836,
+          0.16687999999523162,
+          0.16954000000953676
+        ]
+      },
+      "outputRms": 0.11195806175854989,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "16 note lanes",
+          "arpeggiator",
+          "subtractive",
+          "out"
+        ],
+        "lanes": 16,
+        "heads": 1,
+        "instrument": "subtractive",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 5984,
+        "wasmKB": 183
+      }
+    },
+    {
+      "id": "faust-voice.notes16.arpeggiator-subtractive-x2",
+      "kind": "graph",
+      "subject": "notes16.arpeggiator-subtractive-x2",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "2 16-lane note heads: arpeggiator → subtractive, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.33274000000953674,
+        "min": 0.33065,
+        "max": 0.33525999999046324,
+        "samples": [
+          0.33065,
+          0.3320700000047684,
+          0.33274000000953674,
+          0.33405999999046326,
+          0.33525999999046324
+        ]
+      },
+      "outputRms": 0.22391612351709977,
+      "detail": {
+        "voices": 2,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "16 note lanes",
+          "arpeggiator",
+          "subtractive",
+          "out"
+        ],
+        "lanes": 16,
+        "heads": 2,
+        "instrument": "subtractive",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 5984,
+        "wasmKB": 183
+      }
+    },
+    {
+      "id": "faust-voice.notes16.arpeggiator-subtractive-x3",
+      "kind": "graph",
+      "subject": "notes16.arpeggiator-subtractive-x3",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "3 16-lane note heads: arpeggiator → subtractive, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.5071,
+        "min": 0.49825,
+        "max": 0.5350200000047683,
+        "samples": [
+          0.49825,
+          0.5068899999856948,
+          0.5071,
+          0.5154599999904632,
+          0.5350200000047683
+        ]
+      },
+      "outputRms": 0.33587418527354157,
+      "detail": {
+        "voices": 3,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "16 note lanes",
+          "arpeggiator",
+          "subtractive",
+          "out"
+        ],
+        "lanes": 16,
+        "heads": 3,
+        "instrument": "subtractive",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 5984,
+        "wasmKB": 183
+      }
+    },
+    {
+      "id": "faust-voice.notes16.arpeggiator-subtractive-x9",
+      "kind": "graph",
+      "subject": "notes16.arpeggiator-subtractive-x9",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "9 16-lane note heads: arpeggiator → subtractive, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 1.5138799999952317,
+        "min": 1.4715,
+        "max": 1.6002299999952316,
+        "samples": [
+          1.4715,
+          1.5102900000095367,
+          1.5138799999952317,
+          1.5283700000047684,
+          1.6002299999952316
+        ]
+      },
+      "outputRms": 1.0076225559687537,
+      "detail": {
+        "voices": 9,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "16 note lanes",
+          "arpeggiator",
+          "subtractive",
+          "out"
+        ],
+        "lanes": 16,
+        "heads": 9,
+        "instrument": "subtractive",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 5984,
+        "wasmKB": 183
+      }
+    },
+    {
+      "id": "faust-voice.notes16.sampler",
+      "kind": "graph",
+      "subject": "notes16.sampler",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 16-lane note head: sampler, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.05005,
+        "min": 0.0485,
+        "max": 0.054,
+        "samples": [
+          0.0485,
+          0.04923000001907349,
+          0.05005,
+          0.05202999999523163,
+          0.054
+        ]
+      },
+      "outputRms": 0.05308747865926062,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 0,
+        "automatedParams": 0,
+        "graph": [
+          "16 note lanes",
+          "sampler",
+          "out"
+        ],
+        "lanes": 16,
+        "heads": 1,
+        "instrument": "sampler",
+        "modules": [],
+        "values": {},
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 9921,
+        "wasmKB": 85
+      }
+    },
+    {
+      "id": "faust-voice.notes16.arpeggiator-sampler",
+      "kind": "graph",
+      "subject": "notes16.arpeggiator-sampler",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 16-lane note head: arpeggiator → sampler, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.11245,
+        "min": 0.10731999998092652,
+        "max": 0.11773999998569488,
+        "samples": [
+          0.10731999998092652,
+          0.10897000000476838,
+          0.11245,
+          0.11477999999523163,
+          0.11773999998569488
+        ]
+      },
+      "outputRms": 0.052178285261935214,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "16 note lanes",
+          "arpeggiator",
+          "sampler",
+          "out"
+        ],
+        "lanes": 16,
+        "heads": 1,
+        "instrument": "sampler",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 13995,
+        "wasmKB": 167
+      }
+    },
+    {
+      "id": "faust-voice.notes16.arpeggiator-sampler-loop",
+      "kind": "graph",
+      "subject": "notes16.arpeggiator-sampler-loop",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 16-lane note head: arpeggiator → sampler, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.10714000000953675,
+        "min": 0.10395,
+        "max": 0.11355,
+        "samples": [
+          0.10395,
+          0.1071,
+          0.10714000000953675,
+          0.10818000001907349,
+          0.11355
+        ]
+      },
+      "outputRms": 0.047289085021681,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "16 note lanes",
+          "arpeggiator",
+          "sampler",
+          "out"
+        ],
+        "lanes": 16,
+        "heads": 1,
+        "instrument": "sampler",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 13995,
+        "wasmKB": 167
+      }
+    },
+    {
+      "id": "faust-voice.notes16.arpeggiator-sampler-x9",
+      "kind": "graph",
+      "subject": "notes16.arpeggiator-sampler-x9",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "9 16-lane note heads: arpeggiator → sampler, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.91535,
+        "min": 0.9043699999809265,
+        "max": 0.9307399999856949,
+        "samples": [
+          0.9043699999809265,
+          0.9113599999904632,
+          0.91535,
+          0.9271100000143051,
+          0.9307399999856949
+        ]
+      },
+      "outputRms": 0.4696045677532059,
+      "detail": {
+        "voices": 9,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "16 note lanes",
+          "arpeggiator",
+          "sampler",
+          "out"
+        ],
+        "lanes": 16,
+        "heads": 9,
+        "instrument": "sampler",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 13995,
+        "wasmKB": 167
+      }
+    },
+    {
+      "id": "faust-voice.notes16.noteEcho-subtractive",
+      "kind": "graph",
+      "subject": "notes16.noteEcho-subtractive",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 16-lane note head: noteEchox2 → subtractive, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.13133999998569487,
+        "min": 0.12994000000953673,
+        "max": 0.1413100000143051,
+        "samples": [
+          0.12994000000953673,
+          0.13057000000476837,
+          0.13133999998569487,
+          0.13322000000476839,
+          0.1413100000143051
+        ]
+      },
+      "outputRms": 0.22222522978860837,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "16 note lanes",
+          "noteEchox2",
+          "subtractive",
+          "out"
+        ],
+        "lanes": 16,
+        "heads": 1,
+        "instrument": "subtractive",
+        "modules": [
+          "noteEchox2"
+        ],
+        "values": {
+          "level": 80,
+          "rate": 8
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 2456,
+        "wasmKB": 127
+      }
+    },
+    {
+      "id": "faust-voice.notes16.noteEcho3-subtractive",
+      "kind": "graph",
+      "subject": "notes16.noteEcho3-subtractive",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 16-lane note head: noteEchox4 → subtractive, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.13934000000953675,
+        "min": 0.13611000001430512,
+        "max": 0.14382000000476838,
+        "samples": [
+          0.13611000001430512,
+          0.13874000000953673,
+          0.13934000000953675,
+          0.1406899999856949,
+          0.14382000000476838
+        ]
+      },
+      "outputRms": 0.3199962681978858,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "16 note lanes",
+          "noteEchox4",
+          "subtractive",
+          "out"
+        ],
+        "lanes": 16,
+        "heads": 1,
+        "instrument": "subtractive",
+        "modules": [
+          "noteEchox4"
+        ],
+        "values": {
+          "level": 80,
+          "rate": 8
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 2354,
+        "wasmKB": 126
+      }
+    },
+    {
+      "id": "faust-voice.notes16.velocity-subtractive",
+      "kind": "graph",
+      "subject": "notes16.velocity-subtractive",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 16-lane note head: velocity → subtractive, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.1506699999809265,
+        "min": 0.14940999999046325,
+        "max": 0.15379000000953674,
+        "samples": [
+          0.14940999999046325,
+          0.1496199999809265,
+          0.1506699999809265,
+          0.15227000000476837,
+          0.15379000000953674
+        ]
+      },
+      "outputRms": 0.29480370134088435,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "16 note lanes",
+          "velocity",
+          "subtractive",
+          "out"
+        ],
+        "lanes": 16,
+        "heads": 1,
+        "instrument": "subtractive",
+        "modules": [
+          "velocity"
+        ],
+        "values": {
+          "random": 10,
+          "drive": 30
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 5936,
+        "wasmKB": 184
+      }
+    }
+  ]
+}

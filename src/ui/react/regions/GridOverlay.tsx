@@ -7,13 +7,13 @@
  * Gated by `?grid=1` (read once from the URL) and off by default. Purely presentational:
  * `aria-hidden` + `pointer-events: none` (in CSS) so it never intercepts canvas drags.
  *
- * The area names mirror `grid-template-areas` on `.orbiters-react-ui` (orbitersUI.css). `info`
- * spans the left + center columns (so a wide readout can't force the left lane wide); the canvas
- * shows through wherever a region doesn't paint.
+ * The area names mirror `grid-template-areas` on `.orbiters-react-ui` (orbitersUI.css); `playback`
+ * (the surface's box) exists only while a surface shows (`data-surface`). The canvas shows through
+ * wherever a region doesn't paint.
  */
 
 // Keep in sync with `grid-template-areas` in orbitersUI.css.
-const GRID_AREAS = ['header', 'info', 'right', 'dim', 'xyz'] as const;
+const GRID_AREAS = ['header', 'info', 'right', 'dim', 'xyz', 'playback'] as const;
 
 /** Read the `?grid=1` flag once (module load) — it can't change without a reload. */
 function gridOverlayEnabled(): boolean {

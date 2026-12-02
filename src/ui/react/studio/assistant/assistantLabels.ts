@@ -1,0 +1,72 @@
+/**
+ * What a person reads for each of the Studio's assistant tools in "What was changed" ("Added a
+ * module"), in English and Spanish. They travel with the tool catalog to the server, which shows the
+ * same words in a stored conversation, in its download and to the model as a request's changes.
+ * Not part of the catalog's version: a label can change without a new catalog.
+ */
+export interface AssistantLabel {
+  en: string;
+  es: string;
+}
+
+export const ASSISTANT_LABELS: Readonly<Record<string, AssistantLabel>> = Object.freeze({
+  'listen.levels': { en: 'Listened to the levels', es: 'Escuchó los niveles' },
+  'listen.spectrum': { en: 'Listened to the spectrum', es: 'Escuchó el espectro' },
+  'look.setColor': { en: 'Changed a Panel colour', es: 'Cambió un color del Panel' },
+  'look.setFont': { en: 'Changed a Panel font', es: 'Cambió una fuente del Panel' },
+  'look.setTheme': { en: 'Changed the Panel theme', es: 'Cambió el tema del Panel' },
+  'look.tie': { en: 'Tied or untied a Panel', es: 'Vinculó o desvinculó un Panel' },
+  'modules.describe': { en: 'Read a module\'s parameters', es: 'Leyó los parámetros de un módulo' },
+  'modules.list': { en: 'Listed modules', es: 'Listó módulos' },
+  'orbiter.describe': { en: 'Changed the description', es: 'Cambió la descripción' },
+  'orbiter.rename': { en: 'Renamed the Orbiter', es: 'Renombró el Orbiter' },
+  'preset.apply': { en: 'Loaded a preset', es: 'Cargó un preset' },
+  'preset.save': { en: 'Saved a preset', es: 'Guardó un preset' },
+  'presets.list': { en: 'Listed presets', es: 'Listó presets' },
+  'rack.addAxisMapping': { en: 'Mapped a parameter to an axis', es: 'Asignó un parámetro a un eje' },
+  'rack.addModule': { en: 'Added a module', es: 'Añadió un módulo' },
+  'rack.addToggleMapping': { en: 'Mapped a toggle', es: 'Asignó un interruptor' },
+  'rack.editAxisMapping': { en: 'Changed an axis mapping', es: 'Cambió una asignación de eje' },
+  'rack.editToggleMapping': { en: 'Changed a toggle mapping', es: 'Cambió una asignación de interruptor' },
+  'rack.foldModule': { en: 'Folded or opened a module', es: 'Plegó o abrió un módulo' },
+  'rack.load': { en: 'Read the sound\'s load', es: 'Leyó la carga del sonido' },
+  'rack.moveAxisMapping': { en: 'Moved a mapping to another axis', es: 'Movió una asignación a otro eje' },
+  'rack.moveModule': { en: 'Moved a module', es: 'Movió un módulo' },
+  'rack.removeAxisMapping': { en: 'Removed an axis mapping', es: 'Quitó una asignación de eje' },
+  'rack.removeModule': { en: 'Removed a module', es: 'Quitó un módulo' },
+  'rack.removeToggleMapping': { en: 'Removed a toggle mapping', es: 'Quitó una asignación de interruptor' },
+  'rack.replaceModule': { en: 'Replaced a module', es: 'Reemplazó un módulo' },
+  'rack.setAsset': { en: 'Changed what a module plays', es: 'Cambió lo que toca un módulo' },
+  'rack.setAxisLfo': { en: 'Changed an axis LFO', es: 'Cambió el LFO de un eje' },
+  'rack.setAxisMappings': { en: 'Mapped the axes', es: 'Asignó los ejes' },
+  'rack.setAxisName': { en: 'Named an axis', es: 'Nombró un eje' },
+  'rack.setBody': { en: 'Added or removed a body', es: 'Añadió o quitó un cuerpo' },
+  'rack.setClip': { en: 'Changed a clip', es: 'Cambió un clip' },
+  'rack.setClips': { en: 'Changed the clips', es: 'Cambió los clips' },
+  'rack.setDimensionEnabled': { en: 'Switched a dimension on or off', es: 'Encendió o apagó una dimensión' },
+  'rack.setLfo': { en: 'Changed an LFO', es: 'Cambió un LFO' },
+  'rack.setMixSwitch': { en: 'Changed a Solo or Mute', es: 'Cambió un Solo o Mute' },
+  'rack.setMixerParam': { en: 'Changed the Main mix', es: 'Cambió la mezcla Main' },
+  'rack.setModuleParam': { en: 'Changed a parameter', es: 'Cambió un parámetro' },
+  'rack.setModuleParams': { en: 'Changed parameters', es: 'Cambió parámetros' },
+  'rack.setPattern': { en: 'Changed a pattern', es: 'Cambió un patrón' },
+  'rack.setPlay': { en: 'Changed the key, tempo or launch grid', es: 'Cambió la tonalidad, el tempo o la rejilla de lanzamiento' },
+  'rack.setRouting': { en: 'Changed the routing', es: 'Cambió el enrutamiento' },
+  'rack.setToggleName': { en: 'Named a toggle', es: 'Nombró un interruptor' },
+  'rack.summary': { en: 'Read the Orbiter', es: 'Leyó el Orbiter' },
+  'rack.validate': { en: 'Checked the Orbiter', es: 'Revisó el Orbiter' },
+  'studio.muteAxisMapping': { en: 'Muted or unmuted a mapping', es: 'Silenció o activó una asignación' },
+  'studio.selectAxis': { en: 'Picked an axis', es: 'Eligió un eje' },
+  'studio.selectBody': { en: 'Picked a body', es: 'Eligió un cuerpo' },
+  'studio.selectDimension': { en: 'Picked a dimension', es: 'Eligió una dimensión' },
+  'studio.setLibrarySource': { en: 'Changed the library source', es: 'Cambió la fuente de la biblioteca' },
+  'studio.setStep': { en: 'Changed the Studio step', es: 'Cambió el paso del Studio' },
+  'visual.add': { en: 'Added a visual', es: 'Añadió un visual' },
+  'visual.move': { en: 'Moved a visual', es: 'Movió un visual' },
+  'visual.movePanel': { en: 'Moved a Panel', es: 'Movió un Panel' },
+  'visual.remove': { en: 'Removed a visual', es: 'Quitó un visual' },
+  'visual.replace': { en: 'Replaced a visual', es: 'Reemplazó un visual' },
+  'visual.set': { en: 'Changed a visual', es: 'Cambió un visual' },
+  'visual.setAuto': { en: 'Changed Auto visuals', es: 'Cambió los visuales automáticos' },
+  'visual.setPanel': { en: 'Changed how a Panel shows', es: 'Cambió cómo se muestra un Panel' },
+});

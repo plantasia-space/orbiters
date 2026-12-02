@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Local files · Orbiters</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- No third-party font host, for the same reason `index.html` and `offline.html` have none: this
+       page is embedded by the main site in a same-site frame, and a font request would hand a CDN
+       every visitor's IP before anything is drawn. The bundled faces come from `src/css/fonts.css`. -->
+  <script>
+    (function () {
+      // Same build-time substitution as index.html. The herbarium base is what the design
+      // library's icons resolve against; an unsubstituted token would poison every icon URL, so
+      // only a real base is published.
+      var base = '%VITE_HERBARIUM_BASE%';
+      if (base && base.indexOf('%') === -1) {
+        window.__PUBLIC_HERBARIUM_BASE__ = window.VITE_PUBLIC_HERBARIUM_BASE = base;
+        window.__HERBARIUM_BASE__ = window.VITE_HERBARIUM_BASE = base;
+      }
+    })();
+  </script>
+</head>
+
+<body>
+  <!-- Like the downloads page, this one starts NO audio engine, NO renderer and NO Main.ts. It is a
+       view over storage that is already on this machine; every one of those would be weight that
+       could fail between the person and their own files. -->
+  <div id="local-files-root"></div>
+  <script type="module" src="/src/local/page/localFilesPage.tsx"></script>
+</body>
+
+</html>

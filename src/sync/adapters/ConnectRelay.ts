@@ -14,7 +14,7 @@
  *
  * It is transport-decoupled: it talks to a small `ConnectTransport` seam (send / onMessage / now), so
  * it unit-tests against a fake transport and can ride either its own socket or a shared Connect
- * connection. Real two-client timing is proven at the clock kill-gate, not here.
+ * connection. Real two-client timing was proven at the sync spike, not here.
  *
  * PAIRED SERVER WORK (done): the Connect server handles `sync:beat` by broadcasting `msg` to
  * the other session peers (like `sync:param`) and stamps `serverNowMs` on `sync:joined`/`sync:pong`.
@@ -22,6 +22,9 @@
 import type { RelaySeam, RelayNode, SyncMessage } from 'entangled-worlds-orbiters-shared/clock/sync';
 
 /** The minimal Connect connection surface this adapter needs (injectable for tests + connection reuse). */
+/** All the relay needs of a node: who it is, and where to deliver. */
+export type RelayListener = Pick<RelayNode, 'id' | 'receive'>;
+
 export interface ConnectTransport {
   /** Send a JSON-serializable message to the Connect server. */
   send(message: unknown): void;
@@ -45,7 +48,7 @@ export class ConnectRelay implements RelaySeam {
 
   readonly #transport: ConnectTransport;
   readonly #sessionId: string;
-  readonly #nodes = new Map<string, RelayNode>();
+  readonly #nodes = new Map<string, RelayListener>();
   readonly #rttSamples: number[] = [];
   #offsetMs = 0;
   #pendingPingT0: number | null = null;
@@ -63,7 +66,7 @@ export class ConnectRelay implements RelaySeam {
     return this.#transport.now() + this.#offsetMs;
   }
 
-  register(node: RelayNode): void {
+  register(node: RelayListener): void {
     this.#nodes.set(node.id, node);
   }
 

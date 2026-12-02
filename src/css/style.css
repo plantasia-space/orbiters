@@ -24,16 +24,11 @@ Cats have it with abundance."*/
 :root {
     --color1: rgb(255, 255, 255); /* Default color */
     --color2: rgb(187, 187, 187);  /* Hover and active color */
-    /* Color C ("Selected"). Must match DEFAULT_COLOR_C (designUtils.js) — a black
-       default here shadows the success-green fallback chain until the orbiter's own
-       color loads, making selections invisible. */
-    --color3: #33ff41;
     --color4: #ffffff;
     /* MIDI-learn scope colors moved to src/ui/react/orbitersUI.css (the sheet loaded in both
        the native shell and the de-iframed embed, next to the overlay rules that consume them). */
-    --orbiters-rounded-corners: 5px;
-    --orbiters-frame-border-width: 1.5px;
-    --orbiters-font-family: 'Lato', sans-serif;
+    /* The play UI's corners on this page (an embedding page names none: square). */
+    --orbiters-page-radius: 5px;
     --orbiters-min-size: 220px;
 
 }
@@ -72,7 +67,15 @@ body[data-ui-ready="false"] .button-group-container[data-group="dimension-dropdo
 
 input,
 textarea,
-[contenteditable="true"] {
+[contenteditable="true"],
+/* What Orchidea says and was asked: copied and pasted like any text. */
+[data-slot="orchidea-chat-message"],
+[data-slot="orchidea-chat-message"] *,
+[data-slot="orchidea-chat-notice"],
+[data-slot="orchidea-chat-notice"] *,
+/* What a release still needs: copied into a message or a request. */
+[data-slot="readiness-checklist-notes"],
+[data-slot="readiness-checklist-notes"] * {
     -webkit-user-select: text;
     -moz-user-select: text;
     -ms-user-select: text;
@@ -106,6 +109,8 @@ textarea,
 }
 
 /* Reset general */
+/* overflow: hidden is also the sideways-overflow safety net: nothing can scroll the page sideways.
+   It hides a too-wide child rather than fixing it; the dev overflow check names the culprit. */
 html, body {
     margin: 0;
     padding: 0;
@@ -113,7 +118,7 @@ html, body {
     background-color: black !important;
     height: 100%;
     min-width: var(--orbiters-min-size);
-    font-family: var(--orbiters-font-family, 'Lato', sans-serif);
+    font-family: var(--orbiters-font-family, var(--font-sans));
 }
   .dropdown-menu,
   .dropup-center-menu {
@@ -121,22 +126,12 @@ html, body {
     border-radius: 10px; /* 6px rounded corners */
   }
   
+/* The boot overlay itself is the design library's full-page loader overlay
+   (mountPlantLoaderOverlay, in boot/loadingScreen.ts): it owns the box and the centring.
+   This element only fades it out. */
 #loading-screen {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background: rgba(0, 0, 0, 0.85);
-  color: var(--color1);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  font-size: 1.5vw;
   font-weight: 400;
-  font-family: var(--orbiters-font-family, 'Lato', sans-serif);
-  z-index: 9999;
+  font-family: var(--orbiters-font-family, var(--font-sans));
   transition: opacity 0.5s ease-in-out;
 }
 
@@ -145,51 +140,8 @@ html, body {
   pointer-events: none;
 }
 
-.loading-container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 100vh;
-  gap: 3vh;
-}
-
-.orbit-container {
-  position: relative;
-  width: 10vw;
-  height: 10vw;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-.orbit-dot {
-  position: absolute;
-  width: 1.5vw;
-  height: 1.5vw;
-  background-color: var(--color2);
-  border-radius: 50%;
-  animation: orbit 3s linear infinite;
-}
-
-@keyframes orbit {
-  0% { transform: rotate(0deg) translateX(5vw) rotate(0deg); }
-  100% { transform: rotate(360deg) translateX(5vw) rotate(-360deg); }
-}
-
-.loading-text {
-  font-size: clamp(11px, 1.4vw, 18px);
-  font-weight: 400;
-  letter-spacing: 0.02em;
-  opacity: 0.9;
-  max-width: 95%; /* Wider to prevent wrapping */
-  text-align: center;
-  min-height: 3vh;
-  max-height: 12vh; /* Allow space for multiple lines */
-  font-family: var(--orbiters-font-family, 'Lato', sans-serif);
-  line-height: 1.4; /* Better spacing for multi-line text */
-  white-space: pre-wrap; /* Preserve \n line breaks while allowing long lines to wrap */
-  word-wrap: break-word;
+#loading-screen [data-slot="plant-loader"] {
+  font-size: 18px;
 }
 
 /* Per-tile loading overlay for the multi-orbiter / collection realm (VoiceLoadOverlay).
@@ -276,18 +228,20 @@ webaudio-param {
        by StudioShell, unset = 0 everywhere else). The canvas frame gives that room back to the sheet
        and rides UP by half of it, so it stays centred in what remains instead of hiding behind the
        sheet — you edit and watch the orbiter at the same time. WorldSceneController re-fits the
-       renderer and camera to the new box. */
-    top: calc(50% - var(--orb-studio-sheet-reserve, 0px) / 2);
+       renderer and camera to the new box. `--orb-studio-header-reserve` is the same idea for a studio
+       header that takes room at the top (the four-step studio), and `--orb-midi-header-reserve` for the
+       MIDI learn header while learning; unset = 0 everywhere else. */
+    top: calc(50% + (var(--orb-studio-header-reserve, 0px) + var(--orb-midi-header-reserve, 0px) - var(--orb-studio-sheet-reserve, 0px)) / 2);
     left: 50%;
     transform: translate(-50%, -50%);
     width: 100%; /* Take full width of the window */
-    height: calc(100% - var(--orb-studio-sheet-reserve, 0px));
+    height: calc(100% - var(--orb-studio-sheet-reserve, 0px) - var(--orb-studio-header-reserve, 0px) - var(--orb-midi-header-reserve, 0px));
     min-width: var(--orbiters-min-size);
     /* The floor must never exceed what is actually free, or a short viewport (a phone in landscape,
        a small window) would clamp the frame taller than the room above the sheet and push its bottom
        back underneath it — hiding the lower scene and framing the camera for a region that isn't
        visible. With no sheet open this is just `--orbiters-min-size`, as before. */
-    min-height: min(var(--orbiters-min-size), calc(100% - var(--orb-studio-sheet-reserve, 0px)));
+    min-height: min(var(--orbiters-min-size), calc(100% - var(--orb-studio-sheet-reserve, 0px) - var(--orb-studio-header-reserve, 0px) - var(--orb-midi-header-reserve, 0px)));
     max-width: 100%; /* Restrict to window width */
     max-height: 100%; /* Restrict to window height */
     background-color: #000; /* Optional for debugging */
@@ -295,16 +249,13 @@ webaudio-param {
     box-sizing: border-box; /* Prevent padding/borders affecting size */
 }
 
-/* Base canvas styling */
-canvas {
+/* Three.js canvas styling. Only the scene's canvas is pinned to the corner: a rule on every
+   canvas also took the design library's loaders (and any other canvas) out of their place. */
+#canvas3D {
     position: absolute;
     top: 0;
     left: 0;
     display: block;
-}
-
-/* Three.js canvas styling */
-#canvas3D {
     width: 100%;
     height: 100%;
     z-index: 1;
@@ -321,23 +272,6 @@ canvas {
     height: 100%;
     z-index: 2;
     pointer-events: none; /* Pass events through except for interactive elements */
-}
-.sub-frame {
-    position: relative; /* Necessary for absolute positioning of child elements */
-    top: var(--ui-shell-frame-inset);
-    left: var(--ui-shell-frame-inset);
-    width: var(--ui-shell-frame-size);
-    height: var(--ui-shell-frame-size);
-    border: var(--orbiters-frame-border-width, 1.5px) solid var(--color1);
-    border-radius: var(--orbiters-rounded-corners, 5px);
-    display: flex;
-    flex-direction: column; /* Ensures vertical stacking */
-    box-sizing: border-box;
-    background: none;
-    padding: var(--ui-shell-content-inset);
-    overflow: visible; /* Ensure the menu is not clipped */
-    z-index: 1; /* Keep it above the canvas */
-
 }
 
   
@@ -388,7 +322,7 @@ button:where(:not([data-slot], [data-slot] *)), .btn, .ui-button {
 
 /* Toast Styling */
 .notification-toast {
-  font-family: var(--orbiters-font-family, 'Lato', sans-serif);
+  font-family: var(--orbiters-font-family, var(--font-sans));
   position: relative;
   background-color: #000000;
   color: #fff;
@@ -469,7 +403,7 @@ button:where(:not([data-slot], [data-slot] *)), .btn, .ui-button {
 }
 
 .modal-title {
-  font-family: var(--orbiters-font-family, 'Lato', sans-serif);
+  font-family: var(--orbiters-font-family, var(--font-sans));
   font-size: clamp(.8rem, 2.5vw, 1.1rem);
   font-weight: 600;
   letter-spacing: 0.01em;

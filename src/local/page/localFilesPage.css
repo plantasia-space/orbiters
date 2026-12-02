@@ -1,0 +1,168 @@
+/**
+ * The local files page.
+ *
+ * Everything structural is here rather than in Tailwind utilities: this entry ships the design
+ * library's PRE-COMPILED CSS and has no Tailwind pass of its own, so a utility class written here
+ * would simply not exist. The same rule the downloads page and the studio drawer follow.
+ *
+ * The page is also rendered inside a same-site frame by the main site, which is why nothing below
+ * assumes a viewport it owns — no fixed positioning, and a background that paints when this page
+ * is the whole window and gets out of the way when it is not.
+ */
+
+:root {
+  color-scheme: dark;
+}
+
+/* The shell's own tokens, with NO literal fallback. The design library's compiled stylesheet is
+   imported by this entry and defines the whole palette under `:root:not(.light), .dark`, so a hex
+   here would be a second source of truth that silently wins the day a token is renamed — and it
+   would be the wrong colour in every theme but the one it was eyeballed against. */
+/* `--color-*` first: those are what the chrome theme (`studioChromeRef`) writes onto the root, so this page
+   paints the person's own preset exactly as the studio's dock and drawer do. The design library's
+   own `--background` / `--foreground` are the fallback for the moment before the preset resolves
+   — never a literal, which would be a second source of truth that wins whenever a token moves. */
+body {
+  margin: 0;
+  background: var(--color-background, var(--background));
+  color: var(--color-foreground, var(--foreground));
+  font-family: var(--font-sans);
+}
+
+html.is-framed,
+html.is-framed body {
+  background: transparent;
+}
+
+/* Framed, the page scrolls without a bar of its own: a bar here draws down the middle of the site's
+   page, at the frame's edge, beside the site's own. */
+html.is-framed {
+  scrollbar-width: none;
+}
+
+html.is-framed::-webkit-scrollbar {
+  display: none;
+}
+
+.ps-local-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.5rem 1rem 2rem;
+  /* Wider than the downloads page's form width: this is a table, and its columns are the point.
+     A ceiling rather than a width — the frame decides how wide this is, and below the list's own
+     breakpoint the rows fold to two lines on their own. */
+  max-width: 64rem;
+  margin: 0 auto;
+  /* A DEFINITE height, not a minimum: the list is given `height: 100%`, and a percentage resolves
+     against nothing when its ancestor's height is only a floor. Framed, this is the frame's height;
+     standalone, the window's. */
+  height: 100dvh;
+  box-sizing: border-box;
+}
+
+.ps-local-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.ps-local-note {
+  margin: 0;
+  font-size: 0.875rem;
+  /* The page's h1 is one of these lines: it keeps the line's weight, not a heading's. */
+  font-weight: 400;
+}
+
+.ps-local-muted {
+  color: var(--color-muted-foreground, var(--muted-foreground));
+}
+
+.ps-local-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* The list takes the rest of the page and scrolls inside itself, so the header and the view
+   switch stay put while a few hundred files go past. `min-height: 0` because a flex item's default
+   `min-height: auto` refuses to shrink below its content — which is what turns "the list scrolls"
+   into "the page scrolls and the header leaves". */
+.ps-local-list {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.ps-local-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ps-local-scope-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* The browser inside the studio's panel. The page owns a viewport; the panel owns a column that
+   already has a header above it, so the frame's own padding and full-height rule would fight it. */
+.ps-local-page--panel {
+  height: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-width: none;
+  /* The page centres itself with `margin: 0 auto` inside its own viewport. In a flex column those
+     auto margins survive `max-width: none` and win over stretch, which pushed the action bar into
+     the middle of the panel — the one place it must not be. Anchored left, full width. */
+  margin: 0;
+  width: 100%;
+  padding: 0 12px 12px;
+  gap: 0.75rem;
+}
+
+
+/* The one-file-held-twice list, inside its dialog. A row is a checkbox and a stack of lines, and
+   the name is the line that must not push the dialog wide — a folder of long take names would. */
+.ps-local-duplicates {
+  list-style: none;
+  margin: 0;
+  padding: 0 0.75rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.ps-local-duplicate {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+}
+
+.ps-local-duplicate-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  /* Without this a flex child refuses to shrink below its content and the ellipsis never happens. */
+  min-width: 0;
+}
+
+.ps-local-duplicate-name {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The colour the library gives a warning badge, so a sentence about losing something reads as the
+   same kind of news as the state badges in the list above it. */
+.ps-local-warning {
+  color: var(--warning);
+}
+
+/* The page's name, quiet at the start of the line: the site's header carries the title. */
+.ps-local-name {
+  color: var(--color-foreground, var(--foreground));
+  font-weight: 500;
+}

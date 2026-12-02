@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>orbiters · waiting room check</title>
+  <style>
+    html, body { margin: 0; height: 100%; }
+    body { background: #0b0b0f; color: #eee; font-family: system-ui, sans-serif; }
+  </style>
+</head>
+<body>
+  <!-- Dev-only. The waiting room is otherwise reachable only by minting a real room from the
+       website and joining it from two browsers, which makes "does it fit a phone?" an expensive
+       question. This page arms the same seams the collection boot arms and mounts the real
+       component, so the screen can be looked at on any viewport in one navigation.
+
+       Query params: ?seats=2&filled=1&listeners=0&code=1&gate=1&skipped=2 -->
+  <script type="module" src="./waiting-room-check.tsx"></script>
+</body>
+</html>

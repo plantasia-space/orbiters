@@ -16,7 +16,7 @@
  * The dialog auto-closes when a device becomes live-connected (`connection.isConnected()`), mirroring
  * the legacy `closeModal()` the manager fired on a successful pair.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import {
   Dialog,
@@ -29,16 +29,16 @@ import {
   CardDescription,
   CardContent,
 } from 'plantasia.space-design/react';
-import { useEngineConnection } from '../../../react/engine/EngineContext';
-import type { PairingState, PairingSource } from '../../../react/engine/engineTypes';
-import { getT } from '../../../i18n/index.js';
+import { useEngineConnection } from '../engine/EngineContext';
+import type { PairingState, PairingSource } from '../engine/engineTypes';
+import { getT } from '../../../i18n/index';
 import { usePortalContainer } from '../PortalContainerProvider';
 
-// The choice-card diagrams (carried over from the legacy modal — WebRTCManager.js).
+// The choice-card diagrams (carried over from the legacy modal — WebRTCManager.ts).
 const OPTION_A_DIAGRAM =
-  'https://plantasia-prod-public.fra1.digitaloceanspaces.com/assets/symbols/current/orbiters/option-A.png';
+  'https://herbarium.plantasia.space/assets/symbols/current/orbiters/option-A.png';
 const OPTION_B_DIAGRAM =
-  'https://plantasia-prod-public.fra1.digitaloceanspaces.com/assets/symbols/current/orbiters/option-B.png';
+  'https://herbarium.plantasia.space/assets/symbols/current/orbiters/option-B.png';
 
 /** Render an i18n string that may contain `<br>` as real line breaks (no HTML injection). */
 function MultilineText({ value }: { value: string }) {
@@ -192,6 +192,14 @@ export function SensorPairingDialog() {
 
   // Subscribe to the manager's published pairing view.
   useEffect(() => connection.pairing.subscribe(setPairing), [connection]);
+
+  // A dialog React takes away while it shows (the tile unmounts, the cell scrolls out of the feed)
+  // ends the pairing as a dismissal would, so nothing is left believing it is still open.
+  const pairingRef = useRef<PairingState | null>(null);
+  pairingRef.current = pairing;
+  useEffect(() => () => {
+    if (pairingRef.current) connection.pairing.close();
+  }, [connection]);
 
   // Auto-close once a device is live-connected (mirrors the legacy closeModal() on pair).
   useEffect(() => {

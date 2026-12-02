@@ -3,7 +3,7 @@
   --modal-surface: rgba(248, 249, 250, 0.98);
   --modal-border: rgba(15, 23, 42, 0.12);
   --modal-shadow: 0 1.25rem 3rem rgba(0, 0, 0, 0.24);
-  --modal-radius: var(--orbiters-rounded-corners, 5px);
+  --modal-radius: 5px;
   position: fixed;
   inset: 0;
   display: none;
@@ -132,7 +132,7 @@
   width: 100%;
   padding: 0.75rem 0.9rem;
   border: 1px solid rgba(15, 23, 42, 0.12);
-  border-radius: var(--orbiters-rounded-corners, 5px);
+  border-radius: 5px;
   background: rgba(255, 255, 255, 0.92);
   color: #0f172a;
   text-align: center;
@@ -254,7 +254,7 @@
   min-width: 6rem;
   min-height: 2.25rem;
   padding: 0.5rem 0.9rem;
-  border-radius: var(--orbiters-rounded-corners, 5px);
+  border-radius: 5px;
   border: 1px solid transparent;
   background: rgba(15, 23, 42, 0.92);
   color: #fff;
@@ -265,7 +265,7 @@
 #universalModal .modal-footer .btn-close,
 #numericKeyboardModal .modal-header .btn-close,
 #universalModal .modal-header .btn-close {
-  border-radius: var(--orbiters-rounded-corners, 5px);
+  border-radius: 5px;
 }
 
 @media (max-width: 768px) {

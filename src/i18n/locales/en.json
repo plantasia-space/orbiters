@@ -1,4 +1,5 @@
 {
+  "settings": { "contextualHints": "Show contextual hints" },
   "app": {
     "title": "Orbiters"
   },
@@ -8,6 +9,7 @@
     "collection": "Loading Collection...",
     "voiceFailed": "Couldn't load this orbiter.",
     "voiceTimeout": "This orbiter took too long to load.",
+    "voiceTooBig": "This track is too big for this device's memory.",
     "queue": "Loading queue..."
   },
   "topBar": {
@@ -27,8 +29,24 @@
     "moreMenu": {
       "midi": "MIDI",
       "tooltips": "Tooltips",
+      "performanceMode": "Performance mode",
       "share": "Share",
-      "fullscreen": "Fullscreen"
+      "fullscreen": "Fullscreen",
+      "screenCapture": "Screen capture",
+      "closeOrbiter": "Close Orbiter",
+      "light": "Light"
+    },
+    "audioPicker": {
+      "chooseAudio": "Choose audio",
+      "title": "Audio",
+      "hint": "Choose the audio this Orbiter plays.",
+      "selectAudio": "Select an audio",
+      "searchAudios": "Search audios…",
+      "searching": "Searching audios…",
+      "noAudiosFound": "No audios found.",
+      "suggestedAudios": "Suggested audios",
+      "searchResults": "Search results",
+      "clear": "Clear selected audio"
     },
     "grid": {
       "close": "Close Grid"
@@ -47,19 +65,31 @@
     "play": "Play",
     "pause": "Pause",
     "stop": "Stop",
-    "countIn": "{{beats}} until start"
+    "countIn": "{{beats}} until start",
+    "recOn": "REC: record notes and control moves into the armed modules",
+    "recOff": "Stop REC"
+  },
+  "gainRail": {
+    "outputLabel": "Output gain"
   },
   "capture": {
     "windowBlocked": "Couldn't open the capture window. Allow pop-ups for this site, then try again.",
     "presetTitle": "Choose capture format",
     "presetDescription": "Pick the fixed resolution, then start recording in a new window.",
     "recordCta": "Record",
-    "recordCtaTitle": "Record in a new window"
+    "recordCtaTitle": "Record in a new window",
+    "customMeta": "Free size",
+    "customTitle": "Custom",
+    "customWidth": "Width (px)",
+    "customHeight": "Height (px)",
+    "renderPaused": "Paused here while the recording window is open. It resumes when you close it."
   },
   "captureWindow": {
     "unsupported": "Screen capture isn't supported in this browser.",
     "retry": "Screen sharing was dismissed. Click anywhere in this window to start recording.",
-    "saved": "Saving your video — the download will start automatically."
+    "saved": "Saving your video — the download will start automatically.",
+    "sizeTitle": "Recording size",
+    "sizeDescription": "Drag the window edges or type a size. It locks when you press Record."
   },
   "midiLoad": {
     "openTitle": "Load saved MIDI mappings",
@@ -87,12 +117,52 @@
     "loadShellAria": "Load {{name}} shell mappings into this collection",
     "orbiterTab": "Orbiter",
     "collectionTab": "Collection",
-    "collectionDescription": "Load another collection's shell mappings (slot select, pager, drawer) into this one. This replaces the current collection's shell mappings.",
+    "collectionDescription": "Load another collection's MIDI mappings into this one. This replaces the current collection's mappings.",
     "emptyCollections": "No saved shell mappings in your other collections yet."
   },
   "autofocus": {
     "label": "Autofocus",
-    "tooltip": "Autofocus: moving a mapped control switches to its dimension"
+    "tooltip": "Autofocus: moving a mapped control switches to its dimension",
+    "on": "On",
+    "off": "Off"
+  },
+  "midiTakeover": {
+    "label": "Takeover",
+    "tooltip": "Takeover: what a fader does when you touch it and its value was moved by something else",
+    "modes": {
+      "none": "Off",
+      "pick-up": "Pick-up",
+      "value-scaling": "Value scaling"
+    }
+  },
+  "midiFrom": {
+    "input": {
+      "label": "Input",
+      "tooltip": "Input: where the focused dimension takes its notes from",
+      "all": "All Ins",
+      "keyboard": "Computer Keyboard",
+      "none": "No Input",
+      "offline": "{{name}} (not connected)"
+    },
+    "channel": {
+      "label": "Channel",
+      "tooltip": "Channel: which MIDI channel the focused dimension plays",
+      "all": "All Channels",
+      "allShort": "All",
+      "one": "Ch. {{n}}"
+    }
+  },
+  "midiLearnBar": {
+    "scope": {
+      "label": "Save to",
+      "collection": "Collection",
+      "orbiter": "Orbiter",
+      "tooltip": "Where MIDI mappings are saved. Collection: they stay with the stage, whatever is loaded in it. Orbiter: they travel with the loaded orbiter."
+    },
+    "loadMappings": "Load Mappings",
+    "exit": "Exit",
+    "exitTooltip": "Leave MIDI learn",
+    "more": "More MIDI options"
   },
   "interaction": {
     "menuLabel": "Interaction panels",
@@ -102,13 +172,16 @@
     "jamming": "Jamming"
   },
   "sync": {
+    "saveRefused": "Not saving this track. Reload to retry.",
     "menu": {
       "settings": "Sync settings",
       "offset": {
-        "label": "Manual audio offset (ms)",
-        "aria": "Manual audio offset",
-        "valueAria": "Manual audio offset value",
-        "hint": "Tune by ear until two devices in the network line up."
+        "label": "Network offset",
+        "aria": "Network offset",
+        "valueAria": "Network offset value"
+      },
+      "orbiterOffset": {
+        "label": "Orbiter offset"
       },
       "metronome": "Metronome",
       "meter": {
@@ -116,6 +189,87 @@
         "aria": "Time signature",
         "numerator": "Meter numerator",
         "denominator": "Meter denominator"
+      },
+      "tonality": {
+        "key": "Key",
+        "scale": "Scale",
+        "none": "None",
+        "keySync": "Key sync",
+        "scaleSync": "Scale sync",
+        "scales": {
+          "major": "Major",
+          "minor": "Minor",
+          "dorian": "Dorian",
+          "mixolydian": "Mixolydian",
+          "lydian": "Lydian",
+          "phrygian": "Phrygian",
+          "locrian": "Locrian",
+          "wholeTone": "Whole Tone",
+          "halfWholeDiminished": "Half-whole Dim.",
+          "wholeHalfDiminished": "Whole-half Dim.",
+          "minorBlues": "Minor Blues",
+          "minorPentatonic": "Minor Pentatonic",
+          "majorPentatonic": "Major Pentatonic",
+          "harmonicMinor": "Harmonic Minor",
+          "harmonicMajor": "Harmonic Major",
+          "dorianSharp4": "Dorian ♯4",
+          "phrygianDominant": "Phrygian Dominant",
+          "melodicMinor": "Melodic Minor",
+          "lydianAugmented": "Lydian Augmented",
+          "lydianDominant": "Lydian Dominant",
+          "superLocrian": "Super Locrian",
+          "spanish8Tone": "8-Tone Spanish",
+          "bhairav": "Bhairav",
+          "hungarianMinor": "Hungarian Minor",
+          "hirajoshi": "Hirajoshi",
+          "inSen": "In-Sen",
+          "iwato": "Iwato",
+          "kumoi": "Kumoi",
+          "pelogSelisir": "Pelog Selisir",
+          "pelogTembung": "Pelog Tembung",
+          "messiaen3": "Messiaen 3",
+          "messiaen4": "Messiaen 4",
+          "messiaen5": "Messiaen 5",
+          "messiaen6": "Messiaen 6",
+          "messiaen7": "Messiaen 7"
+        },
+        "short": {
+          "major": "maj",
+          "minor": "min",
+          "dorian": "dor",
+          "mixolydian": "mix",
+          "lydian": "lyd",
+          "phrygian": "phr",
+          "locrian": "loc",
+          "wholeTone": "whole",
+          "halfWholeDiminished": "dim h-w",
+          "wholeHalfDiminished": "dim w-h",
+          "minorBlues": "blues",
+          "minorPentatonic": "min pent",
+          "majorPentatonic": "maj pent",
+          "harmonicMinor": "harm min",
+          "harmonicMajor": "harm maj",
+          "dorianSharp4": "dor ♯4",
+          "phrygianDominant": "phr dom",
+          "melodicMinor": "mel min",
+          "lydianAugmented": "lyd aug",
+          "lydianDominant": "lyd dom",
+          "superLocrian": "s-loc",
+          "spanish8Tone": "8-tone",
+          "bhairav": "bhairav",
+          "hungarianMinor": "hun min",
+          "hirajoshi": "hirajoshi",
+          "inSen": "in-sen",
+          "iwato": "iwato",
+          "kumoi": "kumoi",
+          "pelogSelisir": "pelog s",
+          "pelogTembung": "pelog t",
+          "messiaen3": "mess 3",
+          "messiaen4": "mess 4",
+          "messiaen5": "mess 5",
+          "messiaen6": "mess 6",
+          "messiaen7": "mess 7"
+        }
       }
     }
   },
@@ -136,13 +290,7 @@
       "transportDropdown": "Main transport controls for starting, pausing, and stopping playback.",
       "interactionDropdown": "Switcher for the interaction panels: Sensors, Cosmic LFO, Playback, and Jamming.",
       "syncEnable": "Enable or disable tempo sync using the shared BPM value.",
-      "loopToggle": "Toggle looping on or off for the active playback segment.",
-      "xWaveformDropdown": "Choose the waveform that modulates the X axis.",
-      "yWaveformDropdown": "Choose the waveform that modulates the Y axis.",
-      "zWaveformDropdown": "Choose the waveform that modulates the Z axis.",
-      "xExoDropdown": "Assign an exoplanet data source to drive the X axis.",
-      "yExoDropdown": "Assign an exoplanet data source to drive the Y axis.",
-      "zExoDropdown": "Assign an exoplanet data source to drive the Z axis."
+      "loopToggle": "Toggle looping on or off for the active playback segment."
     },
     "sliders": {
       "volume": "Master volume for Deck I. Drag to raise or lower the output level."
@@ -157,25 +305,10 @@
       "trackBpm": "Set the track BPM used by GRID 1 and loop-size tools."
     },
     "switches": {
-      "cosmicToggle": {
-        "x": "Enable or disable Cosmic LFO modulation on the X axis.",
-        "y": "Enable or disable Cosmic LFO modulation on the Y axis.",
-        "z": "Enable or disable Cosmic LFO modulation on the Z axis."
-      },
       "sensorToggle": {
         "x": "Route device sensors to control the X axis.",
         "y": "Route device sensors to control the Y axis.",
         "z": "Route device sensors to control the Z axis."
-      },
-      "multiplierHalf": {
-        "x": "Halve the Cosmic LFO frequency driving the X axis.",
-        "y": "Halve the Cosmic LFO frequency driving the Y axis.",
-        "z": "Halve the Cosmic LFO frequency driving the Z axis."
-      },
-      "multiplierDouble": {
-        "x": "Double the Cosmic LFO frequency driving the X axis.",
-        "y": "Double the Cosmic LFO frequency driving the Y axis.",
-        "z": "Double the Cosmic LFO frequency driving the Z axis."
       }
     },
     "knobs": {
@@ -184,16 +317,6 @@
         "x": "Fine-tune the modulation depth for the X axis.",
         "y": "Fine-tune the modulation depth for the Y axis.",
         "z": "Fine-tune the modulation depth for the Z axis."
-      },
-      "cosmicAmplitude": {
-        "x": "Set how deep the Cosmic LFO pushes the X axis.",
-        "y": "Set how deep the Cosmic LFO pushes the Y axis.",
-        "z": "Set how deep the Cosmic LFO pushes the Z axis."
-      },
-      "manualFrequency": {
-        "x": "Dial in a manual Cosmic LFO frequency for the X axis.",
-        "y": "Dial in a manual Cosmic LFO frequency for the Y axis.",
-        "z": "Dial in a manual Cosmic LFO frequency for the Z axis."
       }
     }
   },
@@ -209,6 +332,7 @@
     "artists": "Artists",
     "by": "by",
     "rights": "Rights",
+    "allRightsReserved": "All rights reserved",
     "releaseDate": "Release date",
     "world": "World",
     "exoplanet": "Exoplanet",
@@ -218,19 +342,14 @@
     "moons": "Moons",
     "orbiter": "Orbiter"
   },
-  "cosmicLfoMenu": {
-    "waveforms": {
-      "sine": "Sine",
-      "square": "Square",
-      "sawtooth": "Sawtooth",
-      "triangle": "Triangle"
-    },
-    "sources": {
-      "manualFrequency": "Frequency",
+  "lfoBank": {
+    "rateIns": {
       "minimumCosmicLfo": "Cosmic LFO",
       "stellarLuminosityLsun": "Stellar Luminosity (L☉)",
       "frequencyCpd": "Frequency (CPD)",
-      "mass": "Mass"
+      "mass": "Mass",
+      "hz": "Hz",
+      "beats": "Beats"
     }
   },
   "sensors": {
@@ -253,57 +372,26 @@
       }
     }
   },
-  "editPanel": {
-    "window": {
-      "title": "Orbiter"
-    },
-    "folders": {
-      "engine": "Engine",
-      "dimensions": "Dimensions"
-    },
-    "controls": {
-      "dimension": "Dimension"
-    },
-    "design": {
-      "folderTitle": "Panel",
-      "themePreset": "Theme Preset",
-      "colorPrimary": "Primary",
-      "colorSecondary": "Secondary",
-      "colorC": "Selected",
-      "roundedCorners": "Rounded Corners",
-      "frameBorderWidth": "Frame Border Width",
-      "fontFamily": "Font Family",
-      "customTheme": "Custom"
-    },
-    "dimension": {
-      "none": "None"
-    },
-    "singletonLabels": {
-      "default": "This effect",
-      "speed": "Speed",
-      "nebulaReverb": "Nebula Reverb",
-      "jcReverb": "JC Reverb"
-    },
-    "moduleOption": {
-      "inUse": "{{label}} (in use)",
-      "unique": "{{label}} (unique)",
-      "uniqueUnavailable": "{{label}} (unique - unavailable)"
-    },
-    "rack": {
-      "moduleSelect": "{{slot}} Module",
-      "unitSuffix": " ({{unit}})",
-      "minLabel": "{{slot}} Min ({{value}}){{unit}}",
-      "maxLabel": "{{slot}} Max ({{value}}){{unit}}",
-      "equilibriumLabel": "{{slot}} Equilibrium ({{value}}){{unit}}"
-    },
-    "engine": {
-      "lockedNotice": "These modules need the full track in memory.",
-      "lockedLoad": "Load full track",
-      "lockedLoading": "Loading full track…",
-      "lockedRetry": "Load failed — tap to retry"
-    }
-  },
   "entity": {
+    "label": {
+      "track": "Audio",
+      "orbiter": "Orbiter",
+      "world": "World",
+      "collection": "Collection",
+      "item": "Item"
+    },
+    "count": {
+      "track_one": "{{count}} audio",
+      "track_other": "{{count}} audios",
+      "orbiter_one": "{{count}} orbiter",
+      "orbiter_other": "{{count}} orbiters",
+      "world_one": "{{count}} world",
+      "world_other": "{{count}} worlds",
+      "collection_one": "{{count}} collection",
+      "collection_other": "{{count}} collections",
+      "item_one": "{{count}} card",
+      "item_other": "{{count}} cards"
+    },
     "unavailable": {
       "entangled-world": {
         "archived": "Original world archived — fallback in use.",
@@ -327,6 +415,7 @@
         "suspended": "Original orbiter suspended — fallback in use.",
         "blocked": "This orbiter is unavailable.",
         "forbidden": "This orbiter is unavailable.",
+        "loadFailed": "This orbiter could not be loaded.",
         "invalid": "Original orbiter unavailable — fallback in use."
       },
       "track": {
@@ -366,6 +455,7 @@
     "externalSensorsFailed": "Failed to initialize external sensors",
     "noSensorsAvailable": "No sensors available",
     "mobileDeviceDisconnected": "Mobile device disconnected.",
+    "connectionLost": "Connection lost.",
     "speedControlDisabledLongMobile": "On mobile, speed changes are temporarily disabled to keep playback stable on this track.",
     "connectionLostAnotherInstance": "Connection lost: Another instance connected.",
     "qrGenerationError": "Error generating QR code.",
@@ -380,9 +470,14 @@
     "midiMappingRemovalFailed": "Failed to remove MIDI mapping remotely. Please retry",
     "midiMappingCleared": "Cleared MIDI mapping for '{{identifier}}'",
     "midiMappingNotFound": "No MIDI mapping exists for '{{identifier}}'",
-    "midiLearnNotActivated": "MIDI is not activated. Cannot enter MIDI Learn mode",
+    "midiLearnNotActivated": "MIDI is off. MIDI learn needs it",
+    "midiTurnOn": "Turn MIDI on",
     "midiLearnActivated": "MIDI Learn mode activated. Click on a control to assign MIDI",
-    "bufferedLoadFailed": "Couldn't load the full track — still streaming, controls stay locked. Tap unlock to try again."
+    "bufferedLoadFailed": "Couldn't load the full track — still streaming, controls stay locked. Tap unlock to try again.",
+    "roomDeckLoadFailed": "This device couldn't load that track for the session — the other players carry on without it.",
+    "collectionItemRemoved": "Removed “{{title}}” from the collection",
+    "collectionItemRemoveFailed": "Could not remove that card from the collection",
+    "queueItemRemoved": "Removed “{{title}}” from your queue"
   },
   "queueMode": {
     "signInRequired": "Sign in to play your queue.",
@@ -390,6 +485,95 @@
     "loadFailed": "Couldn't load your queue."
   },
   "studio": {
+    "details": {
+      "show": "Show details",
+      "hide": "Hide details",
+      "artist": "Artist",
+      "artists": "Artists",
+      "by": "By:",
+      "byShort": "By",
+      "description": "Description:",
+      "credits": "Credits:",
+      "createdOn": "Created On:",
+      "scientificName": "Scientific name:",
+      "worldIntroduction": "World Introduction",
+      "body": {
+        "world": "World",
+        "moon": "Moon",
+        "star": "Star"
+      },
+      "dimension": "Dimension {{id}}",
+      "stats": {
+        "plays": "plays",
+        "playTime": "Time played",
+        "uses": "uses",
+        "useTime": "Time used",
+        "views": "views",
+        "visits": "visits",
+        "visitTime": "Time visited"
+      },
+      "related": {
+        "world": "Entangled Worlds",
+        "orbiter": "Orbiters"
+      },
+      "trackType": {
+        "Music": "Music",
+        "Spoken Word": "Spoken",
+        "Soundscape": "Soundscape",
+        "Other": "Other"
+      },
+      "audience": {
+        "private": "Private",
+        "shared": "Shared",
+        "public": "Public"
+      },
+      "version": {
+        "history": "Version history",
+        "viewHelp": "Tap a version to view it — read-only. The latest is always the default.",
+        "latest": "Latest",
+        "viewing": "Viewing",
+        "none": "No previous versions yet."
+      },
+      "unavailable": {
+        "generic": {
+          "missing": "Item unavailable",
+          "archived": "Item is archived",
+          "deleted": "Item was deleted",
+          "forbidden": "Item is private",
+          "privacy": "Item is private",
+          "suspended": "Item is suspended",
+          "reported": "Item has been reported",
+          "blocked": "Item is unavailable",
+          "moderated": "Item is moderated",
+          "invalid": "Item unavailable",
+          "subtitle": "This item is no longer available."
+        },
+        "orbiter": {
+          "archived": "Orbiter is archived",
+          "deleted": "Orbiter was deleted",
+          "missing": "Orbiter not found",
+          "forbidden": "Orbiter is private",
+          "privacy": "Orbiter is private",
+          "suspended": "Orbiter is suspended",
+          "reported": "Orbiter has been reported",
+          "blocked": "Orbiter unavailable",
+          "moderated": "Orbiter is moderated",
+          "invalid": "Orbiter unavailable"
+        },
+        "entangled-world": {
+          "archived": "Entangled world is archived",
+          "deleted": "Entangled world was deleted",
+          "missing": "Entangled world not found",
+          "forbidden": "Entangled world is private",
+          "privacy": "Entangled world is private",
+          "suspended": "Entangled world is suspended",
+          "reported": "Entangled world has been reported",
+          "blocked": "Entangled world unavailable",
+          "moderated": "Entangled world is moderated",
+          "invalid": "Entangled world unavailable"
+        }
+      }
+    },
     "filters": {
       "shown": "{{label}} cards shown — click to hide them",
       "hidden": "{{label}} cards hidden — click to show them",
@@ -408,27 +592,58 @@
     "resizeDrawer": "Resize drawer",
     "closeCards": "Close cards",
     "official": "Official release",
+    "cardUnavailable": "Unavailable",
     "swapOnlyHint": "Drop onto a playing stage",
     "dock": {
       "prev": "Prev",
       "prevAria": "Previous orbiter",
       "next": "Next",
       "nextAria": "Next orbiter",
-      "layout": "Layout",
-      "layoutAria": "Choose how many orbiters",
+      "options": "Options",
+      "optionsAria": "Options for this view",
       "cards": "Cards",
       "hideCards": "Hide cards",
       "showCards": "Show cards",
-      "monitorLoaded": "Orbiter {{letter}}: {{title}}",
       "monitorLoadedFallback": "loaded track",
-      "monitorEmpty": "Orbiter {{letter}} (empty)",
+      "monitorLoadedOrbiter": "loaded Orbiter",
+      "monitorLoadedWorld": "loaded World",
+      "mapLoaded": "Orbiter {{letter}}: {{title}} — show all orbiters",
+      "mapEmpty": "Orbiter {{letter}} (empty) — show all orbiters",
+      "mapSelected": "selected",
+      "mapGoLoaded": "Go to orbiter {{letter}}: {{title}}",
+      "mapGoEmpty": "Go to orbiter {{letter}} (empty)",
+      "mapSlotEmpty": "Empty",
       "orbiterCountOne": "1 orbiter",
       "orbiterCountMany": "{{count}} orbiters",
-      "leaveCollection": "Leave collection"
+      "leaveCollection": "Leave collection",
+      "startRoom": "Start room",
+      "modules": "Rack",
+      "dimensions": "Dimensions",
+      "dimensionsShort": "Dim",
+      "panel": "Panel"
+    },
+    "header": {
+      "queue": "Your queue"
+    },
+    "room": {
+      "creatingTitle": "Starting a room",
+      "creating": "Setting things up…",
+      "errorTitle": "Couldn't start the room",
+      "errorLead": "Nothing was created. You can try again.",
+      "signInRequired": "Please sign in to start a room.",
+      "generic": "Something went wrong. Please try again."
     },
     "stage": {
       "emptyHint": "Drop a card here, or double-tap one to load",
-      "removeFromStage": "Remove orbiter from stage {{number}}"
+      "dimension": "Dimension {{id}}"
+    },
+    "menu": {
+      "untitled": "Untitled",
+      "openTrack": "Open Audio Page",
+      "openOrbiter": "Open Orbiter Page",
+      "openWorld": "Open World Page",
+      "removeFromCollection": "Remove from collection",
+      "removeFromQueue": "Remove from queue"
     },
     "notPlayable": {
       "title": "Nothing here can be played yet",
@@ -443,10 +658,1011 @@
       "shrinkBodyMany": "This drops {{count}} loaded orbiters.",
       "cancel": "Cancel",
       "continue": "Continue"
+    },
+    "offline": {
+      "title": "Offline downloads",
+      "download": "Download for offline",
+      "downloading": "Downloading for offline",
+      "downloaded": "Available offline",
+      "finish": "Finish downloading",
+      "cancel": "Cancel",
+      "remove": "Remove download",
+      "ready": "Ready",
+      "partial": "Unfinished",
+      "resolving": "Working out what to download…",
+      "progress": "{{done}} of {{total}} files",
+      "usage": "{{used}} of your {{allowed}}",
+      "browserUsage": "{{used}} in this browser",
+      "collectionCount": "{{count}} of {{max}} collections",
+      "rowDetail": "{{tracks}} audios · {{size}}",
+      "untitledCollection": "Untitled collection",
+      "noCollection": "Open a collection to download it for offline.",
+      "capCollections": "You can keep {{max}} collections offline. Remove one to download another.",
+      "capBytes": "You have used all {{allowed}} of your offline space. Remove a collection to make room.",
+      "skipped_one": "{{count}} card could not be downloaded and will need a connection.",
+      "skipped_other": "{{count}} cards could not be downloaded and will need a connection.",
+      "caveat": "Downloads live in this browser only. Clearing your browsing data removes them.",
+      "capNothing": "Nothing in this collection can be downloaded — its cards need a connection to play.",
+      "interface": "Storing the interface…",
+      "evicted": "Storage reclaimed",
+      "evictedDetail": "This browser freed the space it was using. The collection has to be downloaded again to play offline.",
+      "redownload": "Download again",
+      "qualityTitle": "Download for offline",
+      "qualityQuestion": "Which copy would you like to keep?",
+      "qualityCompressed": "Compressed",
+      "qualityLossless": "Lossless",
+      "measuring": "Checking sizes…",
+      "capWouldNotFit": "This needs {{required}}. Remove {{shortBy}} to make room.",
+      "wouldFree": "{{name}} — frees {{size}}",
+      "qualityCompressedSpec": "Compressed · MP3 320 kbps",
+      "qualityLosslessSpec": "Lossless · WAV 16-bit 44.1 kHz",
+      "qualityNote": "Lossless only where the track has it."
+    },
+    "local": {
+      "badge": "local",
+      "onThisMachine_one": "{{count}} on this machine",
+      "onThisMachine_other": "{{count}} on this machine",
+      "missingCount_one": "{{count}} missing",
+      "missingCount_other": "{{count}} missing",
+      "analysing": "analysing your files · {{index}} of {{total}}",
+      "analysingBadge": "{{percent}} %",
+      "tempoBadge": "{{bpm}} BPM",
+      "missingBadge": "missing",
+      "waitingBadge": "waiting for permission",
+      "failedBadge": "couldn't read",
+      "deferredBadge": "analyses when staged",
+      "addFiles": "Add files from this machine",
+      "manageFiles": "Manage the files on this machine",
+      "dropHint": "Drop audio files here",
+      "permissionBanner_one": "{{count}} file needs permission again",
+      "permissionBanner_other": "{{count}} files need permission again",
+      "allowAccess": "Allow access",
+      "skipped_one": "{{count}} file skipped: {{reasons}}.",
+      "skipped_other": "{{count}} files skipped: {{reasons}}.",
+      "reasonAiffDeclined": "not converted: {{names}}",
+      "reasonAiffCompressed": "compressed AIFF can't be played: {{names}}",
+      "reasonUnsupported_one": "one audio format is not supported yet",
+      "reasonUnsupported_other": "{{count}} audio formats are not supported yet",
+      "reasonNotAudio_one": "one was not audio",
+      "reasonNotAudio_other": "{{count}} were not audio",
+      "reattached_one": "{{count}} missing file found again.",
+      "reattached_other": "{{count}} missing files found again.",
+      "linked_one": "“{{title}}” is already on this machine — added to this collection without a second copy.",
+      "linked_other": "{{count}} of these are already on this machine — added to this collection without a second copy.",
+      "alreadyHere_one": "That file is already in this collection.",
+      "alreadyHere_other": "Those {{count}} files are already in this collection.",
+      "addedToCollection_one": "{{count}} file added to this collection.",
+      "addedToCollection_other": "{{count}} files added to this collection.",
+      "leftCollection_one": "“{{title}}” left this collection. It stays on this machine — it is in {{count}} other collection.",
+      "leftCollection_other": "“{{title}}” left this collection. It stays on this machine — it is in {{count}} other collections.",
+      "menu": {
+        "locate": "Locate this file…",
+        "searchFolder": "Search a folder…",
+        "showPath": "Show last known path",
+        "removeFromCollection": "Remove from this collection",
+        "remove": "Remove from library",
+        "analyseNow": "Analyse now",
+        "analyseAgain": "Analyse again"
+      },
+      "lastKnownPath": "Last known: {{path}}",
+      "noKnownPath": "No path is known for this file on this browser.",
+      "aiffDialog": {
+        "title_one": "Play this AIFF as a WAV copy?",
+        "title_other": "Play these {{count}} AIFF files as WAV copies?",
+        "lead_one": "This browser can't play AIFF, so we'll make a WAV copy of the file for playback. The original file stays untouched.",
+        "lead_other": "This browser can't play AIFF, so we'll make a WAV copy of each file for playback. The original files stay untouched.",
+        "more": "and {{count}} more",
+        "convert_one": "Make a WAV copy",
+        "convert_other": "Make WAV copies",
+        "skip_one": "Skip it",
+        "skip_other": "Skip them"
+      },
+      "missingDialog": {
+        "title_one": "{{count}} missing file",
+        "title_other": "{{count}} missing files",
+        "lead": "The library remembers them; the disk no longer has them there.",
+        "locate": "Locate",
+        "searchAll_one": "Search a folder for it…",
+        "searchAll_other": "Search a folder for all {{count}}…",
+        "found_one": "{{found}} of {{searched}} found in that folder.",
+        "found_other": "{{found}} of {{searched}} found in that folder.",
+        "noneFound": "None of them is in that folder."
+      },
+      "roomRefused": "Files from this machine can't join a room. Clear them from the stages first.",
+      "roomDropRefused": "A room can't play files from this machine.",
+      "notReady": "This file isn't ready to play yet.",
+      "removed": "“{{title}}” removed from the library.",
+      "granted_one": "{{count}} file re-opened.",
+      "granted_other": "{{count}} files re-opened.",
+      "grantedNone": "No files were re-opened. They stay in the library, greyed.",
+      "noShare": "A file from this machine has no page to share.",
+      "copyingBadge": "copying {{percent}} %",
+      "sessionOnlyBadge": "this session only",
+      "keptHere": "{{size}} kept in this browser",
+      "copyExplained": "Your files are copied into this browser so they are still here next time. They stay on this machine — nothing is uploaded.",
+      "removedWithCopy": "“{{title}}” removed. Its copy in this browser is deleted too.",
+      "noRoom": "There is no room left in this browser. “{{title}}” plays now, but it will not be here next time.",
+      "sessionOnlyExplained": "This browser could not keep a copy. “{{title}}” plays now, but it will not be here next time.",
+      "removedCopyStayed": "“{{title}}” removed from the library, but its copy could not be deleted from this browser yet."
+    },
+    "orchidea": {
+      "open": "Ask Orchidea",
+      "placeholder": "Ask Orchidea…",
+      "inputLabel": "Message to Orchidea",
+      "send": "Send",
+      "stop": "Stop",
+      "close": "Close",
+      "newConversation": "New conversation",
+      "model": "Model",
+      "creditsSpent_one": "{{n}} credit spent",
+      "creditsSpent_other": "{{n}} credits spent",
+      "modelPriceCredits_one": "{{n}} credit",
+      "modelPriceCredits_other": "{{n}} credits",
+      "modelPriceUpTo": "up to {{n}}",
+      "modelCostUnit": "per request",
+      "costDetails": "Show cost details",
+      "titlePlaceholder": "New conversation",
+      "creditsLeft_one": "{{n}} credit left",
+      "creditsLeft_other": "{{n}} credits left",
+      "getCredits": "Get credits",
+      "costSteps_one": "{{n}} step",
+      "costSteps_other": "{{n}} steps",
+      "costCredits_one": "{{n}} credit",
+      "costCredits_other": "{{n}} credits",
+      "costHeld": "held {{held}}, {{back}} back",
+      "insufficientCredits_one": "A {{model}} request needs up to {{cap}} credit held while it runs. You have {{balance}}.",
+      "insufficientCredits_other": "A {{model}} request needs up to {{cap}} credits held while it runs. You have {{balance}}.",
+      "useModel": "Use {{model}} (~{{typical}})",
+      "undo": "Undo this request",
+      "undone": "Undone",
+      "outcome": {
+        "cancelled": "Stopped.",
+        "refused": "The model declined this request.",
+        "max_tokens": "The answer ran too long and was cut short.",
+        "step_limit": "Stopped at the limit for one request; what it did stays. Ask again to go on."
+      },
+      "undoUnavailable": "This request can no longer be undone here.",
+      "thinking": "Thinking",
+      "done": "Done",
+      "loadingConversations": "Loading conversations",
+      "needsOk": "Needs your OK",
+      "allow": "Allow",
+      "skip": "Skip",
+      "hello": "Hi **{{name}}**!",
+      "helloNoName": "Hi!",
+      "intro": "What shall we change in this Orbiter?",
+      "suggestionsLabel": "Suggestions",
+      "unavailable": "Orchidea is not available on your plan.",
+      "ratingThanks": "Thanks for telling us.",
+      "answerActions": "Answer actions",
+      "copy": "Copy",
+      "copied": "Copied",
+      "minimize": "Minimise",
+      "menu": "Conversations menu",
+      "conversations": "Your conversations",
+      "keepConversations": "Keep my conversations",
+      "back": "Back",
+      "noConversations": "No saved conversations here yet.",
+      "untitled": "Untitled",
+      "conversationsCap": "Only the latest {{n}} conversations are kept.",
+      "deleteConversation": "Delete conversation",
+      "renameHint": "Double-click to rename",
+      "renameLabel": "Conversation name",
+      "showMore": "Show older conversations",
+      "deleteTitle": "Delete this conversation?",
+      "deleteBody": "It is deleted for good, with everything in it.",
+      "delete": "Delete",
+      "cancel": "Cancel",
+      "remembersFrom": "Orchidea remembers from here",
+      "sendConversation": "Send this conversation",
+      "rating": "Rate this conversation",
+      "ratingUp": "Good answer",
+      "ratingDown": "Not a good answer",
+      "noteLabel": "A note for the team",
+      "notePlaceholder": "What went right or wrong (optional)",
+      "sent": "Sent. Thank you for helping improve Orchidea.",
+      "working": "Working",
+      "workingCount": "Working · {{n}}",
+      "changes_one": "{{n}} change",
+      "changes_other": "{{n}} changes",
+      "noChanges": "No changes",
+      "undoFailed": "Could not undo: {{message}}",
+      "loadFailed": "Orchidea could not load.",
+      "retry": "Try again",
+      "creditsTitle": "Credits",
+      "creditsInfo": "About your credits",
+      "creditsDetailsTitle": "Your credits",
+      "buyCredits": "Get credits",
+      "resize": "Resize the Orchidea panel",
+      "status": {
+        "asleep": "resting",
+        "idle": "here",
+        "listening": "listening",
+        "thinking": "thinking",
+        "acting": "changing",
+        "asking": "needs your OK",
+        "done": "done"
+      },
+      "errors": {
+        "INSUFFICIENT_CREDITS": "There are not enough credits left for this model.",
+        "NOTICE_REQUIRED": "Accept the notice above first.",
+        "NOTICE_CHANGED": "The notice has changed. Read it again before you start.",
+        "NOTICE_UNAVAILABLE": "The notice could not load. Try again in a moment.",
+        "RATE_LIMITED": "Too many requests in a row. Wait a moment and try again.",
+        "TURN_IN_FLIGHT": "Another request is still running.",
+        "PROVIDER_REFUSED": "The model could not answer this time. Try again.",
+        "BUSY": "A request or an undo is already running.",
+        "CONVERSATION_STALE": "This conversation changed in another tab or device, so it was reloaded. Send your message again.",
+        "CONVERSATION_FULL": "This conversation is full. Start a new conversation.",
+        "CONVERSATION_LOAD": "The conversation could not load. Try again in a moment.",
+        "CONVERSATION_DELETE": "The conversation could not be deleted. Try again in a moment.",
+        "CONVERSATION_RENAME": "The new name could not be saved. Try again in a moment.",
+        "KEEP_FAILED": "The setting could not be saved. Try again in a moment.",
+        "SHARE_FAILED": "It could not be shared. Try again in a moment.",
+        "SHARE_CHANGED": "The words about sharing have changed. Read them again before you send.",
+        "NOT_SHAREABLE": "This conversation cannot be shared: it is about someone else's Orbiter.",
+        "SHARING_UNAVAILABLE": "Sharing is not available right now."
+      },
+      "errorUnknown": "Something went wrong: {{message}}"
+    },
+    "title": "Orbiter Studio",
+    "untitled": "Untitled Orbiter",
+    "stepsLabel": "Studio steps",
+    "stepOf": "Step {{index}} of {{count}}",
+    "steps": {
+      "instrument": "Sound",
+      "visual": "Visuals",
+      "release": "Release"
+    },
+    "stepNotes": {
+      "instrument": "Modules and axes",
+      "release": "Cover, name and sharing"
+    },
+    "undo": "Undo",
+    "redo": "Redo",
+    "save": "Save",
+    "fullscreen": "Full screen",
+    "more": "More",
+    "toggleStudio": "Studio",
+    "resizeDock": "Resize the studio panel",
+    "phoneNote": {
+      "title": "The Studio works best on a computer",
+      "body": "You can edit here, but a phone has less memory: a big Orbiter may make the page reload. Your work is saved as you go.",
+      "ok": "Got it",
+      "hide": "Don't show again"
+    },
+    "status": {
+      "saved": "All changes saved",
+      "unsaved": "Unsaved changes",
+      "saving": "Saving…",
+      "failed": "Save failed"
+    },
+    "previewMenu": {
+      "previewAudio": "Preview audio",
+      "previewAudioHint": "Choose the audio to preview in this Orbiter.",
+      "previewWorld": "World Preview",
+      "previewWorldHint": "Select the world to preview in this Orbiter.",
+      "trackPicker": {
+        "selectTrack": "Select an audio to preview",
+        "searchTracks": "Search audios to preview…",
+        "searching": "Searching audios…",
+        "noTracksFound": "No audios found.",
+        "suggestedTracks": "Suggested audios",
+        "searchResults": "Search results",
+        "clear": "Clear selected track"
+      },
+      "worldPicker": {
+        "selectEntangledWorld": "Select an Entangled World to preview",
+        "searchEntangledWorlds": "Search Entangled Worlds to preview…",
+        "loading": "Loading...",
+        "noEntangledWorldsFound": "No Entangled Worlds found.",
+        "availableWorlds": "Available Worlds",
+        "searchResults": "Search Results",
+        "clear": "Clear selected world"
+      },
+      "noAudio": "No audio",
+      "chooseAudio": "Choose preview audio",
+      "noAudioDetail": "Choose the audio this Orbiter plays."
+    },
+    "release": {
+      "pictureRefused": {"title": "This picture wasn't kept.", "flaggedFor": "It was flagged for {{categories}}.", "mistake": "Think this is a mistake? Write to support@plantasia.space.", "flagged": {"sexual": "sexual content", "minors": "content involving minors", "violence": "violence", "selfHarm": "self-harm", "other": "harmful content"}},
+      "releaseOrbiter": "Release Orbiter",
+      "releaseChanges": "Release Changes",
+      "blocked": {
+        "name": "Give the Orbiter a name above before releasing.",
+        "cover": "Give the Orbiter a cover above before its first release.",
+        "permission": "Only the owner and publishers can release this Orbiter.",
+        "rack": "The rack is not ready to release yet: check its modules in Instrument.",
+        "trackPlace": "Only World dimension I holds the Audio player: remove it from II or III in Instrument.",
+        "firstInstrument": "World I needs an instrument: add one in Instrument.",
+        "audioPlace": "This Orbiter plays Audio, so World II and III take effects only: remove their instruments in Instrument.",
+        "unmapped": "Map the X, Y and Z knobs of every dimension that is on before releasing:"
+      },
+      "orchidea": {
+        "prompt": "Help me get this Orbiter ready to release. Still missing:",
+        "fix": "Fix with Orchidea"
+      },
+      "readiness": "Orbiter Readiness",
+      "complete": "Complete",
+      "check": {
+        "name": "Name",
+        "cover": "Cover",
+        "instrument": "Instrument",
+        "rack": "Rack rules",
+        "knobs": "Knobs mapped",
+        "permission": "Permission"
+      },
+      "sessionUnreadable": "This Orbiter's saved sound or look cannot be read here, so changes to them are not saved.",
+      "rackRecordRequired": "This Orbiter has no saved sound to release yet. Add a module, let it save, then release.",
+      "loadFailed": "This Orbiter could not be loaded, so it cannot be released here.",
+      "noOrbiter": "Open a saved Orbiter to release it.",
+      "loading": "Loading the Orbiter…",
+      "failed": "The Orbiter could not be released.",
+      "unmapped": {
+        "turnOff": "Or turn {{dimensions}} off: a dimension that is off needs no mapped knobs.",
+        "where": "{{body}}, dimension {{dimension}}",
+        "knobs": "knobs {{axes}}"
+      },
+      "sharing": {
+        "collaboration": "Collaboration",
+        "addXplorers": "Add xPlorers",
+        "rolesReadOnly": "Only the owner and editors can change who works on this.",
+        "viewersHeading": "Viewers",
+        "publishersHeading": "Publishers",
+        "editorsHeading": "Editors",
+        "removeCollaborator": "Remove collaborator",
+        "generalAccess": "General Access",
+        "generalAccessOwnerOnly": "Only the owner can change who can reach this.",
+        "accessLabel": "Access",
+        "accessRestricted": "Restricted",
+        "accessAnyone": "Anyone with the link",
+        "roleLabel": "Role",
+        "sharingRuleTitle": "Public audio can use private or shared Worlds, Orbiters, and Collections.",
+        "sharingRuleSubtitle": "Audio visibility is the main rule for sharing.",
+        "sharingGuideLink": "Learn more about sharing rules",
+        "roles": {
+          "viewer": "Viewer",
+          "publisher": "Publisher",
+          "editor": "Editor"
+        },
+        "searchPlaceholder": "Search xPlorers...",
+        "noResults": "No xPlorers found",
+        "suggested": "Suggested xPlorers",
+        "searchResults": "Search Results",
+        "searching": "Searching..."
+      },
+      "limitReached": "Orbiter creation limit reached for your plan.",
+      "fields": {
+        "name": "Orbiter Name",
+        "description": "Description",
+        "namePlaceholder": "Enter an orbiter name (max {{max}} chars)",
+        "nameRequired": "An Orbiter needs a name.",
+        "nameChars": "Use letters, numbers, spaces, hyphens or underscores.",
+        "nameChecking": "Checking availability…",
+        "nameAvailable": "Name is available",
+        "nameTaken": "Name is not available",
+        "nameProtected": "This orbiter name is protected and cannot be used.",
+        "cropper": {
+          "title": "Crop image",
+          "apply": "Apply crop",
+          "cancel": "Cancel",
+          "reset": "Reset",
+          "zoom": "Zoom",
+          "rotate": "Rotate",
+          "regenerate": "Regenerate",
+          "flipLabel": "Flip",
+          "flipHorizontal": "Flip horizontal",
+          "flipVertical": "Flip vertical",
+          "mirrorLabel": "Mirror",
+          "mirrorModeImage": "Mode: image space",
+          "mirrorModeViewport": "Mode: viewport space",
+          "toggleMirrorSpace": "Toggle mirror space",
+          "mirrorVert": "Mirror vertically",
+          "mirrorHoriz": "Mirror horizontally",
+          "mirrorDiagRight": "Mirror 45 degrees up-right",
+          "mirrorDiagLeft": "Mirror 45 degrees up-left",
+          "sourceLabel": "Image source",
+          "regenerateFailed": "Regenerate failed. Please try again.",
+          "regenerateEmpty": "No image returned from regenerate.",
+          "regenerateLoadFailed": "Failed to load new image. Please try again.",
+          "applyFailed": "Could not save this crop. Please try again, or pick another image.",
+          "imageLoadFailed": "Could not load this image."
+        },
+        "coverPlaceholderTitle": "Drop or choose an image",
+        "coverPlaceholderSubtitle": "PNG, JPG or WEBP · minimum {{min}}×{{min}}px",
+        "regenerateName": "Regenerate name",
+        "uploader": {
+          "uploading": "Uploading...",
+          "regenerating": "Regenerating...",
+          "regenerateImage": "Regenerate image",
+          "stopRegeneration": "Stop regeneration",
+          "removeImage": "Remove image",
+          "fileTooLarge": "File is larger than {maxMb} MB"
+        },
+        "source": "Source",
+        "sources": {
+          "plantae": "Plantae",
+          "fungi": "Fungi",
+          "animalia": "Animalia"
+        },
+        "stopName": "Stop"
+      }
+    },
+    "modules": {
+      "in": "in",
+      "out": "out",
+      "position": "{{index}} of {{count}}",
+      "actions": "Module actions",
+      "moveEarlier": "Move earlier",
+      "moveLater": "Move later",
+      "replace": "Replace with",
+      "docs": "Docs",
+      "remove": "Remove module",
+      "add": "Add module",
+      "addMidi": "MIDI module",
+      "addAudioEffect": "Audio effect",
+      "addBodyAxes": "Body axes",
+      "bodyAxesHint": "The World's and Moon's axes, for this dimension's to drive",
+      "addInstrument": "Instrument",
+      "addSource": "Instrument or effect",
+      "dropsNotes": "Removes the MIDI modules in front",
+      "dropsBand": "Makes the Orbiter Audio: removes the instruments in II and III",
+      "trackInFirstOnly": "Plays the track: World I only",
+      "dropRemoveTitle": "Remove {{from}}?",
+      "dropRemoveBody": "The MIDI modules in front of it play into it, so they are removed too: {{notes}}. Undo brings them back.",
+      "dropRemove": "Remove all",
+      "full": "All three slots filled",
+      "pickerTitle": "Modules that fit here",
+      "replaceTitle": "Modules that fit this slot",
+      "latency": "Adds ≈ {{ms}} ms",
+      "latencyNone": "No added delay",
+      "filter": "Filter modules",
+      "noMatch": "No module matches",
+      "noneFit": "No other module fits here",
+      "effect": "Effect",
+      "generator": "Generator",
+      "midi": "MIDI effect",
+      "laneBudget": "More notes than the instrument has voices ({{max}})",
+      "midiFull": "{{max}} MIDI effects already",
+      "generatorThere": "One generator already",
+      "parameters": "{{count}} parameters",
+      "parameters_one": "{{count}} parameter",
+      "oneGroupFirst": "One — one-knob modules",
+      "oneGroup": "One",
+      "power": "Power",
+      "unlockReason": "Streamed",
+      "unlockAction": "Load full track",
+      "unlockBusy": "Loading…",
+      "firstChoice": {
+        "title": "What does this Orbiter play?",
+        "audio": "Audio",
+        "audioText": "Plays an audio you choose and shapes it as it orbits.",
+        "notes": "Notes",
+        "notesText": "A digital instrument played by note generators or MIDI."
+      },
+      "switchNotesTitle": "Switch to Notes?",
+      "switchNotesBody": "{{from}} leaves World I and {{to}} takes its place. Your effects, axes and the other bodies stay as they are. The preview audio is kept for when you switch back.",
+      "switchNotes": "Switch to Notes",
+      "switchAudioTitle": "Switch to Audio?",
+      "switchAudioBody": "These leave the World, because they only play an instrument: {{leaving}}. Effects, axes and the other bodies stay. Undo brings them back.",
+      "switchAudio": "Remove and switch",
+      "playsAudio": "Plays Audio",
+      "playsNotes": "Plays Notes",
+      "changeKind": "Change"
+    },
+    "dimensions": {
+      "in": {
+        "world": "MIDI in",
+        "moon": "sends from the World",
+        "star": "World + Moon return"
+      },
+      "out": {
+        "world": "to the Star, and sent to the Moon",
+        "moon": "return to the Star",
+        "star": "out"
+      },
+      "view": {
+        "all": "All bodies",
+        "overview": "Overview",
+        "allShort": "All"
+      },
+      "views": "Dimensions view",
+      "routingOf": "How the dimensions are wired",
+      "empty": "no modules yet",
+      "instrument": "instrument",
+      "send": "send",
+      "channel": { "level": "Level", "solo": "Solo", "send": "Send", "moon": "Moon {{id}}" },
+      "return": "return",
+      "silent": "no send · silent",
+      "soloNote": "solo {{ids}}",
+      "silentReturn": "return · silent",
+      "moonSilentNote": "no modules · nothing returns",
+      "kept": "kept · goes nowhere",
+      "absent": "no Moon",
+      "off": "off",
+      "direct": "direct",
+      "mainMix": "Main mix",
+      "sendCount": "{{count}} sends",
+      "sendCountLive": "{{live}} of {{count}} sends",
+      "sendCountNone": "no sends",
+      "latencyTotal": "Latency ≈ {{ms}} ms",
+      "latencyBody": "{{body}} +{{ms}} ms",
+      "dry": "dry",
+      "dimension": "Dimension {{id}}",
+      "alwaysOnHint": "{{id}} is always on",
+      "enableFirst": "enable {{id}} first",
+      "disableFirst": "switch off {{id}} first"
     }
   },
   "camera": {
-    "orbitMoon": "Orbit the moon",
-    "orbitWorld": "Orbit the world"
+    "body": {
+      "world": "World",
+      "moon": "Moon",
+      "star": "Star"
+    },
+    "bodies": "Bodies"
+  },
+  "room": {
+    "signInRequired": "Sign in to join this room...",
+    "score": {
+      "section": "Section {{number}}",
+      "progress": "Score sections",
+      "free": "Everything reachable",
+      "hold": "Hold the score",
+      "release": "Let the score run",
+      "freeOn": "on",
+      "freeOff": "off",
+      "chat": "Room chat",
+      "more": "More score controls",
+      "next": "next",
+      "roll": "Deal a new hand"
+    },
+    "deck": {
+      "holders": "Who can play this orbiter"
+    },
+    "waiting": {
+      "kicker": "WAITING ROOM",
+      "you": "you",
+      "host": "host",
+      "decks": "{{count}} decks",
+      "inviteHeadline": "invite someone to play",
+      "waitingForHeadline": "waiting for {{count}} more",
+      "everyoneHereHeadline": "everyone's here",
+      "listeningHeadline": "you're listening in",
+      "alreadyHereHeadline": "you're already in this room in another tab",
+      "inviteListener": "the seats are taken — invite someone to listen",
+      "codeCopy": "copy the code",
+      "copyLink": "copy link",
+      "copied": "copied",
+      "shareRoom": "share room",
+      "shareHint": "post it — the code is on the picture",
+      "shareAction": "share",
+      "saveAction": "download image",
+      "storyInvite": "let's play",
+      "storyCodeLabel": "join with the code",
+      "openSeat": "open seat",
+      "listenersLabel": "waiting to play",
+      "start": "start",
+      "hostStarts": "{{name}} starts when everyone's here",
+      "waitingToStart": "waiting for the room to start…",
+      "ready": "i'm ready",
+      "readyYes": "you're ready",
+      "readyBadge": "ready",
+      "readyWaiting": "waiting for everyone to be ready…",
+      "readyAlone": "you're ready — waiting for someone to join",
+      "leave": "leave",
+      "skippedItems_one": "{{count}} item isn't included — you don't have access to it.",
+      "skippedItems_other": "{{count}} items aren't included — you don't have access to them.",
+      "availabilityHint": "open as a public jam",
+      "availabilityFailed": "that didn't save — check your connection and try again",
+      "matchmakingHeadline": "someone may arrive"
+    },
+    "card": {
+      "follow": "follow",
+      "following": "following",
+      "followers": "followers",
+      "followingCount": "following"
+    },
+    "presence": {
+      "someone": "Someone",
+      "left": "{{name}} left the room.",
+      "back": "{{name}} is back.",
+      "joined": "{{name}} joined the room."
+    }
+  },
+  "offlineLibrary": {
+    "title": "Downloads",
+    "browserUsage": "{{used}} in this browser",
+    "loading": "Reading your downloads…",
+    "untitled": "Untitled collection",
+    "itemCount_one": "{{count}} audio",
+    "itemCount_other": "{{count}} audios",
+    "ready": "Ready offline",
+    "partial": "Partly downloaded",
+    "evicted": "Storage reclaimed",
+    "updateAvailable": "Update available",
+    "redownload": "Download again",
+    "remove": "Remove from offline",
+    "refresh": "Check again",
+    "empty": "Nothing is downloaded yet. Open a collection and download it to play it with no connection.",
+    "update": "Update",
+    "open": "Open",
+    "more": "More",
+    "storageUsed": "{{used}} of {{max}}",
+    "qualityCompressed": "Compressed",
+    "qualityLossless": "Lossless",
+    "newItems_one": "{{count}} new item",
+    "newItems_other": "{{count}} new items",
+    "frees": "frees {{size}}"
+  },
+  "localFiles": {
+    "title": "Local files",
+    "measuring": "Measuring what this machine is holding…",
+    "usage_one": "{{used}} on this machine, across {{count}} file kept here",
+    "usage_other": "{{used}} on this machine, across {{count}} files kept here",
+    "caption_one": "{{count}} file · {{size}}",
+    "caption_other": "{{count}} files · {{size}}",
+    "fileCount_one": "{{count}} file",
+    "fileCount_other": "{{count}} files",
+    "noCollection": "No collection",
+    "inlineScope": "Outside a collection",
+    "deletedCollection": "Deleted collection",
+    "unnamedCollection": "A collection this browser cannot reach",
+    "noAccessCollection": "A collection this account cannot open",
+    "signInCollection": "A collection that needs you signed in",
+    "namelessCollection": "A collection with no name",
+    "view": "View",
+    "viewAll": "Everything",
+    "viewCollections": "By collection",
+    "selected_one": "{{count}} of {{total}} selected",
+    "selected_other": "{{count}} of {{total}} selected",
+    "remove": "Remove from device",
+    "removeShort": "Remove",
+    "takeOut": "Take out of {{name}}",
+    "addToCollection": "Add to this collection",
+    "addToNamed": "Add to {{name}}",
+    "cancel": "Cancel",
+    "resize": "Resize the panel",
+    "close": "Close",
+    "emptyScopeLead": "Clear out a whole group:",
+    "column": {
+      "name": "Name",
+      "artist": "Artist",
+      "collections": "Collections",
+      "size": "Size",
+      "added": "Date added",
+      "addedShort": "Date",
+      "kind": "Kind",
+      "state": "State"
+    },
+    "state": {
+      "ready": "kept here",
+      "copying": "keeping a copy",
+      "analysing": "analysing",
+      "deferred": "analyses when staged",
+      "session-only": "this session only",
+      "missing": "missing",
+      "permission": "needs permission",
+      "failed": "couldn't read"
+    },
+    "confirm": {
+      "title_one": "Remove {{count}} file from this device?",
+      "title_other": "Remove {{count}} files from this device?",
+      "body_one": "This frees {{size}} here. The original on your disk is untouched — nothing was ever uploaded — and adding it again brings it back, with its waveform built afresh.",
+      "body_other": "This frees {{size}} here. The originals on your disk are untouched — nothing was ever uploaded — and adding them again brings them back, with their waveforms built afresh."
+    },
+    "emptyScope": {
+      "title": "Empty “{{name}}”?",
+      "body_one": "{{count}} file leaves this collection, freeing up to {{size}}. If it is also in another collection it stays on this machine for that one. Your own files on disk are untouched.",
+      "body_other": "{{count}} files leave this collection, freeing up to {{size}}. Any of them that is also in another collection stays on this machine for that one. Your own files on disk are untouched.",
+      "confirm": "Empty it"
+    },
+    "emptyNoCollection": {
+      "title_one": "Remove {{count}} file from this device?",
+      "title_other": "Remove {{count}} files from this device?",
+      "body_one": "It belongs to no collection, so it leaves this device, freeing {{size}}. The original on your disk is untouched — nothing was ever uploaded — and adding it again brings it back, with its waveform built afresh.",
+      "body_other": "These belong to no collection, so all {{count}} of them leave this device, freeing {{size}}. The originals on your disk are untouched — nothing was ever uploaded — and adding them again brings them back, with their waveforms built afresh."
+    },
+    "empty": {
+      "title": "This device is holding nothing",
+      "description": "Files you drop into a collection are kept here so they are still there after a reload. None are yet."
+    },
+    "takeOutDialog": {
+      "title_one": "Take {{count}} file out of “{{name}}”?",
+      "title_other": "Take {{count}} files out of “{{name}}”?",
+      "body_one": "It stays on this machine for any other collection that holds it. If it is in no other collection it is removed from the device, and its space comes back.",
+      "body_other": "They stay on this machine for any other collection that holds them. One that is in no other collection is removed from the device, and its space comes back.",
+      "confirm": "Take them out"
+    },
+    "duplicates": {
+      "title": "Some files are here more than once",
+      "lead_one": "1 file was copied once for every collection it was added to. Combining it keeps one copy and gives back {{size}}.",
+      "lead_other": "{{count}} files were copied once for every collection they were added to. Combining them keeps one copy of each and gives back {{size}}.",
+      "leadNoBytes_one": "1 file is listed once for every collection it was added to. Combining it makes it one row again.",
+      "leadNoBytes_other": "{{count}} files are listed once for every collection they were added to. Combining them makes each one row again.",
+      "review": "Review them",
+      "dialogTitle": "Files held more than once",
+      "dialogBody": "Each of these is one file on your disk that this browser copied once per collection. Combining keeps one entry that belongs to every collection it was in, with its waveform and its place on each rail. Your own files are untouched.",
+      "row": "{{copies}} copies · {{size}} comes back",
+      "conflictOrbiter": "These copies were given different orbiters. The one that stays keeps its own; the other choice is dropped.",
+      "conflictWorld": "These copies were given different worlds. The one that stays keeps its own; the other choice is dropped.",
+      "conflictBoth": "These copies were given different orbiters and different worlds. The one that stays keeps its own; the other choices are dropped.",
+      "skipped_one": "1 of these changed while this was open — in another tab, most likely — and was left alone. The list has been read again.",
+      "skipped_other": "{{count}} of these changed while this was open — in another tab, most likely — and were left alone. The list has been read again.",
+      "confirm_one": "Combine it and free {{size}}",
+      "confirm_other": "Combine {{count}} files and free {{size}}",
+      "confirmNoBytes_one": "Combine it",
+      "confirmNoBytes_other": "Combine {{count}} files"
+    }
+  },
+  "editForbidden": {
+    "title": "Orbiter Not Found",
+    "description": "The orbiter you're looking for doesn't exist or you don't have permission to edit it.",
+    "back": "Go Back",
+    "createNew": "Create New Orbiter"
+  },
+  "moduleEmbed": {
+    "play": "Play",
+    "stop": "Stop",
+    "power": "Power",
+    "sources": "Sound to play",
+    "source": {
+      "piano": "Piano",
+      "drums": "Drums",
+      "pad": "Pad",
+      "chords": "Chords",
+      "track": "Track",
+      "file": "Your file",
+      "tone": "Tone",
+      "hits": "Hits"
+    },
+    "loading": "Loading sounds…",
+    "chooseFile": "Choose file",
+    "compact": "Compact",
+    "medium": "Medium",
+    "full": "Full",
+    "defaults": "Defaults",
+    "loadFailed": "This module couldn't load here.",
+    "sourceFailed": "This sound couldn't load. Try another one.",
+    "pressPlay": "Press Play to hear it.",
+    "fileTooBig": "That file is too big to try here (100 MB at most).",
+    "fileNotAudio": "That isn't an audio file.",
+    "fileUndecodable": "This browser can't play that file.",
+    "fileCompressedAiff": "Compressed AIFF can't be played here. Save it as uncompressed AIFF or WAV.",
+    "unavailable": "This module can't be tried here yet. Open it in the Orbiter Studio."
+  },
+  "mixer": {
+    "open": "MIX",
+    "title": "Mixer",
+    "bodyLevel": "{{body}} level",
+    "dimensionLevel": "{{body}} dimension {{id}} level",
+    "sends": "Sends to the Moon",
+    "send": "Dimension {{from}} send to {{moon}} {{to}}"
+  },
+  "snapshots": {
+    "button": "Snapshots",
+    "slot": "Snapshot {{number}}",
+    "empty": "Empty",
+    "recall": "Recall snapshot {{number}}",
+    "storeTo": "Store in snapshot {{number}}",
+    "renameTo": "Rename snapshot {{number}}",
+    "nameField": "Name of snapshot {{number}}",
+    "keepName": "Keep the name",
+    "glide": "Glide",
+    "gliding": "Snapshots: gliding to {{number}}",
+    "keysRecall": "recall",
+    "keysStore": "store",
+    "standing": "Snapshots: on snapshot {{number}}",
+    "addSlot": "Add slot"
+  },
+  "keypad": {
+    "tap": "Tap",
+    "valueSource": "Value source",
+    "glideSource": "Glide source",
+    "overridden": "overridden: tap to apply again",
+    "musical": "Musical",
+    "length": "Length"
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "search": "Search shortcuts",
+    "empty": "No shortcut matches “{{query}}”.",
+    "noKey": "No key",
+    "footer": "Change them in Plantasia Space settings, under Shortcuts.",
+    "opensThis": "opens this",
+    "everyCommand": "every command",
+    "commands": "Commands",
+    "commandsSearch": "Type a command…",
+    "commandsEmpty": "No command matches."
+  },
+  "tutorials": {
+    "offer": {
+      "title": "Start with the Orbiter tutorial?",
+      "never": "Don't show the Orbiter tutorial again",
+      "later": "Not now",
+      "start": "Start tutorial"
+    },
+    "playOrbiter": {
+      "title": "Play an Orbiter",
+      "play": {
+        "title": "Play",
+        "body": "Use the transport controls to **Play**, **Pause** and **Stop**."
+      },
+      "axes": {
+        "title": "Move an axis",
+        "body": "**X** and **Y** are controlled by movement across the screen, **Z** by zoom gestures or its own control. You can also use the knobs directly. Double-click or double-tap a knob to reset one axis to its equilibrium."
+      },
+      "waveform": {
+        "title": "The waveform",
+        "body": "Open the **Playback** panel to work with the waveform: zoom in and out, seek to a position, set loop regions. Looping remains available across all panels."
+      },
+      "playSurface": {
+        "title": "The play surface",
+        "body": "A Notes Orbiter is played from the play surface, in the **Playback** panel."
+      },
+      "pianoRoll": {
+        "title": "The piano roll",
+        "body": "A Notes Orbiter is played from the play surface, in the **Playback** panel. **The piano roll** comes first: it plays the instrument of the dimension in focus."
+      },
+      "dimensions": {
+        "title": "Dimensions",
+        "body": "Each Orbiter has up to three dimensions, **I**, **II** and **III**. Each one has its own modules and its own mapping of X, Y and Z, so the same axes do different things in each. On a computer, the keys **1**, **2** and **3** switch between them."
+      },
+      "tilt": {
+        "title": "Tilt to play",
+        "body": "Sensors let you play an Orbiter by **tilting a phone**. Open the **Sensors** panel and press the hexagon under an axis knob: the **sensor switch**. The first time, the phone asks for permission to use motion."
+      },
+      "midi": {
+        "title": "A MIDI controller",
+        "body": "Press **M** (or **MIDI** in the **⋯** menu) to open MIDI learn. Click a control, then move the knob or press the pad you want on it. Press **M** again, or **Exit**, to play."
+      },
+      "world": {
+        "title": "The world's exoplanet moves it",
+        "body": "In the **Cosmic LFO** panel, **Rate in** can come from a value of the Entangled World's exoplanet (Cosmic LFO, Stellar Luminosity, Frequency, Mass). A world value only appears when the world carries it."
+      },
+      "bodies": {
+        "title": "The bodies",
+        "body": "An Orbiter has three bodies, each a group of up to three tracks: its dimensions **I**, **II** and **III**. The **World** is where the sound is made, the **Moon** the effects the World sends to, the **Star** where everything meets before you hear it."
+      }
+    },
+    "runner": {
+      "next": "Next",
+      "back": "Back",
+      "finish": "Finish",
+      "skip": "Skip tutorial",
+      "close": "Close, and continue later",
+      "yourTurn": "Your turn",
+      "startFailed": "Couldn't start the tutorial. Try again from the Tutorials page."
+    },
+    "guide": "Read the guide",
+    "firstOrbiter": {
+      "title": "Release an Orbiter",
+      "start": {
+        "title": "Start a new Orbiter"
+      },
+      "instrument": {
+        "title": "Choose what it plays",
+        "body": "The empty rack asks **What does this Orbiter play?** Pick **Audio**: the Orbiter plays an audio you choose.",
+        "bodySlot": "Press the empty **Instrument** slot and pick the **Audio player**."
+      },
+      "effect": {
+        "title": "Add an effect",
+        "body": "Press the **Audio effect** slot after the Audio player. Under **One — one-knob modules**, pick **Reverb**: the One Reverb, a whole reverb on a single **Amount** knob."
+      },
+      "mapAxis": {
+        "title": "Map it to an axis · 1/3",
+        "body": "Press **Map** in the **Mappings** column. The **X** axis on the stage turns red: it is the axis you are mapping. Touch **Y** or **Z** on the stage to map one of those instead."
+      },
+      "mapParameter": {
+        "title": "Map it to an axis · 2/3",
+        "body": "Every control in the rack now shows a **map** badge. Press the One Reverb's **Amount**."
+      },
+      "mapRange": {
+        "title": "Map it to an axis · 3/3",
+        "body": "The mapping appears in the column as **X · Amount**, with three values: **min** (−70 %), **equil** (0 %) and **max** (70 %). Drag **min**, **equil** and **max** in the mapping to set how far the axis takes the control and where it rests."
+      },
+      "play": {
+        "title": "Play it",
+        "leaveMapTitle": "Leave Map mode",
+        "leaveMap": "Press **Mapping…** to leave Map mode.",
+        "body": "Press **Play** at the top of the stage, then drag the **X** axis up. The axis now carries the name of what it moves, **Amount**, and the One Reverb follows it."
+      },
+      "visual": {
+        "title": "Choose its look",
+        "body": "Open the **Visuals** step. Everything already has a designed look, so you can keep it and move on, or change it."
+      },
+      "visualModule": {
+        "title": "Visual modules",
+        "body": "**Visual modules** change what the Orbiter looks like in its 3D scene. Press **Visual module +** and choose a module. A dimension holds up to three."
+      },
+      "release": {
+        "title": "Release it",
+        "body": "Open the **Release** step: give the Orbiter a cover and an **Orbiter Name**, choose who can see it, and press **Release Orbiter**. Until then, your work is saved as a draft by itself."
+      }
+    }
+  },
+  "light": {
+    "modeLabel": "Colour kind",
+    "scope": {
+      "label": "This look is for",
+      "everywhere": "Everywhere",
+      "orbiter": "This Orbiter",
+      "useEverywhere": "Use everywhere"
+    },
+    "description": "The cabin is the light of your room; the window is what the Orbiter shows.",
+    "title": "Light",
+    "lights": "Lights",
+    "studioLight": "Studio light",
+    "on": "On",
+    "intensity": "Intensity",
+    "takes": "Takes",
+    "takesOptions": {
+      "mix": "Mix",
+      "cabin": "Cabin",
+      "window": "Window"
+    },
+    "layers": {
+      "cabin": "Cabin",
+      "window": "Window"
+    },
+    "colour": "Colour",
+    "colourFrom": {
+      "picked": "Picked",
+      "screen": "Screen",
+      "star": "Star"
+    },
+    "colourNote": {
+      "screen": "Follows the area below.",
+      "star": "The star decides."
+    },
+    "mode": {
+      "cct": "CCT",
+      "hsi": "HSI"
+    },
+    "kelvin": "CCT",
+    "gm": "G/M",
+    "hue": "Hue",
+    "saturation": "Sat",
+    "level": "Level",
+    "levelFrom": {
+      "set": "Set",
+      "closeness": "How close",
+      "screen": "Screen",
+      "audio": "Audio"
+    },
+    "area": {
+      "x": "X",
+      "y": "Y",
+      "size": "Size"
+    },
+    "mix": "Mix",
+    "addLight": "Add light",
+    "remove": "Remove",
+    "identify": "Identify",
+    "hold": "Hold",
+    "output": "Output",
+    "outputKind": {"bluetooth": "Bluetooth lamp", "sacn": "sACN", "artnet": "Art-Net"},
+    "dmxName": "{{protocol}} {{universe}} · {{address}}",
+    "universe": "Universe",
+    "address": "Address",
+    "layout": "Layout",
+    "target": "Target",
+    "targetDefault": {"sacn": "Multicast", "artnet": "Broadcast"},
+    "warmK": "Warm",
+    "coolK": "Cool",
+    "layouts": {"dimmer": "Dimmer", "rgb": "RGB", "dimmer-rgb": "Dimmer + RGB", "rgbw": "RGBW", "dimmer-cct": "Dimmer + CCT"},
+    "status": {"idle": "Waiting", "connecting": "Connecting", "ready": "Ready", "not-found": "Not found", "no-keys": "No lamp keys", "exhausted": "Needs reset", "blocked": "Network blocked", "error": "Error", "unsupported": "Update the app", "second-lamp": "One lamp only", "held": "Held"},
+    "statusHelp": {"blocked": "This Mac refused to send to the network. Allow Plantasia Space in System Settings → Privacy & Security → Local Network.", "unsupported": "This desktop app can't drive this light yet: update it.", "second-lamp": "Another light already drives the Bluetooth lamp."},
+    "now": "Now",
+    "starNow": "Star · {{kelvin}}K",
+    "noStar": "No star yet",
+    "rename": "Rename {{name}}",
+    "nameLabel": "Light name",
+    "fold": "Fold {{name}}",
+    "unfold": "Unfold {{name}}",
+    "connection": "Connection",
+    "statusLabel": "Status",
+    "keep": "Keep",
+    "removeNamed": "Remove {{name}}"
   }
 }

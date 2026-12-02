@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Try it · Orbiters</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- No third-party font host, as in `index.html`: this page is framed by the docs, and a font request
+       would hand a CDN every reader's IP. The bundled faces come from `src/css/fonts.css`. -->
+  <script>
+    (function () {
+      // Same build-time substitution as index.html: the design library's icons resolve against it.
+      var base = '%VITE_HERBARIUM_BASE%';
+      if (base && base.indexOf('%') === -1) {
+        window.__PUBLIC_HERBARIUM_BASE__ = window.VITE_PUBLIC_HERBARIUM_BASE = base;
+        window.__HERBARIUM_BASE__ = window.VITE_HERBARIUM_BASE = base;
+      }
+    })();
+  </script>
+</head>
+
+<!-- The panel's own dark ground: its knob faces and header tints are mixed over it, as in the Studio. -->
+<body style="margin:0;background:var(--background);color:var(--foreground);overflow-x:hidden">
+  <!-- One module and its source, for a page that frames it (the docs' "Try it"). It loads NO renderer,
+       NO world and NO Main.ts: only the module's unit, its panel and the instruments its sources need. -->
+  <div id="module-embed-root"></div>
+  <script type="module" src="/src/embed/module/main.tsx"></script>
+</body>
+
+</html>

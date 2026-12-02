@@ -1,0 +1,11 @@
+{
+  // What runs in Node: the build and tool scripts, the perf and bench runners, the figure
+  // builders and the Vite/Vitest configs. They import app code (and bench/browser runs in a page),
+  // so the DOM types stay.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "types": ["node"]
+  },
+  "include": ["src/vite-env.d.ts", "scripts/**/*.ts", "perf/**/*.ts", "bench/**/*.ts", "figures/**/*.ts", "*.config.ts"]
+}

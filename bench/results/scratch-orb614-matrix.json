@@ -1,0 +1,1509 @@
+{
+  "ranAt": "2026-10-12T19:56:42.127Z",
+  "machine": {
+    "cpu": "Apple M1 Max",
+    "cores": 10,
+    "memoryGb": 32,
+    "platform": "darwin",
+    "release": "23.6.0",
+    "arch": "arm64"
+  },
+  "browser": {
+    "version": "Google Chrome 154.0.8037.98"
+  },
+  "conditions": {
+    "sampleRate": 44100,
+    "renderQuantum": 128,
+    "renderSecondsPerPass": 10,
+    "passesPerCase": 5,
+    "trackSeconds": 30,
+    "bufferingMode": "buffered — one full-track chunk, as the mobile path uploads it",
+    "automationHz": 30,
+    "dimensionStages": [
+      "EW::I",
+      "EW::II",
+      "EW::III"
+    ],
+    "axesPerStage": [
+      "x",
+      "y",
+      "z"
+    ],
+    "axisSubjects": {
+      "x": "bitcrusher",
+      "y": "compressor",
+      "z": "filter"
+    },
+    "maxModulesPerAxis": 1,
+    "worstCaseSimultaneousEffects": 9,
+    "hardwareConcurrency": 10,
+    "deviceMemory": 32,
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/154.0.0.0 Safari/537.36",
+    "shrunkHeads": false
+  },
+  "implementations": [
+    {
+      "id": "native",
+      "label": "Web Audio",
+      "note": "The browser's own processors at the compiled modules' working points: the reference.",
+      "unavailable": null
+    },
+    {
+      "id": "app-js",
+      "label": "The app's own JavaScript DSP",
+      "note": "Hand-written DSP that never came from Tone. Its fate is a separate decision from the catalogue port.",
+      "unavailable": null
+    },
+    {
+      "id": "faust",
+      "label": "FAUST",
+      "note": "Compiled DSP: the modules the app ships.",
+      "unavailable": null
+    },
+    {
+      "id": "faust-voice",
+      "label": "FAUST voice (play mode)",
+      "note": "The same compiled modules, each dimension stage composed into one program and one AudioWorklet.",
+      "unavailable": null
+    }
+  ],
+  "skipped": [
+    {
+      "implementation": "native",
+      "label": "Web Audio — chain cases",
+      "reason": "only 2 of 3 axes are provided, so stage, worst and orbiters3 are not comparable with a fully populated chain and were not run"
+    }
+  ],
+  "cases": [
+    {
+      "id": "floor",
+      "kind": "graph",
+      "subject": "floor",
+      "variant": null,
+      "implementation": "none",
+      "what": "One voice, no effects, no dimension stages. The cost of playback itself, and the baseline every effect cost is measured against.",
+      "cpuPerAudioSecond": {
+        "median": 0.002539999997615814,
+        "min": 0.0025199999988079072,
+        "max": 0.00275,
+        "samples": [
+          0.0025199999988079072,
+          0.002530000001192093,
+          0.002539999997615814,
+          0.002539999997615814,
+          0.00275
+        ]
+      },
+      "outputRms": 0.24888220200688727,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 0,
+        "effectsTotal": 0,
+        "automatedParams": 0,
+        "automationHz": 0,
+        "workingPoints": [],
+        "graph": [
+          "Player",
+          "Gain(normalization)",
+          "Gain(input level)",
+          "Gain(body level)",
+          "Gain(-0.5dB master)",
+          "Limiter(-1dB)",
+          "Meter",
+          "Destination"
+        ]
+      }
+    },
+    {
+      "id": "faust-voice.notes8.subtractive",
+      "kind": "graph",
+      "subject": "notes8.subtractive",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: subtractive, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.04709000000357628,
+        "min": 0.04675,
+        "max": 0.04931000000238418,
+        "samples": [
+          0.04675,
+          0.04681000000238419,
+          0.04709000000357628,
+          0.04733999999761582,
+          0.04931000000238418
+        ]
+      },
+      "outputRms": 0.22222522978860837,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 0,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "subtractive",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "subtractive",
+        "modules": [],
+        "values": {},
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 2092,
+        "wasmKB": 91
+      }
+    },
+    {
+      "id": "faust-voice.notes8.arpeggiator-subtractive",
+      "kind": "graph",
+      "subject": "notes8.arpeggiator-subtractive",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: arpeggiator → subtractive, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.08225,
+        "min": 0.08047000000476837,
+        "max": 0.08441000000238419,
+        "samples": [
+          0.08047000000476837,
+          0.0804800000011921,
+          0.08225,
+          0.08332000000476837,
+          0.08441000000238419
+        ]
+      },
+      "outputRms": 0.11261772071582082,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "arpeggiator",
+          "subtractive",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "subtractive",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 3719,
+        "wasmKB": 142
+      }
+    },
+    {
+      "id": "faust-voice.notes8.arpeggiator-subtractive-x2",
+      "kind": "graph",
+      "subject": "notes8.arpeggiator-subtractive-x2",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "2 8-lane note heads: arpeggiator → subtractive, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.1641800000011921,
+        "min": 0.1620099999964237,
+        "max": 0.16608000000119208,
+        "samples": [
+          0.1620099999964237,
+          0.1630900000035763,
+          0.1641800000011921,
+          0.1652199999988079,
+          0.16608000000119208
+        ]
+      },
+      "outputRms": 0.22523544143164165,
+      "detail": {
+        "voices": 2,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "arpeggiator",
+          "subtractive",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 2,
+        "instrument": "subtractive",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 3719,
+        "wasmKB": 142
+      }
+    },
+    {
+      "id": "faust-voice.notes8.arpeggiator-subtractive-x3",
+      "kind": "graph",
+      "subject": "notes8.arpeggiator-subtractive-x3",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "3 8-lane note heads: arpeggiator → subtractive, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.2473199999988079,
+        "min": 0.24483999999761583,
+        "max": 0.2539100000023842,
+        "samples": [
+          0.24483999999761583,
+          0.24695,
+          0.2473199999988079,
+          0.2473800000011921,
+          0.2539100000023842
+        ]
+      },
+      "outputRms": 0.33785316214344147,
+      "detail": {
+        "voices": 3,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "arpeggiator",
+          "subtractive",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 3,
+        "instrument": "subtractive",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 3719,
+        "wasmKB": 142
+      }
+    },
+    {
+      "id": "faust-voice.notes8.arpeggiator-subtractive-x9",
+      "kind": "graph",
+      "subject": "notes8.arpeggiator-subtractive-x9",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "9 8-lane note heads: arpeggiator → subtractive, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.7572600000023841,
+        "min": 0.7449800000011921,
+        "max": 0.81675,
+        "samples": [
+          0.7449800000011921,
+          0.7509700000047683,
+          0.7572600000023841,
+          0.7872100000023842,
+          0.81675
+        ]
+      },
+      "outputRms": 1.0135594868066733,
+      "detail": {
+        "voices": 9,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "arpeggiator",
+          "subtractive",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 9,
+        "instrument": "subtractive",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 3719,
+        "wasmKB": 142
+      }
+    },
+    {
+      "id": "faust-voice.notes8.fm",
+      "kind": "graph",
+      "subject": "notes8.fm",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: fm, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.058060000002384184,
+        "min": 0.05575,
+        "max": 0.05878999999761581,
+        "samples": [
+          0.05575,
+          0.05706999999880791,
+          0.058060000002384184,
+          0.058669999998807905,
+          0.05878999999761581
+        ]
+      },
+      "outputRms": 0.31927309069746257,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 0,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "fm",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "fm",
+        "modules": [],
+        "values": {},
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 504,
+        "wasmKB": 91
+      }
+    },
+    {
+      "id": "faust-voice.notes8.arpeggiator-fm",
+      "kind": "graph",
+      "subject": "notes8.arpeggiator-fm",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: arpeggiator → fm, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.09447000000476836,
+        "min": 0.09293999999761582,
+        "max": 0.09640999999642372,
+        "samples": [
+          0.09293999999761582,
+          0.09369000000357627,
+          0.09447000000476836,
+          0.09578000000119209,
+          0.09640999999642372
+        ]
+      },
+      "outputRms": 0.1623448767385997,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "arpeggiator",
+          "fm",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "fm",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 1394,
+        "wasmKB": 141
+      }
+    },
+    {
+      "id": "faust-voice.notes8.arpeggiator-fm-full",
+      "kind": "graph",
+      "subject": "notes8.arpeggiator-fm-full",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: arpeggiator → fm, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.0973,
+        "min": 0.09088000000119209,
+        "max": 0.10372000000476837,
+        "samples": [
+          0.09088000000119209,
+          0.09183999999761581,
+          0.0973,
+          0.09765999999642372,
+          0.10372000000476837
+        ]
+      },
+      "outputRms": 0.16248424517039334,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "arpeggiator",
+          "fm",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "fm",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 1394,
+        "wasmKB": 141
+      }
+    },
+    {
+      "id": "faust-voice.notes8.arpeggiator-fm-alg8-full",
+      "kind": "graph",
+      "subject": "notes8.arpeggiator-fm-alg8-full",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: arpeggiator → fm, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.0958,
+        "min": 0.0932699999988079,
+        "max": 0.10111999999880791,
+        "samples": [
+          0.0932699999988079,
+          0.09354000000357628,
+          0.0958,
+          0.09866000000238419,
+          0.10111999999880791
+        ]
+      },
+      "outputRms": 0.1921320365402641,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "arpeggiator",
+          "fm",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "fm",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 1394,
+        "wasmKB": 141
+      }
+    },
+    {
+      "id": "faust-voice.notes8.arpeggiator-fm-x9",
+      "kind": "graph",
+      "subject": "notes8.arpeggiator-fm-x9",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "9 8-lane note heads: arpeggiator → fm, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.8473300000011921,
+        "min": 0.8320800000011921,
+        "max": 0.8669699999988079,
+        "samples": [
+          0.8320800000011921,
+          0.8369,
+          0.8473300000011921,
+          0.8553699999988079,
+          0.8669699999988079
+        ]
+      },
+      "outputRms": 1.4611038924138942,
+      "detail": {
+        "voices": 9,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "arpeggiator",
+          "fm",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 9,
+        "instrument": "fm",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 1394,
+        "wasmKB": 141
+      }
+    },
+    {
+      "id": "faust-voice.notes8.analog",
+      "kind": "graph",
+      "subject": "notes8.analog",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: analog, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.1383800000011921,
+        "min": 0.1363099999964237,
+        "max": 0.1398199999988079,
+        "samples": [
+          0.1363099999964237,
+          0.1363800000011921,
+          0.1383800000011921,
+          0.13940999999642373,
+          0.1398199999988079
+        ]
+      },
+      "outputRms": 0.25831941534875547,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 0,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "analog",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "analog",
+        "modules": [],
+        "values": {},
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 1458,
+        "wasmKB": 219
+      }
+    },
+    {
+      "id": "faust-voice.notes8.arpeggiator-analog",
+      "kind": "graph",
+      "subject": "notes8.arpeggiator-analog",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: arpeggiator → analog, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.1715,
+        "min": 0.1659800000011921,
+        "max": 0.176,
+        "samples": [
+          0.1659800000011921,
+          0.1702300000011921,
+          0.1715,
+          0.1743699999988079,
+          0.176
+        ]
+      },
+      "outputRms": 0.13027914101905955,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "arpeggiator",
+          "analog",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "analog",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 2213,
+        "wasmKB": 271
+      }
+    },
+    {
+      "id": "faust-voice.notes8.arpeggiator-analog-full",
+      "kind": "graph",
+      "subject": "notes8.arpeggiator-analog-full",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: arpeggiator → analog, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.17091000000238418,
+        "min": 0.1667699999988079,
+        "max": 0.17692999999523162,
+        "samples": [
+          0.1667699999988079,
+          0.16742999999523162,
+          0.17091000000238418,
+          0.17538000000119208,
+          0.17692999999523162
+        ]
+      },
+      "outputRms": 0.14681725809638496,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "arpeggiator",
+          "analog",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "analog",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 2213,
+        "wasmKB": 271
+      }
+    },
+    {
+      "id": "faust-voice.notes8.arpeggiator-analog-ring",
+      "kind": "graph",
+      "subject": "notes8.arpeggiator-analog-ring",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: arpeggiator → analog, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.17205,
+        "min": 0.16436000000238418,
+        "max": 0.1749300000011921,
+        "samples": [
+          0.16436000000238418,
+          0.1694199999988079,
+          0.17205,
+          0.17452000000476836,
+          0.1749300000011921
+        ]
+      },
+      "outputRms": 0.13895450330022865,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "arpeggiator",
+          "analog",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "analog",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 2213,
+        "wasmKB": 271
+      }
+    },
+    {
+      "id": "faust-voice.notes8.arpeggiator-analog-x9",
+      "kind": "graph",
+      "subject": "notes8.arpeggiator-analog-x9",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "9 8-lane note heads: arpeggiator → analog, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 1.561889999997616,
+        "min": 1.5353400000035762,
+        "max": 1.5703899999976159,
+        "samples": [
+          1.5353400000035762,
+          1.5582099999964236,
+          1.561889999997616,
+          1.5640100000023842,
+          1.5703899999976159
+        ]
+      },
+      "outputRms": 1.1725122689914909,
+      "detail": {
+        "voices": 9,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "arpeggiator",
+          "analog",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 9,
+        "instrument": "analog",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 2213,
+        "wasmKB": 271
+      }
+    },
+    {
+      "id": "faust-voice.notes8.wavetable",
+      "kind": "graph",
+      "subject": "notes8.wavetable",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: wavetable, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.11331000000238418,
+        "min": 0.11153999999761581,
+        "max": 0.11508000000119209,
+        "samples": [
+          0.11153999999761581,
+          0.11271999999880791,
+          0.11331000000238418,
+          0.1143800000011921,
+          0.11508000000119209
+        ]
+      },
+      "outputRms": 0.15590837015864328,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 0,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "wavetable",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "wavetable",
+        "modules": [],
+        "values": {},
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 1101,
+        "wasmKB": 170
+      }
+    },
+    {
+      "id": "faust-voice.notes8.arpeggiator-wavetable",
+      "kind": "graph",
+      "subject": "notes8.arpeggiator-wavetable",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: arpeggiator → wavetable, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.15221999999880792,
+        "min": 0.1495,
+        "max": 0.1544099999964237,
+        "samples": [
+          0.1495,
+          0.15082999999523164,
+          0.15221999999880792,
+          0.1531300000011921,
+          0.1544099999964237
+        ]
+      },
+      "outputRms": 0.07921190530516417,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "arpeggiator",
+          "wavetable",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "wavetable",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 2523,
+        "wasmKB": 224
+      }
+    },
+    {
+      "id": "faust-voice.notes8.arpeggiator-wavetable-full",
+      "kind": "graph",
+      "subject": "notes8.arpeggiator-wavetable-full",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: arpeggiator → wavetable, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.1535,
+        "min": 0.15207000000476836,
+        "max": 0.1562099999964237,
+        "samples": [
+          0.15207000000476836,
+          0.15305,
+          0.1535,
+          0.1539,
+          0.1562099999964237
+        ]
+      },
+      "outputRms": 0.14289658643911524,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "arpeggiator",
+          "wavetable",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "wavetable",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 2523,
+        "wasmKB": 224
+      }
+    },
+    {
+      "id": "faust-voice.notes8.arpeggiator-wavetable-grid",
+      "kind": "graph",
+      "subject": "notes8.arpeggiator-wavetable-grid",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: arpeggiator → wavetable, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.15005,
+        "min": 0.14553999999761583,
+        "max": 0.1533699999988079,
+        "samples": [
+          0.14553999999761583,
+          0.14621999999880791,
+          0.15005,
+          0.1530399999976158,
+          0.1533699999988079
+        ]
+      },
+      "outputRms": 0.146829419005633,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "arpeggiator",
+          "wavetable",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "wavetable",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 2523,
+        "wasmKB": 224
+      }
+    },
+    {
+      "id": "faust-voice.notes8.arpeggiator-wavetable-u2",
+      "kind": "graph",
+      "subject": "notes8.arpeggiator-wavetable-u2",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: arpeggiator → wavetableU2, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.1633899999976158,
+        "min": 0.15981000000238418,
+        "max": 0.167,
+        "samples": [
+          0.15981000000238418,
+          0.1613699999988079,
+          0.1633899999976158,
+          0.16611000000238418,
+          0.167
+        ]
+      },
+      "outputRms": 0.06136140548071288,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "arpeggiator",
+          "wavetableU2",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "wavetableU2",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 2282,
+        "wasmKB": 258
+      }
+    },
+    {
+      "id": "faust-voice.notes8.arpeggiator-wavetable-u4",
+      "kind": "graph",
+      "subject": "notes8.arpeggiator-wavetable-u4",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: arpeggiator → wavetableU4, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.13393999999761583,
+        "min": 0.12725999999642373,
+        "max": 0.1400600000023842,
+        "samples": [
+          0.12725999999642373,
+          0.1335,
+          0.13393999999761583,
+          0.1382800000011921,
+          0.1400600000023842
+        ]
+      },
+      "outputRms": 0.024012041187687006,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "arpeggiator",
+          "wavetableU4",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "wavetableU4",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 1459,
+        "wasmKB": 207
+      }
+    },
+    {
+      "id": "faust-voice.notes8.arpeggiator-wavetable-x9",
+      "kind": "graph",
+      "subject": "notes8.arpeggiator-wavetable-x9",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "9 8-lane note heads: arpeggiator → wavetable, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 1.36875,
+        "min": 1.3607699999988079,
+        "max": 1.389080000001192,
+        "samples": [
+          1.3607699999988079,
+          1.3645,
+          1.36875,
+          1.3775899999976158,
+          1.389080000001192
+        ]
+      },
+      "outputRms": 0.7129071475043147,
+      "detail": {
+        "voices": 9,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "arpeggiator",
+          "wavetable",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 9,
+        "instrument": "wavetable",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 2523,
+        "wasmKB": 224
+      }
+    },
+    {
+      "id": "faust-voice.notes8.sampler",
+      "kind": "graph",
+      "subject": "notes8.sampler",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: sampler, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.03079000000357628,
+        "min": 0.029080000001192093,
+        "max": 0.032969999998807904,
+        "samples": [
+          0.029080000001192093,
+          0.030330000001192094,
+          0.03079000000357628,
+          0.031160000002384187,
+          0.032969999998807904
+        ]
+      },
+      "outputRms": 0.05308747865926667,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 0,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "sampler",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "sampler",
+        "modules": [],
+        "values": {},
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 528,
+        "wasmKB": 63
+      }
+    },
+    {
+      "id": "faust-voice.notes8.arpeggiator-sampler",
+      "kind": "graph",
+      "subject": "notes8.arpeggiator-sampler",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: arpeggiator → sampler, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.0640199999988079,
+        "min": 0.06046000000238418,
+        "max": 0.06490999999642372,
+        "samples": [
+          0.06046000000238418,
+          0.0626699999988079,
+          0.0640199999988079,
+          0.0645699999988079,
+          0.06490999999642372
+        ]
+      },
+      "outputRms": 0.05217445797370519,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "arpeggiator",
+          "sampler",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "sampler",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 1706,
+        "wasmKB": 115
+      }
+    },
+    {
+      "id": "faust-voice.notes8.arpeggiator-sampler-loop",
+      "kind": "graph",
+      "subject": "notes8.arpeggiator-sampler-loop",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: arpeggiator → sampler, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.06471000000238418,
+        "min": 0.0619,
+        "max": 0.0664,
+        "samples": [
+          0.0619,
+          0.06304000000357628,
+          0.06471000000238418,
+          0.06472999999523163,
+          0.0664
+        ]
+      },
+      "outputRms": 0.05254072671822115,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "arpeggiator",
+          "sampler",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "sampler",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 1706,
+        "wasmKB": 115
+      }
+    },
+    {
+      "id": "faust-voice.notes8.arpeggiator-sampler-x9",
+      "kind": "graph",
+      "subject": "notes8.arpeggiator-sampler-x9",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "9 8-lane note heads: arpeggiator → sampler, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.5845100000023842,
+        "min": 0.5671099999964238,
+        "max": 0.5897399999976158,
+        "samples": [
+          0.5671099999964238,
+          0.5709800000011921,
+          0.5845100000023842,
+          0.58945,
+          0.5897399999976158
+        ]
+      },
+      "outputRms": 0.4695701220847383,
+      "detail": {
+        "voices": 9,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "arpeggiator",
+          "sampler",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 9,
+        "instrument": "sampler",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 1706,
+        "wasmKB": 115
+      }
+    },
+    {
+      "id": "faust-voice.notes8.pitchedPercussion",
+      "kind": "graph",
+      "subject": "notes8.pitchedPercussion",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: pitchedPercussion, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.0660699999988079,
+        "min": 0.062010000002384186,
+        "max": 0.0681699999988079,
+        "samples": [
+          0.062010000002384186,
+          0.0629,
+          0.0660699999988079,
+          0.06743999999761581,
+          0.0681699999988079
+        ]
+      },
+      "outputRms": 0.022540534438199956,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 0,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "pitchedPercussion",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "pitchedPercussion",
+        "modules": [],
+        "values": {},
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 995,
+        "wasmKB": 138
+      }
+    },
+    {
+      "id": "faust-voice.notes8.arpeggiator-pitchedPercussion",
+      "kind": "graph",
+      "subject": "notes8.arpeggiator-pitchedPercussion",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "A 8-lane note head: arpeggiator → pitchedPercussion, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.09746000000238418,
+        "min": 0.0965699999988079,
+        "max": 0.10115,
+        "samples": [
+          0.0965699999988079,
+          0.09657999999523163,
+          0.09746000000238418,
+          0.09753999999761581,
+          0.10115
+        ]
+      },
+      "outputRms": 0.11976533445222712,
+      "detail": {
+        "voices": 1,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "arpeggiator",
+          "pitchedPercussion",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 1,
+        "instrument": "pitchedPercussion",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 2404,
+        "wasmKB": 189
+      }
+    },
+    {
+      "id": "faust-voice.notes8.arpeggiator-pitchedPercussion-x9",
+      "kind": "graph",
+      "subject": "notes8.arpeggiator-pitchedPercussion-x9",
+      "variant": null,
+      "implementation": "faust-voice",
+      "what": "9 8-lane note heads: arpeggiator → pitchedPercussion, 4 keys held, the transport running at 120 BPM.",
+      "cpuPerAudioSecond": {
+        "median": 0.8267399999976158,
+        "min": 0.817280000001192,
+        "max": 0.8751,
+        "samples": [
+          0.817280000001192,
+          0.8212300000011921,
+          0.8267399999976158,
+          0.8370199999988079,
+          0.8751
+        ]
+      },
+      "outputRms": 1.0778880102226183,
+      "detail": {
+        "voices": 9,
+        "effectsPerVoice": 1,
+        "automatedParams": 0,
+        "graph": [
+          "8 note lanes",
+          "arpeggiator",
+          "pitchedPercussion",
+          "out"
+        ],
+        "lanes": 8,
+        "heads": 9,
+        "instrument": "pitchedPercussion",
+        "modules": [
+          "arpeggiator"
+        ],
+        "values": {
+          "order": 0
+        },
+        "keys": [
+          48,
+          52,
+          55,
+          59
+        ],
+        "compileMs": 2404,
+        "wasmKB": 189
+      }
+    }
+  ]
+}

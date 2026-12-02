@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Downloads · Orbiters</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- No third-party font host, for the same reason `index.html` has none: this page is embedded
+       by root's offline page in a same-site frame, and a font request would hand a CDN every
+       visitor's IP before anything is drawn. It also could not be answered offline, which is the
+       one condition this page exists for. The bundled faces come from `src/css/fonts.css`. -->
+  <script>
+    (function () {
+      // Same build-time substitution as index.html. The herbarium base is what the design
+      // library's icons resolve against; an unsubstituted token would poison every icon URL, so
+      // only a real base is published.
+      var base = '%VITE_HERBARIUM_BASE%';
+      if (base && base.indexOf('%') === -1) {
+        window.__PUBLIC_HERBARIUM_BASE__ = window.VITE_PUBLIC_HERBARIUM_BASE = base;
+        window.__HERBARIUM_BASE__ = window.VITE_HERBARIUM_BASE = base;
+      }
+    })();
+  </script>
+</head>
+
+<body>
+  <!-- This page deliberately loads NO audio engine, NO renderer and NO Main.ts. Its whole job is to
+       open when the app cannot, so anything it pulled in would be a thing that could stop it. -->
+  <div id="offline-library-root"></div>
+  <script type="module" src="/src/offline/page/offlineLibraryPage.tsx"></script>
+</body>
+
+</html>

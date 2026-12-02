@@ -1,35 +1,16 @@
+/* Webfonts come from the design library, which ships the actual woff2 files for every family in the
+   theme catalog. Nothing is fetched from a third-party font host: a webfont request hands that host
+   every visitor's IP before they interact with anything, and this player is embedded on sites that
+   promise no third-party request fires on load.
 
-/* Space Mono Regular (Body Text - Regular) */
-@font-face {
-    font-family: 'SpaceMono';
-    src: url('/assets/fonts/SpaceMono-Regular.woff2') format('woff2'),
-         url('/assets/fonts/SpaceMono-Regular.ttf') format('truetype');
-    font-weight: 400; /* Regular */
-    font-style: normal;
-}
-/* Inter Thin (Body Text - Ultra Light) */
-@font-face {
-    font-family: 'Inter';
-    src: url('/assets/fonts/Inter-Thin.woff2') format('woff2'),
-         url('/assets/fonts/Inter-Thin.ttf') format('truetype');
-    font-weight: 200; /* Thin */
-    font-style: normal;
-}
+   This app used to keep its own copies in `public/assets/fonts/` plus `@font-face` rules here. Two
+   sources for one thing is how they drift — the local face was named `SpaceMono` while every
+   consumer asks for `'Space Mono'`, so it was never selected and the family only rendered because a
+   font host supplied it. One source now, and it is the same package that defines `--font-sans` /
+   `--font-title` / `--font-mono`, so a family named by a token always has a face behind it.
 
-/* Inter Light (Body Text - Light) */
-@font-face {
-    font-family: 'Inter';
-    src: url('/assets/fonts/Inter-Light.woff2') format('woff2'),
-         url('/assets/fonts/Inter-Light.ttf') format('truetype');
-    font-weight: 300; /* Light */
-    font-style: normal;
-}
-
-/* Inter Regular (Body Text - Regular) */
-@font-face {
-    font-family: 'Inter';
-    src: url('/assets/fonts/Inter-Regular.woff2') format('woff2'),
-         url('/assets/fonts/Inter-Regular.ttf') format('truetype');
-    font-weight: 400; /* Regular */
-    font-style: normal;
-}
+   Vite resolves this bare specifier and emits the woff2 into the build. */
+@import 'plantasia.space-design/styles/fonts.css';
+/* Each family cut to the letters of its name: the Look font picker shows every font in its own face
+   for about 40 KB in all, instead of downloading every family to open the list. */
+@import 'plantasia.space-design/styles/font-previews.css';

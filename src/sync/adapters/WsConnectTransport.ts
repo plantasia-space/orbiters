@@ -4,12 +4,13 @@
  * until the session is joined, and fans every inbound server message out to subscribers (ConnectRelay
  * reads sync:joined / sync:pong / sync:beat from that stream).
  *
- * Scope: this opens its OWN Connect connection — correct for the non-React kill-gate
- * harness, where a clean dedicated socket is simplest. Production orbiters should instead SHARE the one
- * existing Connect connection (a client is one peer); that connection-sharing is separate integration work.
+ * Scope: this opens its OWN Connect connection, which was right for the standalone sync spike it was
+ * written for. That spike has been removed, so nothing in the app calls this today — its only caller is
+ * its test. Production orbiters SHARE the one existing Connect connection (a client is one peer) via
+ * `WebSocketSyncAdapterTransport`, which is the path to use.
  *
- * The WebSocket implementation is injectable (`WebSocketImpl`) so this unit-tests against a fake socket;
- * real network behaviour (RTT, loss, reconnect) is exercised at the clock kill-gate.
+ * The WebSocket implementation is injectable (`WebSocketImpl`) so this unit-tests against a fake socket.
+ * Real network behaviour (RTT, loss, reconnect) is no longer exercised anywhere automatically.
  */
 import type { ConnectTransport } from './ConnectRelay';
 

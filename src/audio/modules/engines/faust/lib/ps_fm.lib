@@ -1,0 +1,59 @@
+//################################## ps_fm.lib ############################################
+// The operator core of phase-modulation (DX-style "FM") synthesis, shared by every instrument that
+// makes bells, e-pianos and metallic tones from sines (the FM Synth, Pitched Percussion's bells).
+//
+//   fm = library("ps_fm.lib");
+//   op = phase + modulation : fm.wave(kS, kH, kA, kL);     // -1 … 1, the phase in cycles
+//
+// * **The sine** is a 2048-point table read with linear interpolation (≈ −130 dB of error). The
+//   LFO's truncated table (ps_synth.lib `sine`, ≈ −56 dB) is audible on a pure carrier. No `sin` per
+//   sample: in wasm it is a call out to JavaScript.
+// * **The waves** are the TX81Z's sine family, every one continuous, from one read of the sine and
+//   one at the double phase: Sine, Half (the positive half), Abs (both halves up), Alt (a double-speed
+//   sine in the first half cycle, silence in the second). Half and Abs are scaled to ±1; their offset
+//   is a DC blocker's job where they are heard, and as modulators it only shifts a phase.
+// * **The guard** caps a modulator's index so its sidebands (Carson's rule) stay under 0.45 · SR.
+// * Phases and indices are in **cycles** (0 … 1), not radians.
+//##########################################################################################
+
+declare name "ps_fm";
+declare version "1.0.0";
+declare author "Plantasia Space";
+
+ma = library("maths.lib");
+ba = library("basics.lib");
+
+// A phase folded into 0 … 1. `floor` is native in wasm.
+wrap = \(x).(x - floor(x));
+
+// The sine of a phase in cycles, from the table, read between its two nearest points. One point
+// more than the cycle, so the second read never wraps; the index is held under the last cell for a
+// phase that rounds up to exactly 1.
+SINE = 2048;
+sineWave = sin(2 * ma.PI * float(ba.time) / SINE);
+sine = wrap : *(SINE) : \(x).(a(x) + (b(x) - a(x)) * (x - i(x)))
+with {
+  i(x) = min(SINE - 1, int(x));
+  a(x) = rdtable(SINE + 1, sineWave, i(x));
+  b(x) = rdtable(SINE + 1, sineWave, i(x) + 1);
+};
+
+// One operator's wave at phase θ (cycles), the four mixed by weights that sum to 1 (one-hot,
+// glided by the caller so a change crossfades): Sine, Half, Abs, Alt. Two table reads whatever is
+// picked. θ goes in by composition: it is read three times.
+wave(kS, kH, kA, kL) = _ <: (sine, (*(2) : sine), (wrap : <(0.5)))
+  : \(s, s2, lo).(kS * s + kH * (2 * max(0, s) - 1) + kA * (2 * abs(s) - 1) + kL * lo * s2);
+
+// An operator's phase: `inc` cycles a sample, restarting at 0 on the sample `reset` is 1 (a key
+// struck from silence: every attack has the same shape, on every room peer).
+phase(inc, reset) = (\(p).(select2(reset, p + inc : wrap, 0))) ~ _;
+
+// An operator that modulates itself: its wave read at its phase plus β times the mean of its last
+// two outputs (the DX's average, so the one-sample loop never hunts into a whistle at SR / 2).
+// β in cycles: 0.25 is about π / 2 rad, near a band-limited saw from a sine; more turns to noise.
+feedback(kS, kH, kA, kL, beta) = (\(y, ph).(ph + beta * (y + y') * 0.5 : wave(kS, kH, kA, kL))) ~ _;
+
+// The highest index (cycles) a modulator may reach before its sidebands pass 0.45 · SR. `top` is
+// 0.45 · SR over the key's frequency; `target` the highest ratio it modulates; `inv` one over its
+// own ratio. Carson: the sidebands reach f_target + (I + 1) · f_mod, I in radians.
+cap(top, target, inv) = max(0, (top - target) * inv - 1) * (1 / (2 * ma.PI));

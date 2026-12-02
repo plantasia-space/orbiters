@@ -18,9 +18,10 @@ const TYPE_FN: Record<ToastType, (msg: string, opts?: Record<string, unknown>) =
 export function ToasterHost() {
   useEffect(() => {
     setToastSink((message, type, options) => {
-      const { duration, kind } = options ?? {};
+      const { duration, kind, action } = options ?? {};
       (TYPE_FN[type] ?? toast)(message, {
         duration,
+        action,
         // A DELIBERATE dismiss of a kinded toast mutes that kind for good, so an educational hint shown
         // on every action stops nagging once the user acknowledges it. `onDismiss` fires on an explicit
         // dismiss (close button / swipe; also a programmatic toast.dismiss(), which we don't use on
@@ -34,5 +35,12 @@ export function ToasterHost() {
 
   // Orbiters is a dark canvas app; force the dark theme (the lib Toaster defaults to 'system').
   // `closeButton` gives every toast an explicit ✕ on top of swipe-to-dismiss (Bruna).
-  return <Toaster theme="dark" closeButton />;
+  //
+  // `richColors` asks for the per-type palette — a departure, a failed card and a player coming back
+  // should not all read as the same neutral slab. It is INERT until the design lib stops pinning
+  // every `--*-bg` to `var(--background)` inline (that style outranks sonner's own rich-colour
+  // rules), which is landing in the lib rather than being worked around here: the override belongs
+  // with the component, and doing it locally would fix orbiters while root and EW stayed neutral.
+  // Declared now so the colour simply appears when that version arrives, with no second change.
+  return <Toaster theme="dark" closeButton richColors />;
 }

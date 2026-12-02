@@ -10,23 +10,26 @@
  *
  * The ParameterManager is passed IN by the caller (each voice owns its own —
  * no `window.*` needed for it). The MIDIController is read off
- * `window.MIDIControllerInstance` (set in MIDIController.js:1671) because it is
+ * `window.MIDIControllerInstance` (set at the end of MIDIController.ts) because it is
  * created lazily on first MIDI activation and may not exist at mount; we tolerate
  * its absence (`midi.available` becomes false) per the EngineMidi contract.
  */
 
-import { createEngineContext } from '../../react/engine/createEngineContext';
-import { PANEL_IDS } from '../../core/PanelManager.js';
-import { getCurrentOrbiter } from '../Interaction.js';
-import { syncCoordinator } from '../../sync/SyncCoordinator.js';
-import { SensorController } from '../../input/SensorsController.js';
-import { WebRTCManager } from '../../api/WebRTCManager.js';
-import { voiceRegistry } from '../../voice/VoiceRegistry.js';
-import { deckFor, syncEnabledDeckCount } from '../../voice/Deck.js';
-import { buildInfoTags } from '../../api/dataManager/placeholders.js';
-import { getT } from '../../i18n/index.js';
-import type { EngineContextValue, PanelOption } from '../../react/engine/engineTypes';
+import { createEngineContext } from './engine/createEngineContext';
+import { PANEL_IDS, PANEL_RAIL_ORDER } from '../../core/PanelManager';
+import { syncCoordinator } from '../../sync/SyncCoordinator';
+import { SensorController } from '../../input/SensorsController';
+import { WebRTCManager } from '../../api/WebRTCManager';
+import { voiceRegistry } from '../../voice/VoiceRegistry';
+import { deckFor, syncEnabledDeckCount } from '../../voice/Deck';
+import { buildInfoTags } from '../../api/dataManager/placeholders';
+import { toggleMidiLearnMode } from '../../input/midi/midiLearnToggle';
+import { getT } from '../../i18n/index';
+import type { EngineContextValue, PanelOption } from './engine/engineTypes';
 import type { EngineResolutionReport } from './engineResolution';
+import type { RackRecord } from '../../rack';
+import type { VoiceRack } from '../../voice/voiceRack';
+import type { SceneFrames, SceneRuntime } from '../../visual/scene/runtime';
 import type {
   RawParameterManager,
   RawMidiController,
@@ -34,12 +37,13 @@ import type {
   RawPanelManager,
   RawTransportController,
   RawSyncCoordinator,
-  RawCosmicLfo,
+  RawLfoBank,
   RawSensors,
   RawWebRTC,
   RawAudioEngine,
   RawInfoTags,
-} from '../../react/engine/createEngineContext';
+  RawInfoIds,
+} from './engine/createEngineContext';
 
 /** Read the global MIDIController if MIDI has been activated; null otherwise. */
 function readMidiController(): RawMidiController | null {
@@ -60,7 +64,7 @@ function readMidiController(): RawMidiController | null {
 /**
  * The voice this UI is bound to. Single-orbiter / focused chrome passes no voiceId → the active voice
  * (byte-identical). A multi-orbiter per-tile UI passes its own voiceId so the tile reads ITS OWN
- * transport / dimensions / cosmic LFO / audio — not whichever voice is currently focused.
+ * transport / dimensions / LFO bank / audio — not whichever voice is currently focused.
  */
 type VoiceProvider = () => ReturnType<typeof voiceRegistry.getActive>;
 
@@ -85,21 +89,17 @@ function readDimensionProvider(getVoice: VoiceProvider): RawDimensionProvider | 
   return null;
 }
 
-/**
- * The interaction panels the React menu offers, mapped from index.html's
- * interaction-menu items (`data-action`) to the PanelManager panel ids. This is
- * the same set the legacy `.interaction-button` dropdown drives; ordering mirrors
- * index.html (Sensors / Cosmic LFO / Playback / Jamming).
- */
+/** The interaction panels the React menu offers, in the rail's order (`PANEL_RAIL_ORDER`). */
 function readPanelOptions(): PanelOption[] {
   // Labels from i18n (resolved at mount, after initI18n) so the panel switcher localizes.
   const t = getT();
-  return [
-    { id: PANEL_IDS.SENSORS, action: 'sensors', label: t('panels.sensors') },
-    { id: PANEL_IDS.COSMIC_LFO, action: 'cosmic-lfo', label: t('panels.cosmicLfo') },
-    { id: PANEL_IDS.PLAYBACK, action: 'playback', label: t('panels.playback') },
-    { id: PANEL_IDS.JAMMING, action: 'jamming', label: t('panels.jamming') },
-  ];
+  const panels: Record<string, Omit<PanelOption, 'id'>> = {
+    [PANEL_IDS.SENSORS]: { action: 'sensors', label: t('panels.sensors') },
+    [PANEL_IDS.COSMIC_LFO]: { action: 'cosmic-lfo', label: t('panels.cosmicLfo') },
+    [PANEL_IDS.PLAYBACK]: { action: 'playback', label: t('panels.playback') },
+    [PANEL_IDS.JAMMING]: { action: 'jamming', label: t('panels.jamming') },
+  };
+  return PANEL_RAIL_ORDER.map((id) => ({ id, ...panels[id] }));
 }
 
 /**
@@ -120,7 +120,7 @@ function readPanelManager(getVoice: VoiceProvider): RawPanelManager | null {
 
 /**
  * The active voice's TransportControl. It holds the live orbiter ref (set in `init(orbiter)` from
- * Interaction.js on every orbiter mount) and self-resolves the active orbiter, so a stable
+ * Interaction.ts on every orbiter mount) and self-resolves the active orbiter, so a stable
  * reference is correct across session swaps. Returned when it exposes the play/stop/toggle + state
  * methods the `transport` facade calls; else null (`transport.available` false).
  */
@@ -160,35 +160,19 @@ function readSyncCoordinator(): RawSyncCoordinator | null {
   return null;
 }
 
-/**
- * Resolve a per-axis CosmicLFO off the active voice's cosmic LFO manager. Returned only when it
- * exposes the methods the `cosmic` facade calls; else null.
- */
-function readCosmicLfo(axis: string, getVoice: VoiceProvider): RawCosmicLfo | null {
-  const manager = getVoice()?.cosmicLFOManager as
-    | Record<string, unknown>
-    | undefined;
-  const candidate = manager?.[axis] as Partial<RawCosmicLfo> | undefined;
-  if (
-    candidate &&
-    typeof candidate.isCosmicEnabled === 'function' &&
-    typeof candidate.start === 'function' &&
-    typeof candidate.stop === 'function' &&
-    typeof candidate.getFrequencySource === 'function' &&
-    typeof candidate.setFrequencySource === 'function' &&
-    typeof candidate.getWaveform === 'function' &&
-    typeof candidate.setWaveform === 'function'
-  ) {
-    return candidate as RawCosmicLfo;
-  }
-  return null;
+/** The voice's LFO bank, when it has one with the methods the `lfo` surface reads; else null. */
+function readLfoBank(getVoice: VoiceProvider): RawLfoBank | null {
+  const candidate = getVoice()?.lfoBank as Partial<RawLfoBank> | undefined;
+  return candidate && typeof candidate.lfoOf === 'function' && typeof candidate.rateHz === 'function' && typeof candidate.subscribe === 'function'
+    ? candidate as RawLfoBank
+    : null;
 }
 
 /**
  * Resolve the singleton SensorController if it has been created (PanelManager creates it on first
  * Sensors-panel activation). Returned only when it exposes the methods the `sensors` facade calls;
  * else null (`sensors.available()` false). Uses the static accessor — the controller imports no
- * Main.js/React, so a direct import is cycle-safe (matches the TransportControl reader).
+ * Main.ts/React, so a direct import is cycle-safe (matches the TransportControl reader).
  */
 function readSensorsController(): RawSensors | null {
   const candidate = SensorController.getExistingInstance() as Partial<RawSensors> | null;
@@ -225,37 +209,84 @@ function readWebRtc(): RawWebRTC | null {
 
 /**
  * Resolve the active voice's AudioEngineAdapter if audio has initialized (filled onto the voice
- * after its async init). Returned only when it exposes the per-dimension monitor snapshot the
- * `monitor` facade reads; null before audio init → `monitor.available()` is false.
+ * after its async init); null before audio init.
  */
+function readSceneFrames(getVoice: VoiceProvider): SceneFrames | null {
+  const candidate = getVoice()?.worldController as Partial<SceneFrames> | undefined;
+  return candidate && typeof candidate.addRenderCallback === 'function' ? (candidate as SceneFrames) : null;
+}
+
+function readSceneRuntime(getVoice: VoiceProvider): Pick<SceneRuntime, 'setScenes' | 'setParam' | 'cost' | 'drawing'> | null {
+  const candidate = getVoice()?.sceneRuntime as Partial<SceneRuntime> | undefined;
+  return candidate && typeof candidate.setScenes === 'function' ? (candidate as SceneRuntime) : null;
+}
+
 function readAudioEngine(getVoice: VoiceProvider): RawAudioEngine | null {
   const candidate = getVoice()?.audioEngine as Partial<RawAudioEngine> | undefined;
-  if (candidate && typeof candidate.getMonitorSnapshot === 'function') {
+  if (candidate && typeof candidate.setModuleChain === 'function') {
     return candidate as RawAudioEngine;
   }
   return null;
 }
 
+/** The loaded track data as the voice's audio engine carries it (both nesting shapes occur). */
+interface TrackData {
+  track?: { trackId?: unknown; trackName?: unknown; displayName?: unknown; name?: unknown; trackImageSmall?: unknown; images?: { square?: { small?: unknown } } } | null;
+  orbiter?: { orbiterId?: unknown; rack?: RackRecord | null } | null;
+  entangledWorld?: { worldId?: unknown } | null;
+  trackId?: unknown;
+  worldId?: unknown;
+  orbiterId?: unknown;
+}
+
 /**
- * Build the static info-tag rows (track / entangled-world / orbiter) from the loaded track data.
- * Reads the focused orbiter's `trackData` ({ track, orbiter, entangledWorld }) through `buildInfoTags` — the
- * row form of the same builders the legacy grid uses. Null before a track is loaded. Recomputed on
- * every call so the orbiter view's axis-module rows reflect the active dimension.
+ * The voice's combined config off its audio engine (which carries `trackData`) — not the removed
+ * Constants.TRACK_DATA single-current global. A per-tile UI reads ITS OWN voice; single-orbiter /
+ * focused chrome reads the active voice (the focused orbiter). Null before a track is loaded.
  */
-function readInfoTags(getVoice: VoiceProvider, scoped: boolean): RawInfoTags | null {
-  // Read the voice's combined config off its audio engine (which carries `trackData`) —
-  // not the removed Constants.TRACK_DATA single-current global. A per-tile UI (scoped) reads ITS OWN
-  // voice's audio engine; single-orbiter/focused chrome keeps the legacy `getCurrentOrbiter()` path
-  // (the focused orbiter) for byte-identical behaviour.
-  const source = scoped
-    ? (getVoice()?.audioEngine as { trackData?: unknown } | null | undefined)
-    : (getCurrentOrbiter() as { trackData?: unknown } | null);
-  const data = source?.trackData as
-    | { track?: unknown; orbiter?: unknown; entangledWorld?: unknown }
-    | null
-    | undefined;
+function readTrackData(getVoice: VoiceProvider): TrackData | null {
+  const engine = getVoice()?.audioEngine as { trackData?: TrackData | null } | null | undefined;
+  return engine?.trackData ?? null;
+}
+
+/**
+ * Build the static info-tag rows (track / entangled-world / orbiter) from the loaded track data
+ * through `buildInfoTags` — the row form of the same builders the legacy grid uses. Null before a
+ * track is loaded. Recomputed on every call so the orbiter view's axis-module rows reflect the
+ * active dimension.
+ */
+function readInfoTags(getVoice: VoiceProvider): RawInfoTags | null {
+  const data = readTrackData(getVoice);
   if (!data) return null;
   return buildInfoTags(data.track, data.orbiter, data.entangledWorld) as RawInfoTags;
+}
+
+/** First non-blank string id, or null. */
+function firstId(...candidates: unknown[]): string | null {
+  return candidates.find((v): v is string => typeof v === 'string' && v.trim().length > 0) ?? null;
+}
+
+/** The loaded track's and world's ids (nested record first, then the flat field). */
+function readInfoIds(getVoice: VoiceProvider): RawInfoIds | null {
+  const data = readTrackData(getVoice);
+  // The Orbiter is known from the request that loads it, before (and without) any track's data: an
+  // Orbiter that plays notes has none.
+  const requested = (getVoice()?.dataManager as { activeConfigRequest?: { orbiterId?: unknown } | null } | null | undefined)?.activeConfigRequest?.orbiterId;
+  // The request first: the engine's data is the Orbiter it was built for, and can be the one before.
+  const orbiterId = firstId(requested, (data?.orbiter as { orbiterId?: unknown } | null | undefined)?.orbiterId, data?.orbiterId);
+  if (!data && !orbiterId) return null;
+  const voice = getVoice() as { opensOrbiter?: boolean; openedWorldId?: string | null } | null;
+  const track = data?.track;
+  const trackId = firstId(track?.trackId, data?.trackId);
+  return {
+    trackId,
+    worldId: firstId(data?.entangledWorld?.worldId, data?.worldId),
+    orbiterId,
+    rack: data?.orbiter?.rack ?? null,
+    opensOrbiter: voice?.opensOrbiter === true,
+    openedWorldId: firstId(voice?.openedWorldId),
+    audio: trackId ? { id: trackId, title: firstId(track?.trackName, track?.displayName, track?.name) ?? '', imageUrl: firstId(track?.images?.square?.small, track?.trackImageSmall) } : null,
+  };
 }
 
 /** The engine boundary plus the mount-time resolution report. */
@@ -328,22 +359,35 @@ export function resolveEngineContext(
     transportController,
     syncCoordinator,
     syncEnableState,
-    cosmicLfoProvider: (axis) => readCosmicLfo(axis, getVoice),
+    lfoBankProvider: () => readLfoBank(getVoice),
     // LAZY: SensorController is created on first Sensors-panel use (PanelManager) and may not
     // exist at mount. Pass the reader so `sensors.available()` flips true once it comes up,
-    // rather than being frozen false at mount (same shape as the cosmic LFO provider).
+    // rather than being frozen false at mount (same shape as the LFO bank provider).
     sensorsProvider: readSensorsController,
     // LAZY: WebRTCManager is created alongside SensorController on first Sensors-panel use.
     webRtcProvider: readWebRtc,
     // LAZY: AudioEngineAdapter is created on audio init and may not exist at mount. Pass the reader
-    // so `monitor.available()` flips true once audio comes up (same shape as the other lazy providers).
+    // so the engine surfaces find it once audio comes up (same shape as the other lazy providers).
     audioEngineProvider: () => readAudioEngine(getVoice),
+    // The voice's scene effects, built with its scene at boot.
+    sceneRuntimeProvider: () => readSceneRuntime(getVoice),
+    // What the voice runs: its rack outlives this context (rebuilt with every session the voice loads).
+    voiceRack: (getVoice()?.rack as VoiceRack | undefined) ?? null,
+    sceneFramesProvider: () => readSceneFrames(getVoice),
     // Static info rows (track/world/orbiter) from this voice's `trackData`. Read lazily so the panel
     // reflects the loaded data + active dimension whenever it's opened.
-    infoTagsProvider: () => readInfoTags(getVoice, scoped),
+    infoTagsProvider: () => readInfoTags(getVoice),
+    // The loaded track/world ids (share link, info telemetry), off the same `trackData`.
+    infoIdsProvider: () => readInfoIds(getVoice),
+    midiLearnToggle: toggleMidiLearnMode,
+    // The scene publishes these while it is up (and removes them on dispose), so read them per call.
+    viewport: {
+      setInset: (rightPx: number) => (window as unknown as { __orbitersSetViewportInset?: (px: number) => void }).__orbitersSetViewportInset?.(rightPx),
+      refit: () => (window as unknown as { __orbitersRefitViewport?: () => void }).__orbitersRefitViewport?.(),
+    },
   });
 
-  // Resolution report. The lazy providers (midi/cosmic/sensors/webRtc/audioEngine/info)
+  // Resolution report. The lazy providers (midi/lfo/sensors/webRtc/audioEngine/info)
   // are probed once here purely for the report; they are STILL passed as re-resolving
   // functions above, so a false here never disables later lazy activation. Every reader
   // is a pure shape-guard over a global/module singleton, so the extra probe call is
@@ -354,11 +398,11 @@ export function resolveEngineContext(
     panels: panelManager != null,
     transport: transportController != null,
     sync: syncCoordinator != null,
-    cosmic: readCosmicLfo('x', getVoice) != null,
+    lfo: readLfoBank(getVoice) != null,
     sensors: readSensorsController() != null,
     webRtc: readWebRtc() != null,
     audioEngine: readAudioEngine(getVoice) != null,
-    info: readInfoTags(getVoice, scoped) != null,
+    info: readInfoTags(getVoice) != null,
   };
 
   return { context, report };

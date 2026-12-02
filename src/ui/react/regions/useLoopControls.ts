@@ -11,7 +11,13 @@
 import * as React from 'react';
 import { quantizeStepBeats, type QuantizeGridId } from 'plantasia.space-design/react/timeline/quantize';
 
-import type { EngineWaveformData, WaveformLoopRange } from '../../../react/engine/engineTypes';
+import type { EngineWaveformData, WaveformLoopRange } from '../engine/engineTypes';
+import {
+  notifyLocalLoopSize,
+  registerVoiceLoopSizeSurface,
+  unregisterVoiceLoopSizeSurface,
+  voiceLoopSize,
+} from '../../../room/roomPanelBridge';
 
 // Orbiters projections are meter-less (bpm only → 4/4), so a bar is 4 beats everywhere. Only the
 // bar-length snap grids (…Bars) read this; the note grids (1/2…1/32) are absolute in beats.
@@ -51,7 +57,8 @@ export interface LoopControls {
   /** Snap a seconds value to the grid (respects the Snap toggle) — for snapped seeking. */
   snapSec(sec: number): number;
   /** Commit a (freeform) loop range, snapping the edges when snap is on — for the LoopRegion drag. */
-  setLoopRange(range: WaveformLoopRange | null): void;
+  /** `held` while a drag moves it: one undo step when it lands. */
+  setLoopRange(range: WaveformLoopRange | null, held?: boolean): void;
   loopIn(): void;
   loopOut(): void;
   toggleLoop(): void;
@@ -69,12 +76,20 @@ export interface LoopControls {
 export interface UseLoopControlsOptions {
   /** Changes when the track changes — re-reads the engine loop + resets pending edit state. */
   trackKey: string | number | null;
+  /** This tile's voice — the key the selected subdivision is shared and remembered under. */
+  voiceId?: string | null;
   /** The visible window in seconds (for the zoom-adaptive snap granularity). */
   getVisibleSec: () => number;
   /** Persist the grid origin (the GRID button) to the track's sync settings. */
   onGridCommit?: (sec: number) => void;
   /** Seek the engine (used to jump to the loop start when Out completes an active loop). */
   onSeek?: (sec: number) => void;
+}
+
+/** Same loop range, to the sub-millisecond the engine rounds to (null === null counts as same). */
+function sameLoopRange(a: WaveformLoopRange | null, b: WaveformLoopRange | null): boolean {
+  if (!a || !b) return a === b;
+  return Math.abs(a.startSec - b.startSec) < 0.0005 && Math.abs(a.endSec - b.endSec) < 0.0005;
 }
 
 /** Adaptive snap granularity (beats) by how many beats are visible — mirrors PeaksView's table. */
@@ -89,7 +104,7 @@ function snapStepBeatsFor(visibleBeats: number): number {
 }
 
 export function useLoopControls(data: EngineWaveformData, opts: UseLoopControlsOptions): LoopControls {
-  const { trackKey, getVisibleSec, onGridCommit, onSeek } = opts;
+  const { trackKey, voiceId = null, getVisibleSec, onGridCommit, onSeek } = opts;
 
   // Broadcast through the `data` facade, which stamps THIS voice's id onto the shared
   // `ui:loop-toggle` document event so a sibling tile's kit panel + transport button ignore it (the
@@ -103,20 +118,57 @@ export function useLoopControls(data: EngineWaveformData, opts: UseLoopControlsO
   // The grid to restore when the MIDI/click toggle turns snap back on (never `none`).
   const lastActiveGridRef = React.useRef<QuantizeGridId>('auto');
   const snapEnabled = snapGrid !== 'none';
-  const [selectedSizeBeats, setSelectedSizeBeats] = React.useState<number | null>(null);
+  // Which loop-size preset produced the current loop, or null when none describes it (a freeform
+  // edit). Seeded from the per-voice view-state bridge, which holds it across a panel unmount and
+  // carries a room peer's pick — in a room the two panels must read the same selection, and the size
+  // a tap MEANT can't be recovered from the range it produced.
+  const [selectedSizeBeats, setSelectedSizeBeatsState] = React.useState<number | null>(
+    () => voiceLoopSize(voiceId),
+  );
+  // Every write goes through here: one place records the selection, shares it, and re-renders.
+  const setSelectedSizeBeats = React.useCallback((beats: number | null) => {
+    setSelectedSizeBeatsState(beats);
+    notifyLocalLoopSize(voiceId, beats);
+  }, [voiceId]);
+  // A remote pick (or a late-join snapshot) drives the local state without re-publishing — the bridge
+  // records the value before calling this, so the notify above dedups instead of echoing. What the
+  // selection IS on mount is owned by the track effect below, not here.
+  React.useEffect(() => {
+    if (!voiceId) return undefined;
+    registerVoiceLoopSizeSurface(voiceId, setSelectedSizeBeatsState);
+    return () => unregisterVoiceLoopSizeSurface(voiceId);
+  }, [voiceId]);
   // Reactive (not a ref) so the In→Out gating (`canLoopOut`) actually re-renders the Out button.
   const [pendingIn, setPendingIn] = React.useState<number | null>(null);
 
   const visRef = React.useRef(getVisibleSec);
   visRef.current = getVisibleSec;
+  // A live mirror of the range for the external-change handler below, which is created once and must
+  // still see the CURRENT range. A ref, not a state read inside the setter: a state updater has to
+  // stay pure (StrictMode runs it twice), so the comparison cannot live in there.
+  const loopRef = React.useRef(loop);
+  loopRef.current = loop;
 
   // Re-sync from the engine on a track change; drop any half-finished edit.
+  const lastTrackKeyRef = React.useRef(trackKey);
   React.useEffect(() => {
     setLoop(data.getLoopRangeSec());
     setLoopActiveState(data.isLoopActive());
-    setSelectedSizeBeats(null);
+    // The selection describes THIS track's loop, so a real track SWAP drops it — and says so, or a
+    // snapshot would carry the previous track's preset. Two things that are NOT a swap:
+    //  - a remount (same key): it adopts whatever this deck is holding, because reopening the panel
+    //    must not wipe a selection the room is still on, and publishing `null` would clear it for all;
+    //  - the key RESOLVING from empty (the panel reads the waveform url before the deck's track has
+    //    landed, so `null → url` is the first load). Treating that as a swap made a panel that is open
+    //    while its deck loads drop the selection the room had just agreed — and publish the drop.
+    // So a swap is one non-empty key replacing a DIFFERENT non-empty key; everything else adopts.
+    const previousKey = lastTrackKeyRef.current;
+    lastTrackKeyRef.current = trackKey;
+    const swapped = previousKey != null && trackKey != null && previousKey !== trackKey;
+    if (swapped) setSelectedSizeBeats(null);
+    else setSelectedSizeBeatsState(voiceLoopSize(voiceId));
     setPendingIn(null);
-  }, [data, trackKey]);
+  }, [data, trackKey, voiceId, setSelectedSizeBeats]);
 
   // Stay linked to the engine loop when something else changes it (the transport bar's loop button,
   // MIDI, etc.) — re-read on the shared `ui:loop-toggle` event. Re-reading after our own broadcast is
@@ -127,11 +179,18 @@ export function useLoopControls(data: EngineWaveformData, opts: UseLoopControlsO
     // broadcasts (already reflected in local state); re-read only on external (transport/MIDI) changes.
     return data.subscribeLoopToggle((detail) => {
       if (detail.source === 'waveform') return;
-      setLoop(data.getLoopRangeSec());
+      const next = data.getLoopRangeSec();
+      // Only a changed RANGE unselects the preset — the preset describes the loop's LENGTH, and
+      // engaging or disengaging a loop does not change its length. Clearing on any external event
+      // instead diverged the room: the panel's own loop button fans 'waveform' (which we ignore, so
+      // the holder KEPT its preset) while peers got `/loop/enable`, saw it re-fanned as 'remote', and
+      // cleared — holder reading "4", everyone else reading nothing, with no size publish to fix it.
+      if (!sameLoopRange(loopRef.current, next)) setSelectedSizeBeats(null);
+      loopRef.current = next;
+      setLoop(next);
       setLoopActiveState(data.isLoopActive());
-      setSelectedSizeBeats(null); // the loop changed elsewhere — no preset is "selected" anymore
     });
-  }, [data]);
+  }, [data, setSelectedSizeBeats]);
 
   const beatSec = (): number | null => {
     const bpm = data.getTrackBpm();
@@ -159,8 +218,8 @@ export function useLoopControls(data: EngineWaveformData, opts: UseLoopControlsO
 
   // Commit a loop range, choosing whether to engage it. `engageLoop` (in/out/size + a new draw)
   // always loops; `commitRange(..., false)` keeps an existing armed-OFF loop disengaged on a drag.
-  const commitRange = (range: WaveformLoopRange, active: boolean) => {
-    data.setLoopSec(range); // the engine engages on setLoopSec…
+  const commitRange = (range: WaveformLoopRange, active: boolean, held = false) => {
+    data.setLoopSec(range, { held }); // the engine engages on setLoopSec…
     if (!active) data.setLoopActive(false); // …so re-disengage when the edit must stay armed-off
     setLoop(range);
     setLoopActiveState(active);
@@ -183,7 +242,7 @@ export function useLoopControls(data: EngineWaveformData, opts: UseLoopControlsO
     pendingInSec: pendingIn,
     snapSec: snap,
 
-    setLoopRange: (range) => {
+    setLoopRange: (range, held) => {
       setSelectedSizeBeats(null); // a freeform drag no longer matches any loop-size preset
       if (!range) {
         data.setLoopSec(null);
@@ -195,7 +254,7 @@ export function useLoopControls(data: EngineWaveformData, opts: UseLoopControlsO
       const a = snap(range.startSec);
       const b = snap(range.endSec);
       // Drawing a NEW loop engages it; editing an existing band preserves its engaged state.
-      if (b > a) commitRange({ startSec: Math.min(a, b), endSec: Math.max(a, b) }, loop ? loopActive : true);
+      if (b > a) commitRange({ startSec: Math.min(a, b), endSec: Math.max(a, b) }, loop ? loopActive : true, held);
     },
 
     // Set the loop-in at the (snapped) playhead. IN and OUT are independent: with a loop already
@@ -282,9 +341,11 @@ export function useLoopControls(data: EngineWaveformData, opts: UseLoopControlsO
       }
     },
 
+    // A refused move (a room deck this client does not hold) must not be persisted either — the
+    // engine reports whether it applied, and the commit only follows an applied move.
     setGridMarker: () => {
       const g = snap(pos());
-      data.setGridMarkerSec(g);
+      if (data.setGridMarkerSec(g) === false) return;
       onGridCommit?.(g);
     },
 
@@ -293,7 +354,7 @@ export function useLoopControls(data: EngineWaveformData, opts: UseLoopControlsO
     // grid is circular; it's placed freely. Clamped to [0, duration].
     setGridMarkerSec: (sec: number) => {
       const g = clampDur(Number(sec) || 0);
-      data.setGridMarkerSec(g);
+      if (data.setGridMarkerSec(g) === false) return;
       onGridCommit?.(g);
     },
 

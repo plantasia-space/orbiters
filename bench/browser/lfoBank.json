@@ -1,0 +1,15 @@
+{
+  "hz": 15,
+  "probes": [
+    { "id": "probe0", "form": "bank", "reads": 0 },
+    { "id": "bank1", "form": "bank", "reads": 1 },
+    { "id": "bank9", "form": "bank", "reads": 9 },
+    { "id": "glide1", "form": "glide", "reads": 1 },
+    { "id": "glide9", "form": "glide", "reads": 9 }
+  ],
+  "modules": [
+    { "id": "tremolo", "values": { "depth": 100, "mix": 100, "lfoOn": 1 } },
+    { "id": "chorus", "values": { "mix": 100, "lfoOn": 1 } },
+    { "id": "multimodeFilter", "values": { "cutoff": 1000, "lfoOn": 1, "lfoAmount": 2, "mix": 100 } }
+  ]
+}

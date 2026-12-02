@@ -1,7 +1,7 @@
 # Sync Design Standard (SDS)
 
 The behavioral contract for sync, warp, and tempo. Every change to the files in this folder (and
-to `../voice/Deck.js`) must keep these rules true; if code and this document disagree, one of them
+to `../voice/Deck.ts`) must keep these rules true; if code and this document disagree, one of them
 is wrong — fix deliberately, then update the other.
 
 ## The five laws
@@ -21,12 +21,12 @@ is wrong — fix deliberately, then update the other.
 
 ## Ownership (one owner per concept)
 
-- **`Deck` (`../voice/Deck.js`)** — the per-player owner: sync flag, warp, own tempo `T`, native
+- **`Deck` (`../voice/Deck.ts`)** — the per-player owner: sync flag, warp, own tempo `T`, native
   tempo `N`, meter, grid. The ONE follow rule lives here:
   `following = warp && (sync on, or — solo — a live session)`; `followRatio = tempo / N`, else 1.
 - **`SyncCoordinator`** — the session: the single master-tempo mirror and the ONE gated `setTempo`
   seam. Nothing else writes the master; nothing copies it into a second owner.
-- **The pulse (`pulseClock.js` / `sharedClock.js`)** — tempo replication: in-tab `LocalRelay`, or
+- **The pulse (`pulseClock.ts` / `sharedClock.ts`)** — tempo replication: in-tab `LocalRelay`, or
   the leaderless room `BeatTimeline` over the Connect tee. The coordinator delegates writes to it
   and mirrors its `onTempoChange`.
 - Exactly two audio-rate writers consume `followRatio` (the adapter for plain voices, the
@@ -44,7 +44,7 @@ is wrong — fix deliberately, then update the other.
 | off | on | `T / N` | `T / N` | `(T / N) × knob` |
 | off | off | 1.0 (natural) | knob only (free varispeed) | knob only |
 
-- **Warp off + a turned speed/pitch knob still changes speed — by design** (the Ableton model: the
+- **Warp off + a turned speed/pitch knob still changes speed — by design** (the
   knob is a free varispeed/pitch fader, independent of any tempo).
 - **A track with no tempo cannot warp.** Never a silent ratio-1 no-op: warp is forced off and the
   Warp control disabled with a hint until the user sets the track BPM — then warp returns to its
@@ -90,3 +90,34 @@ bar-delay applies only to a deck that is itself synced; an unsynced deck rides i
 | sync off · warp on | snaps to the player's own grid | own clock at `T` |
 | sync off · warp off | immediate, no snap | native tempo |
 | no tempo set | no snap, no countdown, no click (warp locked off) | silent |
+
+## Tonality
+
+Each Orbiter plays in one **tonality**: a root and a scale (`tonality.ts`).
+The scale may be none: then only the key is set. It is **session state**: nothing saves it yet (where
+it will be saved, and in what order the owner's and each user's choice apply, is still to be
+designed). It syncs through the same seam as tempo, and the five laws hold for it the way they hold
+for tempo.
+
+- **Two switches, apart from tempo SYNC, both on by default:** **key sync** takes the session's
+  root, **scale sync** its scale. Key alone plays C pentatonic over a shared C minor; scale alone
+  keeps its own root in the shared scale. **A source with no scale sends only the key**, so a
+  follower keeps its own scale. An Orbiter can share its tempo and keep its own key, or the other
+  way round.
+- **Owners.** The `Deck` owns what a player plays in (`tonality`), its own choice and the two
+  switches. `SyncCoordinator` holds the session tonality, with one gated writer (`setTonality`:
+  with several voices, only one that follows may move it), and fans every change to every deck.
+  The follow gate lives in the deck. The room pulse (`sharedClock.ts`) replicates it; the in-tab
+  pulse has nothing to replicate.
+- **Lifecycle, as for tempo.** The first deck in a tab to start following establishes the session
+  tonality from its own; the first client in a room proposes it at join. A later one adopts the
+  running tonality (a deck added to a live session plays it at once), and a joiner adopts the
+  room's (its own claim is relinquished). Turning a switch off **holds**: the player keeps what it
+  was playing, as its own; turning one on never jumps what the other keeps.
+- **Edits.** An edit becomes the player's own, and what it syncs is proposed to the session: the
+  root with key sync, the scale with scale sync. The session keeps its value for the other part.
+- **Room replication.** Last writer wins on a server-time stamp (a peer id breaks a tie). The value
+  is sent on every change and when a peer joins, and re-announced on the pulse heartbeat while tempo
+  sync runs it. A tab sends and takes a tonality only while one of its decks follows it.
+- **Controls.** The header's key menu (`KeyMenu.tsx`), beside the launch grid (on a phone: in the
+  sync settings popover). Capabilities: `deck.setTonality`, `deck.setKeySync`, `deck.setScaleSync`.

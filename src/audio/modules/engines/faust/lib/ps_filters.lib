@@ -1,0 +1,102 @@
+//################################## ps_filters.lib ########################################
+// Our table-driven filters: the cutoff's curves and the stages, shared by every module that moves a
+// cutoff per sample (the Multimode Filter, the Subtractive Synth, the Analog Drum Synth).
+//
+//   fi2 = library("ps_filters.lib");   // `fi` is stdfaust's filters
+//   g = fi2.gAt(oct);                  // a cutoff in octaves → the TPT coefficient tan(π·f/SR)
+//
+// Per sample nothing here calls a transcendental function: in wasm each one is a call out to
+// JavaScript. 2^oct comes from a table, tan from a rational curve, tanh from a rational curve.
+// A table's contents are made before the sample rate is known, so none of them depends on it.
+//
+// A block becomes a library when its second user arrives: these came out of
+// multimodeFilter.dsp unchanged, which still renders bit for bit the same through them (a test).
+//##########################################################################################
+
+declare name "ps_filters";
+declare version "1.0.0";
+declare author "Plantasia Space";
+
+ma = library("maths.lib");
+ba = library("basics.lib");
+
+//---------------------------------- the cutoff's range -------------------------------------
+F_MIN = 20;
+fMax = min(20000, 0.45 * ma.SR);   // the Nyquist clamp Filters uses
+LOG2 = log(2);
+O_MIN = log(F_MIN) / LOG2;         // the cutoff's range in octaves: 20 Hz …
+O_MAX = log(20000) / LOG2;         // … 20 kHz
+oMax = log(fMax) / LOG2;
+
+// A table read between its two nearest entries: `wave` is the table's init signal.
+lerpTable(n, wave, t) = a + (b - a) * (t - i)
+with {
+  i = int(t);
+  a = rdtable(n, wave, i);
+  b = rdtable(n, wave, min(n - 1, i + 1));
+};
+
+// 2^oct over the cutoff's range, a hundredth of an octave apart (far finer than the ear hears).
+// The caller keeps `o` inside O_MIN … O_MAX.
+F_SIZE = 1024;
+fWave = pow(2, float(ba.time) * (O_MAX - O_MIN) / (F_SIZE - 1) + O_MIN);
+hzAt(o) = lerpTable(F_SIZE, fWave, (o - O_MIN) / (O_MAX - O_MIN) * (F_SIZE - 1));
+
+// tan from a rational curve, within 0.003 % up to the Nyquist clamp. Taken through `:`, so its
+// argument is one wire however often the curve uses it.
+tanOf = \(w).(w * (945 - 105 * w * w + w * w * w * w) / (945 - 420 * w * w + 15 * w * w * w * w));
+// The stage coefficient tan(π·f/SR) for a cutoff in octaves.
+gAt(o) = ma.PI * min(fMax, hzAt(o)) / ma.SR : tanOf;
+
+//---------------------------------- coefficient tables -------------------------------------
+// For a cutoff that moves every sample in every note voice, a table read is cheaper than tanOf's
+// division. Both tables run over the normalized frequency x = π · f / SR, 0 … 0.45 π: they need no
+// sample rate, so they hold when the rate changes. The caller keeps f at or under fMax.
+G_SIZE = 1024;
+X_TOP = 0.45 * ma.PI;
+xAt = float(ba.time) * X_TOP / (G_SIZE - 1);
+// Where f falls in a table of G_SIZE entries.
+tableAt(hz) = hz * ((G_SIZE - 1) * ma.PI / X_TOP / ma.SR);
+// The ladder's one-pole gain G = tan(x) / (1 + tan(x)) (its complement b = 1 − G): the Subtractive
+// Synth's table, moved here with its second user (the Analog Drum Synth).
+gWave = tan(xAt) / (1 + tan(xAt));
+ladderGOf(hz) = lerpTable(G_SIZE, gWave, tableAt(hz));
+// The state-variable stage's g = tan(x), for svfStage.
+tWave = tan(xAt);
+svfGOf(hz) = lerpTable(G_SIZE, tWave, tableAt(hz));
+
+// tanh as a rational curve (exact at 0, 1 from |x| = 3 on): a saturator, not maths.
+softClip(x) = x * (27 + x * x) / (27 + 9 * x * x) : max(-1) : min(1);
+
+//---------------------------------- the state-variable stage -------------------------------
+// One TPT state-variable stage (Zavalishin). The first two outputs are the integrator states, to
+// feed back by `~`; then band-pass (unit peak), low-pass and high-pass.
+svfStage(g, k, s1, s2, x) = 2 * v1 - s1, 2 * v2 - s2, k * v1, v2, x - k * v1 - v2
+with {
+  a1 = 1 / (1 + g * (g + k));
+  v1 = a1 * s1 + g * a1 * (x - s2);
+  v2 = s2 + g * v1;
+};
+
+//---------------------------------- the ladder ---------------------------------------------
+// Four one-pole TPT stages in a feedback loop. The loop is solved without a delay (the linear
+// estimate of y4), then the stage input is saturated: softClip bounds the self-oscillation near
+// k = 4 and is where `drive` pushes. Outputs: the four states (fed back by `~`), then the stage
+// input and the four pole outputs.
+//
+// The core takes the one-pole gain G = g / (1 + g), its complement b = 1 / (1 + g), and `solve`,
+// how the loop's estimate is divided: solve(a, u) = a / (1 + u), u = k · G⁴. ladderStage is the
+// plain form (two divisions, the Multimode Filter's); an instrument that runs a ladder per note
+// voice brings G, b and the division from tables instead (subtractive.dsp).
+ladderCore(G, b, solve, drive, k, s1, s2, s3, s4, x) = 2 * y1 - s1, 2 * y2 - s2, 2 * y3 - s3, 2 * y4 - s4, v, y1, y2, y3, y4
+with {
+  S = G * G * G * b * s1 + G * G * b * s2 + G * b * s3 + b * s4;
+  G4 = G * G * G * G;
+  estimate = solve(G4 * x + S, k * G4);
+  v = softClip(drive * (x - k * estimate));
+  y1 = G * v + b * s1;
+  y2 = G * y1 + b * s2;
+  y3 = G * y2 + b * s3;
+  y4 = G * y3 + b * s4;
+};
+ladderStage(drive, g, k) = ladderCore(g / (1 + g), 1 / (1 + g), \(a, u).(a / (1 + u)), drive, k);

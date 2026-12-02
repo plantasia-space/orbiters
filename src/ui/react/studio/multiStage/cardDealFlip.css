@@ -1,0 +1,186 @@
+/**
+ * Dealing a hand onto the card rail: each card slides in from the drawer's edge, lands, and flips
+ * over from a face-down card back — staggered left to right, so a re-deal reads as cards being
+ * dealt rather than the rail blinking to a new set.
+ *
+ * Applied ONLY when the drawer renders a dealt hand (the `dealId` prop): the wrapper is remounted
+ * per deal (its key carries the deal id), which is what replays the animations. Outside a room, or
+ * with the draw off, none of these classes render and the rail is byte-identical to before.
+ *
+ * All back-face geometry (frame, pips, logo) scales from the card height (`--deal-h`, set inline by
+ * the drawer), so the back holds together at every drawer height and card tier.
+ *
+ * The back is deliberately always-dark, like a physical card back — it is the one surface in the
+ * drawer that does not follow the chrome theme, and that is a design decision, not an oversight.
+ */
+
+.orb-deal {
+  opacity: 0;
+  transform: translateX(calc(var(--deal-h, 120px) * 1.2));
+  perspective: 700px;
+}
+.orb-deal--in {
+  animation: orb-deal-slide 0.3s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+  animation-delay: var(--deal-delay, 0s);
+}
+@keyframes orb-deal-slide {
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.orb-deal__inner {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateY(180deg);
+}
+.orb-deal--in .orb-deal__inner {
+  /* Arrive first, then flip. */
+  animation: orb-deal-flip 0.45s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+  animation-delay: calc(var(--deal-delay, 0s) + 0.26s);
+}
+@keyframes orb-deal-flip {
+  to {
+    transform: rotateY(0deg);
+  }
+}
+
+.orb-deal__front,
+.orb-deal__back {
+  position: absolute;
+  inset: 0;
+  border-radius: 28px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.orb-deal__back {
+  transform: rotateY(180deg);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background:
+    radial-gradient(120% 90% at 50% 40%, #23232c 0%, #17171c 70%),
+    #17171c;
+}
+/* The lib's FourCornerCard carries the brand mark: corner brackets around the logo, no full
+   frame. It is inset from the card edge so the brackets read as the mark, not as the card's own
+   border. */
+.orb-deal__back-corners {
+  position: absolute;
+  inset: calc(var(--deal-h, 120px) * 0.12);
+}
+.orb-deal__back-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+.orb-deal__back-logo {
+  width: calc(var(--deal-h, 120px) * 0.42);
+  height: calc(var(--deal-h, 120px) * 0.42);
+  opacity: 0.92;
+}
+
+/**
+ * Playing a card: the deal, run backwards, in the same three beats.
+ *
+ * The deal is "slide in from the right, land, flip face-up". Leaving is the reverse and in reverse
+ * order: TURN face-down, be held there long enough to be seen, then slide back out to the right.
+ *
+ * The held middle beat is the whole point. Earlier versions turned and travelled at once, and the
+ * card was gone before the turn could register — which read as the card blinking out rather than
+ * being played. Stopping face-down for a moment gives the eye something to land on, and it is what
+ * makes the exit legible as the deal reversed rather than as a separate effect.
+ *
+ * The turn starts only when the DECK IS UP, not when the card is played: the card sits face-up with
+ * its loader for as long as the orbiter takes, so the turn doubles as the "ready" cue.
+ *
+ * Explicit `from` on the turn, because the resting transform of `.orb-deal__inner` is already
+ * face-down — without it the card would have nothing to turn from.
+ */
+.orb-deal--out {
+  /* The deal's entry animation is gone from this card now, and with it the fill that was holding it
+     on the rail — so it states its own resting position rather than snapping back to off-rail. */
+  opacity: 1;
+  transform: none;
+  /* Spent: it cannot be dragged or dealt again while it leaves. */
+  pointer-events: none;
+  /* Two animations, started together and shaped differently, because two different things are
+     happening: the CARD leaves, and the ROW closes up behind it.
+       - `orb-deal-leave` is the card's own exit — opacity and travel, easing IN so it accelerates
+         away, which is what makes it read as leaving rather than dissolving.
+       - `orb-deal-close` collapses the space it occupied — its width AND the rail gap that went
+         with it — easing OUT and running longer, so the cards that remain glide back to centre and
+         settle instead of snapping into place the instant the card unmounts.
+     Collapsing the box rather than re-laying-out on unmount is what makes the recentre continuous:
+     the row is a centred flex line, so a width shrinking frame by frame IS the animation. The
+     card is translated well clear by then, so its own box shrinking is never visible. */
+  animation:
+    orb-deal-leave var(--deal-slide-ms, 360ms) cubic-bezier(0.5, 0, 0.75, 0) forwards,
+    orb-deal-close var(--deal-close-ms, 480ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: calc(var(--deal-turn-ms, 460ms) + var(--deal-hold-ms, 140ms));
+}
+@keyframes orb-deal-leave {
+  to {
+    opacity: 0;
+    /* Out the way it came in — the deal enters from +1.2 card-heights to the right. */
+    transform: translateX(calc(var(--deal-h, 120px) * 1.2));
+  }
+}
+@keyframes orb-deal-close {
+  from {
+    width: var(--deal-w, 300px);
+    margin-inline-end: 0;
+  }
+  to {
+    width: 0;
+    /* The card's width is not the only space it held: the rail's gap went with it, and without
+       this the row keeps a gap-sized hole exactly where the card used to be. */
+    margin-inline-end: calc(var(--deal-gap, 16px) * -1);
+  }
+}
+.orb-deal--out .orb-deal__inner {
+  animation: orb-deal-unflip var(--deal-turn-ms, 460ms) cubic-bezier(0.3, 0.6, 0.3, 1) forwards;
+}
+@keyframes orb-deal-unflip {
+  from {
+    transform: rotateY(0deg);
+  }
+  to {
+    transform: rotateY(180deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orb-deal {
+    opacity: 1;
+    transform: none;
+  }
+  .orb-deal--in,
+  .orb-deal--in .orb-deal__inner,
+  .orb-deal--out .orb-deal__inner {
+    animation: none;
+  }
+  .orb-deal__inner {
+    transform: rotateY(0deg);
+  }
+  /* A leaving card still has to LEAVE, and still has to read as played: face-down at once, then a
+     plain fade over the same span, so the rail behaves the same and only the motion is dropped. */
+  .orb-deal--out .orb-deal__inner {
+    transform: rotateY(180deg);
+  }
+  .orb-deal--out {
+    /* The fade stays (the card still has to leave) and so does the close, because the row has to
+       end up correct either way — it simply gets there without the travel. */
+    animation:
+      orb-deal-fade var(--deal-slide-ms, 360ms) linear forwards,
+      orb-deal-close var(--deal-close-ms, 480ms) linear forwards;
+    animation-delay: calc(var(--deal-turn-ms, 460ms) + var(--deal-hold-ms, 140ms));
+  }
+  @keyframes orb-deal-fade {
+    to {
+      opacity: 0;
+    }
+  }
+}

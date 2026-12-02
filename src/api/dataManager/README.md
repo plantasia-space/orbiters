@@ -26,9 +26,6 @@ import { DataManager } from './api/dataManager/index.js';
 - `swapTrack(trackId, options)` - Switch to a different track
 - `swapOrbiter(orbiterId, options)` - Switch to a different orbiter
 - `swapEntangledWorld(worldId, options)` - Switch to a different world
-- `populatePlaceholders(target)` - Update UI placeholders
-- `updatePlaceholderConfig(trackId)` - Rebuild placeholder configuration
-- `setParameterManager(manager)` - Connect to the parameter manager
 - `isEditModeEnabled()` / `setEditModeEnabled(enabled)` - Edit mode state
 
 ---
@@ -42,13 +39,9 @@ Handles all raw data fetching from API endpoints, embedded authentication, and H
 - `fetchEntangledWorldRelease(worldId, { version })` - Fetch world release data
 - `resolveStorageBase()` - Get the storage base URL
 - `resolveStorageAssetURL(key)` - Convert storage keys to full URLs
-- `getEmbeddedAuthToken()` - Get the current auth token
-- `requestEmbeddedAuthToken()` - Request auth from parent frame
 
 **Features:**
 - Automatic caching via Constants
-- Embedded auth token management via postMessage
-- Automatic retry with auth request on 403 errors
 - Storage URL resolution for asset keys
 
 ---
@@ -103,25 +96,20 @@ Handles loading from pre-hydrated session data, cache priming, and descriptor me
 
 ---
 
-### `placeholders.js` - UI Placeholder Management
-Manages UI placeholder configuration and population for different views.
+### `placeholders.js` - Info rows
+The track, Entangled World and Orbiter info rows the Info panel shows.
 
 **Key exports:**
-- `buildPlaceholderConfig(track, orbiter, entangledWorld)` - Build config from data
-- `populatePlaceholders(target, config)` - Update DOM elements
-- `clearPlaceholders()` - Clear all placeholders
-- `getParamValueFormatted(name, parameterManager, lastParamValues)` - Format parameter values
+- `buildInfoTags(track, orbiter, entangledWorld)` - `{label, value}` rows per info mode
 
 **Features:**
-- Generates configs for: `monitorInfo`, `trackInfo`, `entangledWorldInfo`, `orbiterInfo`
-- Smart hiding of empty/unknown values
-- Supports dynamic placeholder values (functions)
-- Formats parameter values for display
+- Keyed by the Info menu's value: `track`, `entangled-world`, `orbiter`
+- Drops rows with no value
 
 ---
 
-### `sessionBridge.js` - Session Communication
-Wrappers for session resolution and updates via iframe communication.
+### `sessionBridge.js` - Session Record
+Writes to the page's session record (`src/session/orbiterSession.ts`).
 
 **Key exports:**
 - `safeResolveSession(resolution, options)` - Resolve session state
@@ -129,7 +117,6 @@ Wrappers for session resolution and updates via iframe communication.
 
 **Features:**
 - Safe wrappers that won't break on errors
-- Handles iframe communication
 - Server-side rendering compatible (skips in Node.js)
 
 ---

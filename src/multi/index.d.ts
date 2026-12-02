@@ -1,14 +1,26 @@
 /**
- * Type declarations for the public package entry (`orbiters/multi`). Hand-maintained: the runtime
- * is JSDoc'd JS — keep this surface in sync with src/multi/index.js. Types are deliberately
+ * Type declarations for the public package entry (`orbiters/multi`). Hand-maintained, and kept
+ * beside src/multi/index.ts on purpose: a host's type checker reads only this file, so it never
+ * loads this repo's sources into its own program (they type-check under this repo's configs and
+ * ambient declarations, not the host's). tests/multi/packageEntry.test.ts checks that index.ts
+ * still fits this surface. Types are deliberately
  * structural and conservative: only what a host needs to compose the realm is named; engine
  * internals stay `unknown`.
  */
 
 /** Ordered voice descriptor (roster entry). The realm resolves the rest from the API. */
 export interface VoiceEntry {
+  /** The audio to play through its Orbiter. Without one, `orbiterId` is the Orbiter played on its own. */
   trackId?: string;
   trackVersion?: number;
+  orbiterId?: string;
+  entangledWorldId?: string;
+  /**
+   * A playback session to play instead (a draft the host previews before release). The voice's
+   * registry entry then has `reloadPlaybackSession(changed)`, which the host calls after it patches
+   * the session, so a new world or Orbiter loads without restarting the voice.
+   */
+  sessionId?: string;
   [key: string]: unknown;
 }
 
@@ -36,6 +48,8 @@ export interface RenderHost {
   addVoice: (args: { voiceId: string; cell: HTMLElement; controller: unknown }) => void;
   removeVoice: (voiceId: string) => void;
   renderOnce: () => void;
+  /** Turn the realm's renderer savings on or off live. Settles once the renderer is swapped. */
+  setPerformanceMode: (enabled: boolean) => Promise<void>;
   dispose: () => void;
 }
 
@@ -77,7 +91,14 @@ export declare function createViewportCompositor(opts?: {
    *  or a per-cell blit canvas the DOM positions — required under scrolling content, where the
    *  fixed canvas trails the page. */
   presentation?: "fixed-overlay" | "per-cell";
+  /** Start the realm with the renderer savings on — pixel ratio clamped to 1, shadow map off, the
+   *  realm loop capped at 30fps. Omit: this factory reads the app's own preference. */
+  performanceMode?: boolean;
 }): RenderHost;
+
+/** The host page's performance mode, handed to the engine it runs in-page (the in-page twin of
+ *  `?performance=`). The host keeps and saves the setting itself; call again whenever it changes. */
+export declare function applyHostPerformanceMode(value: boolean): void;
 
 export declare function makeOrbiterVoiceSession(ctx: VoiceSessionContext): VoiceSession | null;
 
@@ -95,4 +116,4 @@ export declare const voiceRegistry: {
   [key: string]: unknown;
 };
 
-export declare function initI18n(): Promise<void>;
+export declare function initI18n(): Promise<unknown>;

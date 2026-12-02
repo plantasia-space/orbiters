@@ -1,0 +1,117 @@
+//################################## ps_chorus.lib #######################################
+// The chorus core shared by the Chorus (`ps.chorus`) and the One Chorus (`ps.oneChorus`): short
+// lines read through a third-order Lagrange interpolator, the low cut that splits, the crossovers the
+// panners, the phasers and Bass mono share, and the voices' lines. What sways a read is no longer
+// here: an LFO of the Orbiter's bank or a module's own fixed rate, the no-jump way (`ps_synth.lib`'s
+// `glide`, `glideHz`: a delay time never jumps).
+//
+//   psch = library("ps_chorus.lib");
+//
+// Specs: ps-fe/planning/audio-modules/audio-effects/chorus/SPEC.md §3, §5 (and one/chorus/SPEC.md §3)
+//
+// Per sample nothing here calls a transcendental function (in wasm each one is a call out to
+// JavaScript): the cut's coefficients come from an unsmoothed control.
+//##########################################################################################
+
+declare name "ps_chorus";
+declare version "1.0.0";
+declare author "Plantasia Space";
+
+import("stdfaust.lib");
+psmb = library("ps_mixbus.lib");
+psmd = library("ps_moddelay.lib");
+fi2 = library("ps_filters.lib");
+
+// Each line holds 2^12 floats: 21.3 ms at 192 kHz, above the longest read (Ensemble 10 + 2 + 0.12 ms,
+// the One Chorus 7 + 4.5 ms: 2 327 samples at 192 kHz, plus the interpolator's 2). 16 KiB per line.
+N = 4096;
+
+// A line read `d` samples late, fractional, third-order Lagrange (a swaying linear read dulls and
+// grains the top, at the same cost). Two reads of one signal share its buffer. The read is slewed
+// as every swept read (ps_moddelay.lib `slewRead`): a square at Depth 100 % never runs it backwards.
+line(d) = de.fdelay3(N, min(N - 3, psmd.slewRead(d)));
+
+//---------------------------------- the low cut that splits -------------------------------
+// What the chorus reads: the input above `hz` (a 4-pole Butterworth high-pass), crossfaded out by
+// `on` (0: the input itself, bit for bit). The module mixes `x + (wet − hp(x))·mix`, so below the
+// cut the sound passes dry at every Dry/wet: two octaves under, within ±0.1 dB.
+//
+// A fixed cut (`hp`) is the library's Butterworth. A cut a player moves (`hpSwept`) can't take its
+// coefficients per block: a 4-pole stepping every 128 samples zippers under automation (a 20 Hz ↔
+// 1 kHz sweep twice a second curved the output 4.5× more than it does at rest; per sample, 1.05×).
+// So it is two TPT state-variable stages at the Butterworth dampings, the cutoff smoothed in
+// octaves, back to Hz by `psmb.pow2` and through a rational tan: no call per sample. The squares
+// are written `abs(w) · w` (w ≥ 0): FAUST folds `w · w` into `pow(w, 2)`, which wasm calls out for.
+hp(hz) = fi.highpass(4, hz);
+tanPos(w) = w * (945 - 105 * q + abs(q) * q) / (945 - 420 * q + 15 * abs(q) * q) with { q = abs(w) * w; };
+// A moving cut's TPT coefficient, per sample: the cut smoothed in octaves, back to Hz, a rational tan.
+sweptG(hz) = log(hz) / log(2) : psmb.smoo : psmb.pow2 : min(0.45 * ma.SR) : *(ma.PI / ma.SR) : tanPos;
+// The 4-pole Butterworth's two dampings.
+K1 = 1.8477590650225735;
+K2 = 0.7653668647301796;
+hpSwept(hz) = stage(K1) : stage(K2)
+with {
+  stage(k) = (fi2.svfStage(sweptG(hz), k) ~ (_, _)) : !, !, !, !, _;
+};
+split(hz, on, x) = x + (hpSwept(hz, x) - x) * on;
+
+// A Linkwitz-Riley crossover (8-pole: each band a 4-pole Butterworth squared), the cut moving per
+// sample as `hpSwept`'s: x : crossover(hz) gives the low band and the high band, in phase at every
+// frequency, summing to an allpass. A panner moves the high band only (lo + g·hi, the Auto-panners):
+// the dry minus a high-pass (`split`) is not in phase with it, and near the cut a pan turned round.
+// Seven stages: the first is shared by both bands. 48 dB/oct: an octave under the cut, 0.05 dB.
+crossover(hz) = st(K1) : !, !, !, _, _ : (lp(K2) : lp(K1) : lp(K2)), (hp(K2) : hp(K1) : hp(K2))
+with {
+  st(k) = fi2.svfStage(sweptG(hz), k) ~ (_, _);
+  lp(k) = st(k) : !, !, !, _, !;
+  hp(k) = st(k) : !, !, !, !, _;
+};
+
+// A Linkwitz-Riley crossover, 4-pole (each band a 2-pole Butterworth squared), on a TPT coefficient `g`
+// (`sweptG(hz)` for a cut a player moves, `xoG(oct)` per sample, a constant for a fixed one): x :
+// crossover4(g) gives the low band and the high band, in phase at every frequency, summing to a
+// 2nd-order all-pass. Three stages, the first shared. The Phaser and the One Phaser split on it
+// (phaser/SPEC.md §3.7): the dry minus a high-pass (`split`) turned a notch sitting on the cut into a
+// +4.6 dB boost; here a notch on the cut is half a notch (−6 dB), and two octaves under it the bass
+// passes within 0.06 dB. 24 dB/oct: the 8-pole `crossover` costs about 0.4 % more per unit.
+K2B = 1.4142135623730951;
+crossover4(g) = st : (!, !, !, _, _) : (lp, hp)
+with {
+  st = fi2.svfStage(g, K2B) ~ (_, _);
+  lp = st : (!, !, !, _, !);
+  hp = st : (!, !, !, !, _);
+};
+// A cut in octaves (log2 Hz) → its TPT `g`, per sample, no call: `psmb.pow2`, the 0.45·SR hold, a
+// rational tan. For a cut that glides in octaves (the Phaser's, through 20 Hz).
+xoG(oct) = oct : psmb.pow2 : min(0.45 * ma.SR) : *(ma.PI / ma.SR) : tanPos;
+
+//---------------------------------- Bass mono --------------------------------------------
+// The phase-matched Bass mono (stereoWidener/SPEC.md §3.3, utility/SPEC.md §3.4), shared by the Stereo
+// widener and the Utility: `crossover4` on the mid and on the side. The side keeps its high band; the mid
+// keeps both, which sum to the crossover's all-pass, so above the cut the mid and the side turn together
+// and a panned part stays where it was (a high-pass on the side alone turned it towards the middle).
+// `on` 0 … 1 crossfades each back to its input, bit for bit at 0. One fix here is a fix to both modules.
+// `bassG(hz)`: the cut's TPT g, its tan once a block (a slider's), smoothed per sample.
+bassG(hz) = tan(ma.PI * min(hz, 0.45 * ma.SR) / ma.SR) : psmb.smoo;
+// (m, s) → (m, s) as Bass mono leaves them.
+bassMono(g, on) = bassAll(g, on), bassHi(g, on);
+// One signal's high band (the side, the widener's Spread copy), and its all-pass (the mid).
+bassHi(g, on, x) = x + ((x : crossover4(g) : !, _) - x) * on;
+bassAll(g, on, x) = x + ((x : crossover4(g) :> _) - x) * on;
+// The low band alone: what Bass mono keeps in the middle (the Utility's Audition).
+bassLo(g, x) = x : crossover4(g) : _, !;
+
+//---------------------------------- the voices' lines -----------------------------------
+// A line read twice, at the Classic and the Ensemble time, the two reads crossfaded by `e` (no read
+// head moves on a Mode switch, so no pitch bends); its feedback `fb` comes from the crossfade.
+// `~` adds a sample to the loop: at ≤ 50 % it can't run away.
+pair(dCl, dEn, e, fb) = (+ <: line(dCl), line(dEn) : \(c, en).(c + (en - c) * e)) ~ *(fb);
+// A line read once (the Ensemble's centre voice).
+single(d, fb) = (+ : line(d)) ~ *(fb);
+
+// The wet's stereo width: its side × `w`. The dry is never touched.
+width(w, l, r) = m + s * w, m - s * w
+with {
+  m = (l + r) * 0.5;
+  s = (l - r) * 0.5;
+};

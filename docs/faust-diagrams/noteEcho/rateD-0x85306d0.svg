@@ -1,0 +1,336 @@
+<?xml version="1.0"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 465.600000 884.000000" width="232.800000mm" height="442.000000mm" version="1.1">
+<a xlink:href="samples-0x8530990.svg">
+<rect x="1.000000" y="1.000000" width="464.600000" height="883.000000" rx="0" ry="0" style="stroke:none;fill:#cccccc;"/>
+<rect x="0.000000" y="0.000000" width="464.600000" height="883.000000" rx="0" ry="0" style="stroke:none;fill:#ffffff;"/>
+</a>
+<text x="10.000000" y="7.000000" font-family="Arial" font-size="7"></text>
+<rect x="35.000000" y="35.000000" width="180.600000" height="24.000000" rx="0" ry="0" style="stroke:none;fill:#cccccc;"/>
+<rect x="34.000000" y="34.000000" width="180.600000" height="24.000000" rx="0" ry="0" style="stroke:none;fill:#477881;"/>
+<text x="124.300000" y="48.000000" font-family="Arial" font-size="7" text-anchor="middle" fill="#FFFFFF">nentry(psTimeBarD, 1.0f, 1.0f, 8.0f, 1.0f)</text>
+<circle cx="36.000000" cy="36.000000" r="1"/>
+<line x1="25.000000" y1="25.000000" x2="25.000000" y2="67.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="25.000000" y1="67.000000" x2="223.600000" y2="67.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="223.600000" y1="67.000000" x2="223.600000" y2="25.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="25.000000" y1="25.000000" x2="30.000000" y2="25.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="49.350000" y1="25.000000" x2="223.600000" y2="25.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<text x="30.000000" y="27.000000" font-family="Arial" font-size="7">barD</text>
+<rect x="35.000000" y="87.000000" width="180.600000" height="24.000000" rx="0" ry="0" style="stroke:none;fill:#cccccc;"/>
+<rect x="34.000000" y="86.000000" width="180.600000" height="24.000000" rx="0" ry="0" style="stroke:none;fill:#477881;"/>
+<text x="124.300000" y="100.000000" font-family="Arial" font-size="7" text-anchor="middle" fill="#FFFFFF">nentry(psTimeBarD, 1.0f, 1.0f, 8.0f, 1.0f)</text>
+<circle cx="36.000000" cy="88.000000" r="1"/>
+<line x1="25.000000" y1="77.000000" x2="25.000000" y2="119.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="25.000000" y1="119.000000" x2="223.600000" y2="119.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="223.600000" y1="119.000000" x2="223.600000" y2="77.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="25.000000" y1="77.000000" x2="30.000000" y2="77.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="49.350000" y1="77.000000" x2="223.600000" y2="77.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<text x="30.000000" y="79.000000" font-family="Arial" font-size="7">barD</text>
+<rect x="35.000000" y="139.000000" width="180.600000" height="24.000000" rx="0" ry="0" style="stroke:none;fill:#cccccc;"/>
+<rect x="34.000000" y="138.000000" width="180.600000" height="24.000000" rx="0" ry="0" style="stroke:none;fill:#477881;"/>
+<text x="124.300000" y="152.000000" font-family="Arial" font-size="7" text-anchor="middle" fill="#FFFFFF">nentry(psTimeBarD, 1.0f, 1.0f, 8.0f, 1.0f)</text>
+<circle cx="36.000000" cy="140.000000" r="1"/>
+<line x1="25.000000" y1="129.000000" x2="25.000000" y2="171.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="25.000000" y1="171.000000" x2="223.600000" y2="171.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="223.600000" y1="171.000000" x2="223.600000" y2="129.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="25.000000" y1="129.000000" x2="30.000000" y2="129.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="49.350000" y1="129.000000" x2="223.600000" y2="129.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<text x="30.000000" y="131.000000" font-family="Arial" font-size="7">barD</text>
+<rect x="35.000000" y="191.000000" width="180.600000" height="24.000000" rx="0" ry="0" style="stroke:none;fill:#cccccc;"/>
+<rect x="34.000000" y="190.000000" width="180.600000" height="24.000000" rx="0" ry="0" style="stroke:none;fill:#477881;"/>
+<text x="124.300000" y="204.000000" font-family="Arial" font-size="7" text-anchor="middle" fill="#FFFFFF">nentry(psTimeBarD, 1.0f, 1.0f, 8.0f, 1.0f)</text>
+<circle cx="36.000000" cy="192.000000" r="1"/>
+<line x1="25.000000" y1="181.000000" x2="25.000000" y2="223.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="25.000000" y1="223.000000" x2="223.600000" y2="223.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="223.600000" y1="223.000000" x2="223.600000" y2="181.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="25.000000" y1="181.000000" x2="30.000000" y2="181.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="49.350000" y1="181.000000" x2="223.600000" y2="181.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<text x="30.000000" y="183.000000" font-family="Arial" font-size="7">barD</text>
+<rect x="113.300000" y="243.000000" width="24.000000" height="24.000000" rx="0" ry="0" style="stroke:none;fill:#cccccc;"/>
+<rect x="112.300000" y="242.000000" width="24.000000" height="24.000000" rx="0" ry="0" style="stroke:none;fill:#f44800;"/>
+<text x="124.300000" y="256.000000" font-family="Arial" font-size="7" text-anchor="middle" fill="#FFFFFF">1</text>
+<circle cx="114.300000" cy="244.000000" r="1"/>
+<line x1="103.300000" y1="233.000000" x2="103.300000" y2="275.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="103.300000" y1="275.000000" x2="145.300000" y2="275.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="145.300000" y1="275.000000" x2="145.300000" y2="233.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="103.300000" y1="233.000000" x2="108.300000" y2="233.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="127.650000" y1="233.000000" x2="145.300000" y2="233.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<text x="108.300000" y="235.000000" font-family="Arial" font-size="7">left</text>
+<rect x="113.300000" y="295.000000" width="24.000000" height="24.000000" rx="0" ry="0" style="stroke:none;fill:#cccccc;"/>
+<rect x="112.300000" y="294.000000" width="24.000000" height="24.000000" rx="0" ry="0" style="stroke:none;fill:#f44800;"/>
+<text x="124.300000" y="308.000000" font-family="Arial" font-size="7" text-anchor="middle" fill="#FFFFFF">2</text>
+<circle cx="114.300000" cy="296.000000" r="1"/>
+<line x1="103.300000" y1="285.000000" x2="103.300000" y2="327.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="103.300000" y1="327.000000" x2="145.300000" y2="327.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="145.300000" y1="327.000000" x2="145.300000" y2="285.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="103.300000" y1="285.000000" x2="108.300000" y2="285.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="127.650000" y1="285.000000" x2="145.300000" y2="285.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<text x="108.300000" y="287.000000" font-family="Arial" font-size="7">left</text>
+<rect x="113.300000" y="347.000000" width="24.000000" height="24.000000" rx="0" ry="0" style="stroke:none;fill:#cccccc;"/>
+<rect x="112.300000" y="346.000000" width="24.000000" height="24.000000" rx="0" ry="0" style="stroke:none;fill:#f44800;"/>
+<text x="124.300000" y="360.000000" font-family="Arial" font-size="7" text-anchor="middle" fill="#FFFFFF">3</text>
+<circle cx="114.300000" cy="348.000000" r="1"/>
+<line x1="103.300000" y1="337.000000" x2="103.300000" y2="379.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="103.300000" y1="379.000000" x2="145.300000" y2="379.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="145.300000" y1="379.000000" x2="145.300000" y2="337.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="103.300000" y1="337.000000" x2="108.300000" y2="337.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="127.650000" y1="337.000000" x2="145.300000" y2="337.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<text x="108.300000" y="339.000000" font-family="Arial" font-size="7">left</text>
+<rect x="113.300000" y="399.000000" width="24.000000" height="24.000000" rx="0" ry="0" style="stroke:none;fill:#cccccc;"/>
+<rect x="112.300000" y="398.000000" width="24.000000" height="24.000000" rx="0" ry="0" style="stroke:none;fill:#f44800;"/>
+<text x="124.300000" y="412.000000" font-family="Arial" font-size="7" text-anchor="middle" fill="#FFFFFF">1</text>
+<circle cx="114.300000" cy="400.000000" r="1"/>
+<line x1="103.300000" y1="389.000000" x2="103.300000" y2="431.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="103.300000" y1="431.000000" x2="145.300000" y2="431.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="145.300000" y1="431.000000" x2="145.300000" y2="389.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="103.300000" y1="389.000000" x2="108.300000" y2="389.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="127.650000" y1="389.000000" x2="145.300000" y2="389.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<text x="108.300000" y="391.000000" font-family="Arial" font-size="7">left</text>
+<rect x="113.300000" y="451.000000" width="24.000000" height="24.000000" rx="0" ry="0" style="stroke:none;fill:#cccccc;"/>
+<rect x="112.300000" y="450.000000" width="24.000000" height="24.000000" rx="0" ry="0" style="stroke:none;fill:#f44800;"/>
+<text x="124.300000" y="464.000000" font-family="Arial" font-size="7" text-anchor="middle" fill="#FFFFFF">4</text>
+<circle cx="114.300000" cy="452.000000" r="1"/>
+<line x1="103.300000" y1="441.000000" x2="103.300000" y2="483.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="103.300000" y1="483.000000" x2="145.300000" y2="483.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="145.300000" y1="483.000000" x2="145.300000" y2="441.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="103.300000" y1="441.000000" x2="108.300000" y2="441.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="127.650000" y1="441.000000" x2="145.300000" y2="441.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<text x="108.300000" y="443.000000" font-family="Arial" font-size="7">left</text>
+<rect x="113.300000" y="503.000000" width="24.000000" height="24.000000" rx="0" ry="0" style="stroke:none;fill:#cccccc;"/>
+<rect x="112.300000" y="502.000000" width="24.000000" height="24.000000" rx="0" ry="0" style="stroke:none;fill:#f44800;"/>
+<text x="124.300000" y="516.000000" font-family="Arial" font-size="7" text-anchor="middle" fill="#FFFFFF">3</text>
+<circle cx="114.300000" cy="504.000000" r="1"/>
+<line x1="103.300000" y1="493.000000" x2="103.300000" y2="535.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="103.300000" y1="535.000000" x2="145.300000" y2="535.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="145.300000" y1="535.000000" x2="145.300000" y2="493.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="103.300000" y1="493.000000" x2="108.300000" y2="493.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="127.650000" y1="493.000000" x2="145.300000" y2="493.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<text x="108.300000" y="495.000000" font-family="Arial" font-size="7">left</text>
+<rect x="113.300000" y="555.000000" width="24.000000" height="24.000000" rx="0" ry="0" style="stroke:none;fill:#cccccc;"/>
+<rect x="112.300000" y="554.000000" width="24.000000" height="24.000000" rx="0" ry="0" style="stroke:none;fill:#f44800;"/>
+<text x="124.300000" y="568.000000" font-family="Arial" font-size="7" text-anchor="middle" fill="#FFFFFF">2</text>
+<circle cx="114.300000" cy="556.000000" r="1"/>
+<line x1="103.300000" y1="545.000000" x2="103.300000" y2="587.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="103.300000" y1="587.000000" x2="145.300000" y2="587.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="145.300000" y1="587.000000" x2="145.300000" y2="545.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="103.300000" y1="545.000000" x2="108.300000" y2="545.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="127.650000" y1="545.000000" x2="145.300000" y2="545.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<text x="108.300000" y="547.000000" font-family="Arial" font-size="7">left</text>
+<rect x="113.300000" y="607.000000" width="24.000000" height="24.000000" rx="0" ry="0" style="stroke:none;fill:#cccccc;"/>
+<rect x="112.300000" y="606.000000" width="24.000000" height="24.000000" rx="0" ry="0" style="stroke:none;fill:#f44800;"/>
+<text x="124.300000" y="620.000000" font-family="Arial" font-size="7" text-anchor="middle" fill="#FFFFFF">8</text>
+<circle cx="114.300000" cy="608.000000" r="1"/>
+<line x1="103.300000" y1="597.000000" x2="103.300000" y2="639.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="103.300000" y1="639.000000" x2="145.300000" y2="639.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="145.300000" y1="639.000000" x2="145.300000" y2="597.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="103.300000" y1="597.000000" x2="108.300000" y2="597.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="130.875000" y1="597.000000" x2="145.300000" y2="597.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<text x="108.300000" y="599.000000" font-family="Arial" font-size="7">right</text>
+<rect x="113.300000" y="659.000000" width="24.000000" height="24.000000" rx="0" ry="0" style="stroke:none;fill:#cccccc;"/>
+<rect x="112.300000" y="658.000000" width="24.000000" height="24.000000" rx="0" ry="0" style="stroke:none;fill:#f44800;"/>
+<text x="124.300000" y="672.000000" font-family="Arial" font-size="7" text-anchor="middle" fill="#FFFFFF">3</text>
+<circle cx="114.300000" cy="660.000000" r="1"/>
+<line x1="103.300000" y1="649.000000" x2="103.300000" y2="691.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="103.300000" y1="691.000000" x2="145.300000" y2="691.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="145.300000" y1="691.000000" x2="145.300000" y2="649.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="103.300000" y1="649.000000" x2="108.300000" y2="649.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="127.650000" y1="649.000000" x2="145.300000" y2="649.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<text x="108.300000" y="651.000000" font-family="Arial" font-size="7">left</text>
+<rect x="113.300000" y="711.000000" width="24.000000" height="24.000000" rx="0" ry="0" style="stroke:none;fill:#cccccc;"/>
+<rect x="112.300000" y="710.000000" width="24.000000" height="24.000000" rx="0" ry="0" style="stroke:none;fill:#f44800;"/>
+<text x="124.300000" y="724.000000" font-family="Arial" font-size="7" text-anchor="middle" fill="#FFFFFF">4</text>
+<circle cx="114.300000" cy="712.000000" r="1"/>
+<line x1="103.300000" y1="701.000000" x2="103.300000" y2="743.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="103.300000" y1="743.000000" x2="145.300000" y2="743.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="145.300000" y1="743.000000" x2="145.300000" y2="701.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="103.300000" y1="701.000000" x2="108.300000" y2="701.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="127.650000" y1="701.000000" x2="145.300000" y2="701.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<text x="108.300000" y="703.000000" font-family="Arial" font-size="7">left</text>
+<rect x="113.300000" y="753.000000" width="24.000000" height="24.000000" rx="0" ry="0" style="stroke:none;fill:#cccccc;"/>
+<rect x="112.300000" y="752.000000" width="24.000000" height="24.000000" rx="0" ry="0" style="stroke:none;fill:#f44800;"/>
+<text x="124.300000" y="766.000000" font-family="Arial" font-size="7" text-anchor="middle" fill="#FFFFFF">6</text>
+<circle cx="114.300000" cy="754.000000" r="1"/>
+<rect x="113.300000" y="795.000000" width="24.000000" height="24.000000" rx="0" ry="0" style="stroke:none;fill:#cccccc;"/>
+<rect x="112.300000" y="794.000000" width="24.000000" height="24.000000" rx="0" ry="0" style="stroke:none;fill:#f44800;"/>
+<text x="124.300000" y="808.000000" font-family="Arial" font-size="7" text-anchor="middle" fill="#FFFFFF">8</text>
+<circle cx="114.300000" cy="796.000000" r="1"/>
+<line x1="103.300000" y1="785.000000" x2="103.300000" y2="827.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="103.300000" y1="827.000000" x2="145.300000" y2="827.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="145.300000" y1="827.000000" x2="145.300000" y2="785.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="103.300000" y1="785.000000" x2="108.300000" y2="785.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="130.875000" y1="785.000000" x2="145.300000" y2="785.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<text x="108.300000" y="787.000000" font-family="Arial" font-size="7">right</text>
+<rect x="113.300000" y="837.000000" width="24.000000" height="24.000000" rx="0" ry="0" style="stroke:none;fill:#cccccc;"/>
+<rect x="112.300000" y="836.000000" width="24.000000" height="24.000000" rx="0" ry="0" style="stroke:none;fill:#f44800;"/>
+<text x="124.300000" y="850.000000" font-family="Arial" font-size="7" text-anchor="middle" fill="#FFFFFF">12</text>
+<circle cx="114.300000" cy="838.000000" r="1"/>
+<a xlink:href="selectn-0x8530628.svg">
+<rect x="305.600000" y="375.000000" width="129.000000" height="136.000000" rx="0" ry="0" style="stroke:none;fill:#cccccc;"/>
+<rect x="304.600000" y="374.000000" width="129.000000" height="136.000000" rx="0" ry="0" style="stroke:none;fill:#003366;"/>
+</a>
+<a xlink:href="selectn-0x8530628.svg">
+<text x="369.100000" y="444.000000" font-family="Arial" font-size="7" text-anchor="middle" fill="#FFFFFF">selectn(17)(n...16.0f, 1.0f))</text>
+</a>
+<circle cx="306.600000" cy="376.000000" r="1"/>
+<line x1="301.600000" y1="377.000000" x2="304.600000" y2="378.000000"  transform="rotate(0.000000,304.600000,378.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="301.600000" y1="379.000000" x2="304.600000" y2="378.000000"  transform="rotate(0.000000,304.600000,378.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="301.600000" y1="385.000000" x2="304.600000" y2="386.000000"  transform="rotate(0.000000,304.600000,386.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="301.600000" y1="387.000000" x2="304.600000" y2="386.000000"  transform="rotate(0.000000,304.600000,386.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="301.600000" y1="393.000000" x2="304.600000" y2="394.000000"  transform="rotate(0.000000,304.600000,394.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="301.600000" y1="395.000000" x2="304.600000" y2="394.000000"  transform="rotate(0.000000,304.600000,394.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="301.600000" y1="401.000000" x2="304.600000" y2="402.000000"  transform="rotate(0.000000,304.600000,402.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="301.600000" y1="403.000000" x2="304.600000" y2="402.000000"  transform="rotate(0.000000,304.600000,402.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="301.600000" y1="409.000000" x2="304.600000" y2="410.000000"  transform="rotate(0.000000,304.600000,410.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="301.600000" y1="411.000000" x2="304.600000" y2="410.000000"  transform="rotate(0.000000,304.600000,410.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="301.600000" y1="417.000000" x2="304.600000" y2="418.000000"  transform="rotate(0.000000,304.600000,418.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="301.600000" y1="419.000000" x2="304.600000" y2="418.000000"  transform="rotate(0.000000,304.600000,418.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="301.600000" y1="425.000000" x2="304.600000" y2="426.000000"  transform="rotate(0.000000,304.600000,426.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="301.600000" y1="427.000000" x2="304.600000" y2="426.000000"  transform="rotate(0.000000,304.600000,426.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="301.600000" y1="433.000000" x2="304.600000" y2="434.000000"  transform="rotate(0.000000,304.600000,434.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="301.600000" y1="435.000000" x2="304.600000" y2="434.000000"  transform="rotate(0.000000,304.600000,434.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="301.600000" y1="441.000000" x2="304.600000" y2="442.000000"  transform="rotate(0.000000,304.600000,442.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="301.600000" y1="443.000000" x2="304.600000" y2="442.000000"  transform="rotate(0.000000,304.600000,442.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="301.600000" y1="449.000000" x2="304.600000" y2="450.000000"  transform="rotate(0.000000,304.600000,450.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="301.600000" y1="451.000000" x2="304.600000" y2="450.000000"  transform="rotate(0.000000,304.600000,450.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="301.600000" y1="457.000000" x2="304.600000" y2="458.000000"  transform="rotate(0.000000,304.600000,458.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="301.600000" y1="459.000000" x2="304.600000" y2="458.000000"  transform="rotate(0.000000,304.600000,458.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="301.600000" y1="465.000000" x2="304.600000" y2="466.000000"  transform="rotate(0.000000,304.600000,466.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="301.600000" y1="467.000000" x2="304.600000" y2="466.000000"  transform="rotate(0.000000,304.600000,466.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="301.600000" y1="473.000000" x2="304.600000" y2="474.000000"  transform="rotate(0.000000,304.600000,474.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="301.600000" y1="475.000000" x2="304.600000" y2="474.000000"  transform="rotate(0.000000,304.600000,474.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="301.600000" y1="481.000000" x2="304.600000" y2="482.000000"  transform="rotate(0.000000,304.600000,482.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="301.600000" y1="483.000000" x2="304.600000" y2="482.000000"  transform="rotate(0.000000,304.600000,482.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="301.600000" y1="489.000000" x2="304.600000" y2="490.000000"  transform="rotate(0.000000,304.600000,490.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="301.600000" y1="491.000000" x2="304.600000" y2="490.000000"  transform="rotate(0.000000,304.600000,490.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="301.600000" y1="497.000000" x2="304.600000" y2="498.000000"  transform="rotate(0.000000,304.600000,498.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="301.600000" y1="499.000000" x2="304.600000" y2="498.000000"  transform="rotate(0.000000,304.600000,498.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="301.600000" y1="505.000000" x2="304.600000" y2="506.000000"  transform="rotate(0.000000,304.600000,506.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="301.600000" y1="507.000000" x2="304.600000" y2="506.000000"  transform="rotate(0.000000,304.600000,506.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="15.000000" y1="15.000000" x2="15.000000" y2="869.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="15.000000" y1="869.000000" x2="450.600000" y2="869.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="450.600000" y1="869.000000" x2="450.600000" y2="15.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="15.000000" y1="15.000000" x2="20.000000" y2="15.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<line x1="42.575000" y1="15.000000" x2="450.600000" y2="15.000000"  style="stroke: black; stroke-linecap:round; stroke-width:0.25; stroke-dasharray:3,3;"/>
+<text x="20.000000" y="17.000000" font-family="Arial" font-size="7">rateD</text>
+<line x1="452.600000" y1="441.000000" x2="455.600000" y2="442.000000"  transform="rotate(0.000000,455.600000,442.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="452.600000" y1="443.000000" x2="455.600000" y2="442.000000"  transform="rotate(0.000000,455.600000,442.000000)" style="stroke: black; stroke-width:0.25;"/>
+<line x1="136.300000" y1="254.000000" x2="140.300000" y2="254.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="136.300000" y1="306.000000" x2="140.300000" y2="306.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="136.300000" y1="358.000000" x2="140.300000" y2="358.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="136.300000" y1="410.000000" x2="140.300000" y2="410.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="136.300000" y1="462.000000" x2="140.300000" y2="462.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="136.300000" y1="514.000000" x2="140.300000" y2="514.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="136.300000" y1="566.000000" x2="140.300000" y2="566.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="136.300000" y1="618.000000" x2="140.300000" y2="618.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="136.300000" y1="670.000000" x2="140.300000" y2="670.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="136.300000" y1="722.000000" x2="140.300000" y2="722.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="136.300000" y1="764.000000" x2="140.300000" y2="764.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="136.300000" y1="806.000000" x2="140.300000" y2="806.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="136.300000" y1="848.000000" x2="140.300000" y2="848.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="140.300000" y1="254.000000" x2="150.300000" y2="254.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="140.300000" y1="306.000000" x2="150.300000" y2="306.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="140.300000" y1="358.000000" x2="150.300000" y2="358.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="140.300000" y1="410.000000" x2="150.300000" y2="410.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="140.300000" y1="462.000000" x2="150.300000" y2="462.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="140.300000" y1="514.000000" x2="150.300000" y2="514.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="140.300000" y1="566.000000" x2="150.300000" y2="566.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="140.300000" y1="618.000000" x2="150.300000" y2="618.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="140.300000" y1="670.000000" x2="150.300000" y2="670.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="140.300000" y1="722.000000" x2="150.300000" y2="722.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="140.300000" y1="764.000000" x2="150.300000" y2="764.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="140.300000" y1="806.000000" x2="150.300000" y2="806.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="140.300000" y1="848.000000" x2="150.300000" y2="848.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="150.300000" y1="254.000000" x2="228.600000" y2="254.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="150.300000" y1="306.000000" x2="228.600000" y2="306.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="150.300000" y1="358.000000" x2="228.600000" y2="358.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="150.300000" y1="410.000000" x2="228.600000" y2="410.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="150.300000" y1="462.000000" x2="228.600000" y2="462.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="150.300000" y1="514.000000" x2="228.600000" y2="514.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="150.300000" y1="566.000000" x2="228.600000" y2="566.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="150.300000" y1="618.000000" x2="228.600000" y2="618.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="150.300000" y1="670.000000" x2="228.600000" y2="670.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="150.300000" y1="722.000000" x2="228.600000" y2="722.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="150.300000" y1="764.000000" x2="228.600000" y2="764.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="150.300000" y1="806.000000" x2="228.600000" y2="806.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="150.300000" y1="848.000000" x2="228.600000" y2="848.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="214.600000" y1="46.000000" x2="218.600000" y2="46.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="214.600000" y1="98.000000" x2="218.600000" y2="98.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="214.600000" y1="150.000000" x2="218.600000" y2="150.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="214.600000" y1="202.000000" x2="218.600000" y2="202.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="218.600000" y1="46.000000" x2="228.600000" y2="46.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="218.600000" y1="98.000000" x2="228.600000" y2="98.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="218.600000" y1="150.000000" x2="228.600000" y2="150.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="218.600000" y1="202.000000" x2="228.600000" y2="202.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="228.600000" y1="46.000000" x2="300.600000" y2="46.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="228.600000" y1="98.000000" x2="292.600000" y2="98.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="228.600000" y1="150.000000" x2="284.600000" y2="150.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="228.600000" y1="202.000000" x2="276.600000" y2="202.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="228.600000" y1="254.000000" x2="268.600000" y2="254.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="228.600000" y1="306.000000" x2="260.600000" y2="306.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="228.600000" y1="358.000000" x2="252.600000" y2="358.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="228.600000" y1="410.000000" x2="244.600000" y2="410.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="228.600000" y1="442.000000" x2="300.600000" y2="442.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="228.600000" y1="462.000000" x2="228.600000" y2="442.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="228.600000" y1="462.000000" x2="228.600000" y2="462.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="228.600000" y1="514.000000" x2="236.600000" y2="514.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="228.600000" y1="566.000000" x2="244.600000" y2="566.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="228.600000" y1="618.000000" x2="252.600000" y2="618.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="228.600000" y1="670.000000" x2="260.600000" y2="670.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="228.600000" y1="722.000000" x2="268.600000" y2="722.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="228.600000" y1="764.000000" x2="276.600000" y2="764.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="228.600000" y1="806.000000" x2="284.600000" y2="806.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="228.600000" y1="848.000000" x2="292.600000" y2="848.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="236.600000" y1="450.000000" x2="300.600000" y2="450.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="236.600000" y1="514.000000" x2="236.600000" y2="450.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="244.600000" y1="410.000000" x2="244.600000" y2="434.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="244.600000" y1="434.000000" x2="300.600000" y2="434.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="244.600000" y1="458.000000" x2="300.600000" y2="458.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="244.600000" y1="566.000000" x2="244.600000" y2="458.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="252.600000" y1="358.000000" x2="252.600000" y2="426.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="252.600000" y1="426.000000" x2="300.600000" y2="426.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="252.600000" y1="466.000000" x2="300.600000" y2="466.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="252.600000" y1="618.000000" x2="252.600000" y2="466.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="260.600000" y1="306.000000" x2="260.600000" y2="418.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="260.600000" y1="418.000000" x2="300.600000" y2="418.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="260.600000" y1="474.000000" x2="300.600000" y2="474.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="260.600000" y1="670.000000" x2="260.600000" y2="474.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="268.600000" y1="254.000000" x2="268.600000" y2="410.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="268.600000" y1="410.000000" x2="300.600000" y2="410.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="268.600000" y1="482.000000" x2="300.600000" y2="482.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="268.600000" y1="722.000000" x2="268.600000" y2="482.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="276.600000" y1="202.000000" x2="276.600000" y2="402.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="276.600000" y1="402.000000" x2="300.600000" y2="402.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="276.600000" y1="490.000000" x2="300.600000" y2="490.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="276.600000" y1="764.000000" x2="276.600000" y2="490.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="284.600000" y1="150.000000" x2="284.600000" y2="394.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="284.600000" y1="394.000000" x2="300.600000" y2="394.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="284.600000" y1="498.000000" x2="300.600000" y2="498.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="284.600000" y1="806.000000" x2="284.600000" y2="498.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="292.600000" y1="98.000000" x2="292.600000" y2="386.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="292.600000" y1="386.000000" x2="300.600000" y2="386.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="292.600000" y1="506.000000" x2="300.600000" y2="506.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="292.600000" y1="848.000000" x2="292.600000" y2="506.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="300.600000" y1="46.000000" x2="300.600000" y2="378.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="300.600000" y1="378.000000" x2="300.600000" y2="378.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="300.600000" y1="378.000000" x2="304.600000" y2="378.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="300.600000" y1="386.000000" x2="304.600000" y2="386.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="300.600000" y1="394.000000" x2="304.600000" y2="394.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="300.600000" y1="402.000000" x2="304.600000" y2="402.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="300.600000" y1="410.000000" x2="304.600000" y2="410.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="300.600000" y1="418.000000" x2="304.600000" y2="418.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="300.600000" y1="426.000000" x2="304.600000" y2="426.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="300.600000" y1="434.000000" x2="304.600000" y2="434.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="300.600000" y1="442.000000" x2="304.600000" y2="442.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="300.600000" y1="450.000000" x2="304.600000" y2="450.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="300.600000" y1="458.000000" x2="304.600000" y2="458.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="300.600000" y1="466.000000" x2="304.600000" y2="466.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="300.600000" y1="474.000000" x2="304.600000" y2="474.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="300.600000" y1="482.000000" x2="304.600000" y2="482.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="300.600000" y1="490.000000" x2="304.600000" y2="490.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="300.600000" y1="498.000000" x2="304.600000" y2="498.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="300.600000" y1="506.000000" x2="304.600000" y2="506.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="433.600000" y1="442.000000" x2="437.600000" y2="442.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="437.600000" y1="442.000000" x2="437.600000" y2="442.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="437.600000" y1="442.000000" x2="441.600000" y2="442.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="441.600000" y1="442.000000" x2="445.600000" y2="442.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+<line x1="445.600000" y1="442.000000" x2="455.600000" y2="442.000000"  style="stroke:black; stroke-linecap:round; stroke-width:0.25;"/>
+</svg>

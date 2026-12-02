@@ -3,18 +3,26 @@
  * @description The settings submenu next to the SYNC control (header sync-row). A lucide `Settings2`
  * icon opens a design-lib `Popover` of sync-adjacent settings:
  *
- *   - Manual audio offset (ms) — per-DEVICE by-ear output-latency calibration (arrow Slider + Param).
+ *   - Network offset — this DEVICE against the others in the room (by-ear output-latency calibration,
+ *     stored in this browser); moves every Orbiter here.
+ *   - Orbiter offset — THIS ORBITER against the others here; saved with the Orbiter like the meter,
+ *     and frozen in a room for the same reason. The two add up (sync/orbiterOffset.ts).
  *   - Metronome — THIS PLAYER's own local monitor click while it plays (design-lib Switch);
  *     per-player flags, so several players can click at once, each at its own meter and tempo.
  *   - Meter — the per-TRACK time signature, saved/loaded like the track tempo; drives the metronome
  *     subdivision and launch bar (design-lib arrow Params).
+ *   - Key sync and scale sync (`KeyMenu.tsx`): settings, not play controls, so here on every screen.
+ *   - Key (phone only): the header's key and scale pickers as rows (`KeyMenu.tsx`), which have no
+ *     header slot there — as the launch grid.
  *
  * Controls are the design library; values bind to their owners: the offset + metronome to their plain
  * per-device stores (via `useSyncExternalStore` over their change events); the meter belongs to THIS
  * TILE's own voice/track — read via the per-voice engine context (`getMeterId`/`subscribeMeterChange`,
  * WrapGridState-backed) and written via `setTrackMeterLiveFromUi`/`commitTrackMeterFromUi`, which are
- * always local to this voice (meter is never shared, even between synced voices — see `trackSettingsCommit.js`).
+ * always local to this voice (meter is never shared, even between synced voices — see `trackSettingsCommit.ts`).
  */
+import { useTooltipsEnabled } from './useControlTooltips';
+import { areControlTooltipsHostControlled, setControlTooltipsEnabled } from '../../controlTooltips';
 import { useSyncExternalStore, useCallback, useEffect, useState } from 'react';
 import {
   CornerButton,
@@ -24,35 +32,38 @@ import {
   Switch,
 } from 'plantasia.space-design/react';
 import { QuantizeMenu } from 'plantasia.space-design/react/timeline/components/quantize-menu';
-import { QUANTIZE_PRESETS, quantizeStepBeats } from 'plantasia.space-design/react/timeline/quantize';
+import { launchGridBarsOf, launchGridNameOf } from '../../../sync/launchGridNames';
 import { ValueParam, ValueSlider } from 'plantasia.space-design/react/arrow';
-import { Settings2, Metronome, Music4, CookingPot } from 'lucide-react';
+import { Settings2, Metronome, Music4, CookingPot, RadioTower } from 'lucide-react';
+import { Icon } from 'plantasia.space-design/icons';
 import {
   MAX_ABS_OFFSET_MS,
   AUDIO_OFFSET_CHANGED_EVENT,
   getManualAudioOffsetMs,
   setManualAudioOffsetMs,
-} from '../../../config/audioOffset.js';
+} from '../../../config/audioOffset';
+import { MAX_ABS_ORBITER_OFFSET_MS } from '../../../sync/orbiterOffset';
 import {
   isMetronomeEnabled,
   setMetronomeEnabled,
   METRONOME_CHANGED_EVENT,
-} from '../../../config/metronome.js';
+} from '../../../config/metronome';
 import {
   DEFAULT_METER_ID,
   MAX_METER_NUMERATOR,
   VALID_METER_DENOMINATORS,
   formatMeterId,
   parseMeter,
-} from '../../../sync/meter.js';
-import { setTrackMeterLiveFromUi, commitTrackMeterFromUi } from '../../../sync/trackSettingsCommit.js';
-import { useEngineWaveformData, useEngineVoiceId } from '../../../react/engine/EngineContext';
-import { getT } from '../../../i18n/index.js';
+} from '../../../sync/meter';
+import { useEngineWaveformData, useEngineVoiceId, useEngineDeck } from '../engine/EngineContext';
+import { getT } from '../../../i18n/index';
 import { usePortalContainer } from '../PortalContainerProvider';
-import { useNavViewportState } from './useNavViewportState';
-import { deckFor } from '../../../voice/Deck.js';
-import { broadcastAction } from '../../../multi/multiFocusBroadcast.js';
+import { useStageSize } from './stageSize';
+import { useRoomLockdown } from '../../../room/useRoomLockdown';
+import { launchGridPresets } from './launchGridPresets';
+import { roomStore } from '../../../room/roomStore';
 import type { QuantizeGridId } from 'plantasia.space-design/react/timeline/quantize';
+import { KeyRows, KeySyncRows } from './KeyMenu';
 
 function subscribeWindow(eventName: string) {
   return (onChange: () => void): (() => void) => {
@@ -64,24 +75,9 @@ function subscribeWindow(eventName: string) {
 
 const subscribeOffset = subscribeWindow(AUDIO_OFFSET_CHANGED_EVENT);
 const subscribeMetronome = subscribeWindow(METRONOME_CHANGED_EVENT);
-const LAUNCH_BAR_UNITS = 1;
+const formatMs = (v: number): string => `${Math.round(v)} ms`;
 const LAUNCH_GRID_LABEL = 'Launch grid';
 
-function launchGridIdForBars(bars: number): QuantizeGridId {
-  if (!(bars > 0)) return 'none';
-  let best: QuantizeGridId = '1bar';
-  let bestErr = Number.POSITIVE_INFINITY;
-  for (const p of QUANTIZE_PRESETS) {
-    const quantizedBars = quantizeStepBeats(p.id, LAUNCH_BAR_UNITS);
-    if (quantizedBars == null) continue;
-    const err = Math.abs(quantizedBars - bars);
-    if (err < bestErr) {
-      bestErr = err;
-      best = p.id;
-    }
-  }
-  return best;
-}
 
 /** The live per-device manual audio offset (ms). */
 function useManualAudioOffsetMs(): number {
@@ -159,60 +155,80 @@ function clampNumerator(value: number): number {
 }
 
 export function SyncSettingsMenu() {
+  const hintsEnabled = useTooltipsEnabled();
   const t = getT();
   const voiceId = useEngineVoiceId();
+  const deck = useEngineDeck();
   const data = useEngineWaveformData();
   const offsetMs = useManualAudioOffsetMs();
   const metronomeOn = useMetronomeEnabled(voiceId);
   const meterId = useMeterId(data);
   const meter = parseMeter(meterId);
   const portalContainer = usePortalContainer();
-  const { isMobile } = useNavViewportState();
+  const { navCollapsed } = useStageSize();
   const [launchGridId, setLaunchGridId] = useState<QuantizeGridId>(
-    () => launchGridIdForBars(deckFor(voiceId)?.launchGridBars ?? 0),
+    () => launchGridNameOf(deck.read().launchGridBars, deck.read().meter),
   );
+  const [orbiterOffsetMs, setOrbiterOffsetMs] = useState<number>(() => deck.read().orbiterOffsetMs);
+
+  // Meter is per-track and drives the metronome accent + quantize bars. In a room it comes from the
+  // pinned release and is identical across clients; editing it would diverge one client's grid, so
+  // the fields are read-only in a room (offset / metronome stay live — they're per-device, whitelisted).
+  const roomLocked = useRoomLockdown();
 
   const onOffsetLive = useCallback((v: number) => setManualAudioOffsetMs(v, { persist: false }), []);
   const onOffsetCommit = useCallback((v: number) => setManualAudioOffsetMs(v), []);
+  // Saved with the Orbiter, so frozen in a room like the meter: one client moving it would put this
+  // Orbiter somewhere the rest of the room does not hear it.
+  const onOrbiterOffsetLive = useCallback((v: number) => {
+    if (roomStore.isActive) return;
+    deck.previewOrbiterOffset(v);
+  }, [deck]);
+  const onOrbiterOffsetCommit = useCallback((v: number) => {
+    if (roomStore.isActive) return;
+    deck.commitOrbiterOffset(v);
+  }, [deck]);
   const setMeterLive = useCallback((numerator: number, denominator: number) => {
-    setTrackMeterLiveFromUi(formatMeterId({
+    if (roomStore.isActive) return; // meter is frozen in a room
+    deck.previewMeter(formatMeterId({
       numerator: clampNumerator(numerator),
       denominator: snapToValidDenominator(denominator),
-    }), voiceId);
-  }, [voiceId]);
+    }));
+  }, [deck]);
   const commitMeter = useCallback((numerator: number, denominator: number) => {
-    commitTrackMeterFromUi(formatMeterId({
+    if (roomStore.isActive) return; // meter is frozen in a room
+    deck.commitMeter(formatMeterId({
       numerator: clampNumerator(numerator),
       denominator: snapToValidDenominator(denominator),
-    }), voiceId);
-  }, [voiceId]);
+    }));
+  }, [deck]);
   useEffect(() => {
-    const deck = deckFor(voiceId);
-    if (!deck) return undefined;
-    setLaunchGridId(launchGridIdForBars(deck.launchGridBars));
-    return deck.onChange((_snapshot: unknown, reason: string) => {
-      if (reason === 'launch-grid') setLaunchGridId(launchGridIdForBars(deck.launchGridBars));
+    setLaunchGridId(launchGridNameOf(deck.read().launchGridBars, deck.read().meter));
+    setOrbiterOffsetMs(deck.read().orbiterOffsetMs);
+    return deck.subscribe((reason) => {
+      if (reason === 'launch-grid' || reason === 'meter') setLaunchGridId(launchGridNameOf(deck.read().launchGridBars, deck.read().meter));
+      // Every reason, not just 'orbiter-offset': a new track re-seeds the offset and says only 'bpm'.
+      setOrbiterOffsetMs(deck.read().orbiterOffsetMs);
     });
-  }, [voiceId]);
+  }, [deck]);
   const onLaunchGridChange = useCallback((id: QuantizeGridId) => {
-    const bars = quantizeStepBeats(id, LAUNCH_BAR_UNITS);
-    const value = bars == null ? 0 : bars;
-    deckFor(voiceId)?.setLaunchGridBars(value);
-    broadcastAction(voiceId, 'deck', 'setLaunchGridBars', [value]);
-  }, [voiceId]);
+    const value = launchGridBarsOf(id, deck.read().meter) ?? 0;
+    // With several players focused, every selected deck adopts the grid (the deck surface gangs it).
+    deck.setLaunchGridBars(value);
+  }, [deck]);
 
   return (
     <Popover>
       <PopoverTrigger asChild>
         <CornerButton kind="kick" icon={<Settings2 />} aria-label={t('sync.menu.settings')} dropIndicator="down" />
       </PopoverTrigger>
-      {/* Portals into the per-voice orbiter container (`container` below), which carries `.dark` + the
-          orbiter tokens. The explicit `dark` class stays only as a fallback for the pre-mount case
-          where the container isn't ready and Radix falls back to <body>. */}
+      {/* Portals into the per-voice container (`container` below): a floating surface, so it takes the
+          page's theme (the user's on the app's own page), not a palette of its own. */}
       <PopoverContent
-        align={isMobile ? 'center' : 'start'}
+        align={navCollapsed ? 'center' : 'start'}
         side="bottom"
-        className="dark orbiters-react-ui__sync-settings"
+        className="orbiters-react-ui__sync-settings"
+        aria-label={t('sync.menu.settings')}
         container={portalContainer ?? undefined}
         // The offset value box opens the on-screen keypad — a dialog portalled OUTSIDE this
         // popover. Without these guards the non-modal popover treats the keypad (focus +
@@ -227,8 +243,10 @@ export function SyncSettingsMenu() {
         }}
       >
         <div className="orbiters-react-ui__sync-settings-block">
-          <span className="orbiters-react-ui__sync-settings-rowlabel">{t('sync.menu.offset.label')}</span>
-          <p className="orbiters-react-ui__sync-settings-hint">{t('sync.menu.offset.hint')}</p>
+          <div className="orbiters-react-ui__sync-settings-blockhead">
+            <RadioTower size={15} aria-hidden="true" />
+            <span className="orbiters-react-ui__sync-settings-rowlabel">{t('sync.menu.offset.label')}</span>
+          </div>
           {/* The shared pre-wired slider + value box pair — tapping the value box opens the
               on-screen keypad (desktop and mobile alike), same as every other value box. */}
           <ValueSlider
@@ -239,8 +257,31 @@ export function SyncSettingsMenu() {
             max={MAX_ABS_OFFSET_MS}
             step={1}
             precision={0}
+            defaultValue={0}
+            format={formatMs}
             onValueChange={onOffsetLive}
             onValueCommit={onOffsetCommit}
+          />
+        </div>
+
+        <div className="orbiters-react-ui__sync-settings-block">
+          <div className="orbiters-react-ui__sync-settings-blockhead">
+            <Icon name="orbiter" style={{ width: 15, height: 15 }} aria-hidden />
+            <span className="orbiters-react-ui__sync-settings-rowlabel">{t('sync.menu.orbiterOffset.label')}</span>
+          </div>
+          <ValueSlider
+            className="orbiters-react-ui__sync-settings-offset-row"
+            label={t('sync.menu.orbiterOffset.label')}
+            value={orbiterOffsetMs}
+            min={-MAX_ABS_ORBITER_OFFSET_MS}
+            max={MAX_ABS_ORBITER_OFFSET_MS}
+            step={1}
+            precision={0}
+            defaultValue={0}
+            format={formatMs}
+            readOnly={roomLocked}
+            onValueChange={onOrbiterOffsetLive}
+            onValueCommit={onOrbiterOffsetCommit}
           />
         </div>
 
@@ -265,6 +306,7 @@ export function SyncSettingsMenu() {
               max={MAX_METER_NUMERATOR}
               step={1}
               precision={0}
+              readOnly={roomLocked}
               onValueChange={(v: number) => setMeterLive(v, meter.denominator)}
               onValueCommit={(v: number) => commitMeter(v, meter.denominator)}
             />
@@ -276,24 +318,36 @@ export function SyncSettingsMenu() {
               max={MAX_METER_DENOMINATOR}
               step={1}
               precision={0}
+              readOnly={roomLocked}
               onValueChange={(v: number) => setMeterLive(meter.numerator, resolveDenominatorInput(v, meter.denominator))}
               onValueCommit={(v: number) => commitMeter(meter.numerator, resolveDenominatorInput(v, meter.denominator))}
             />
           </div>
         </div>
 
-        {isMobile && (
+        {/* The launch grid, key and scale live in the header; only when it folds them away are they here. */}
+        {navCollapsed && (
           <div className="orbiters-react-ui__sync-settings-row">
             <CookingPot size={15} aria-hidden="true" />
             <span className="orbiters-react-ui__sync-settings-rowlabel">{LAUNCH_GRID_LABEL}</span>
             <QuantizeMenu
               value={launchGridId}
               onValueChange={onLaunchGridChange}
+              presets={launchGridPresets(roomLocked)}
               heading={LAUNCH_GRID_LABEL}
               aria-label={LAUNCH_GRID_LABEL}
               variant="ghost"
               container={portalContainer}
             />
+          </div>
+        )}
+        {navCollapsed && <KeyRows />}
+        <KeySyncRows />
+        {/* The least used row: last. */}
+        {!areControlTooltipsHostControlled() && (
+          <div className="orbiters-react-ui__sync-settings-row">
+            <span className="orbiters-react-ui__sync-settings-rowlabel">{t('settings.contextualHints')}</span>
+            <Switch checked={hintsEnabled} onCheckedChange={setControlTooltipsEnabled} aria-label={t('settings.contextualHints')} />
           </div>
         )}
 

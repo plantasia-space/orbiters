@@ -1,0 +1,425 @@
+//################################## ps_mixbus.lib ########################################
+// The mix-bus colour shared by the Compressor, the Saturator, the Limiter and their one-knob
+// versions: the compressor's detector and gain, the saturator's shapers, the limiter's core, and the
+// arithmetic they need.
+//
+//   psmb = library("ps_mixbus.lib");
+//
+// Specs: ps-fe/planning/audio-modules/audio-effects/{compressor,saturator,limiter}/SPEC.md
+//
+// ## No transcendental calls per sample
+//
+// In wasm each `log`, `pow`, `exp`, `tan` or `tanh` is a call out to JavaScript (the Multimode
+// Filter's finding: 25 % of its cost). What runs per sample here is built from native arithmetic:
+// `lin2db` from a binary exponent search and a series, `db2lin` / `pow2` from a rounded exponent
+// and a polynomial, `tanh` as a Padé curve, `tan` as a rational curve. A knob's own curve (a dB
+// value to a gain) is not per sample: it runs before its smoothing, once per block.
+//
+// The one-knob modules' cores follow the Saturator's: linkedLevelDb / reduction / autoRelease (their
+// compressor) and warm (their Warm curve, tanh with first-order antialiasing).
+//##########################################################################################
+
+declare name "ps_mixbus";
+declare version "1.0.0";
+declare author "Plantasia Space";
+
+import("stdfaust.lib");
+
+// ── Smoothing ───────────────────────────────────────────────────────────────
+
+// Float32 si.smoo stalls about 1e-4 short of its target. Snap once within `e`: an inaudible last
+// step, after which a neutral target is exactly neutral again.
+snapTo(e, target, y) = select2(abs(y - target) < e, y, target);
+
+// A one-pole smoother (pole p) that starts at its target on the first sample instead of at 0: a
+// fresh unit starts at its values, and only later changes glide.
+smoothFromStart(p) = \(x).((\(yd).(select2(1 - 1', x * (1 - p) + yd * p, x))) ~ _);
+// si.smoo, starting at its target.
+smoo = smoothFromStart(1 - 44.1 / ma.SR);
+
+// A knob, smoothed and snapped onto its target.
+smooth(e, target) = target : smoo : snapTo(e, target);
+
+// A live switch's glide (MDS §6.1): a 5 ms one-pole, snapped to its end.
+glide(target) = target : smoothFromStart(ba.tau2pole(0.005)) : snapTo(0.001, target);
+
+// ── Arithmetic without calls ────────────────────────────────────────────────
+
+LN2 = 0.6931471805599453;
+DB_PER_NEPER = 8.685889638065037;      // 20 / ln 10
+
+// 20·log10(x) for x > 0, within 1e-5 dB over 1e-9 … 3e4. The exponent comes from a binary search
+// over powers of two (m·2^e with m in [1, 2)), the mantissa's log from the atanh series in
+// t = (m − 1)/(m + 1) ≤ 1/3.
+lin2db(x) = DB_PER_NEPER * (e * LN2 + lnm)
+with {
+  x0 = max(1e-9, min(32768, x));
+  // Down: m < 2^16 → m < 2.
+  dn(k) = \(m, e).(select2(m >= 2 ^ k, m, m * 2 ^ (-k)), select2(m >= 2 ^ k, e, e + k));
+  // Up: m ≥ 2^-31 → m ≥ 1 (each step maps [2^(1−2k), 2^(1−k)) onto [2^(1−k), 2)).
+  up(k) = \(m, e).(select2(m < 2 ^ (1 - k), m, m * 2 ^ k), select2(m < 2 ^ (1 - k), e, e - k));
+  norm = (x0, 0) : dn(8) : dn(4) : dn(2) : dn(1) : up(16) : up(8) : up(4) : up(2) : up(1);
+  m = norm : _, !;
+  e = norm : !, _;
+  t = (m - 1) / (m + 1);
+  t2 = t * t;
+  lnm = 2 * t * (1 + t2 * (1 / 3 + t2 * (1 / 5 + t2 * (1 / 7 + t2 / 9))));
+};
+
+// 2^y, relative error under 2e-7 for |y| ≤ 40. y = n + f with n = rint(y), |f| ≤ 1/2: 2^f is a
+// degree-6 polynomial, 2^n comes from a table. 2^0 is exactly 1, so 0 dB is exactly unity.
+pow2(y) = p * rdtable(81, pow(2, float(ba.time) - 40), int(n) + 40)
+with {
+  n = rint(max(-40, min(40, y)));
+  f = y - n;
+  p = 1 + f * (0.6931471805599453 + f * (0.2402265069591007 + f * (0.05550410866482158
+    + f * (0.009618129107628477 + f * (0.0013333558146428443 + f * 0.00015403530393381606)))));
+};
+
+// 10^(g/20).
+db2lin(g) = pow2(g * 0.16609640474436813);
+
+// tan(w) for 0 ≤ w < π/2, within 0.003 % up to the Nyquist clamp (the Multimode Filter's curve).
+tanOf = \(w).(w * (945 - 105 * w * w + w * w * w * w) / (945 - 420 * w * w + 15 * w * w * w * w));
+
+// tanh as a Padé (7, 6) curve: within 1e-4 of tanh up to |x| = 4.97, where it reaches 1, then
+// held there (tanh(4.97) = 0.9999).
+padeTanh = \(x).(x * (135135 + x * x * (17325 + x * x * (378 + x * x)))
+  / (135135 + x * x * (62370 + x * x * (3150 + 28 * x * x))) : max(-1) : min(1));
+
+// ── Compressor ──────────────────────────────────────────────────────────────
+
+// The gain computer (Giannoulis, Massberg, Reiss; the `co.` library's peak_compression_gain), on a
+// level in dB: 0 below the knee, a quadratic across it, strength · the overshoot above. ≤ 0 dB.
+// strength = 1 − 1/ratio: 0 at 1:1, so the gain is exactly 0 (−0) there.
+gainComputer(strength, thresh, knee, level) =
+  select3((level > (thresh - knee / 2)) + (level > (thresh + knee / 2)),
+    0,
+    (level - thresh + knee / 2 : \(d).(d * d)) / (2 * max(ma.EPSILON, knee)),
+    level - thresh)
+  : max(0) : *(-strength);
+
+// One channel's gain, dB, as `co.peak_compression_gain_mono_db` with prePost = 1: the gain is
+// computed on the instantaneous peak level, then smoothed in the log domain (attack when the
+// reduction grows, release when it falls back). att / rel in seconds, not smoothed: they are
+// coefficients (their exp runs once per block).
+compGain(strength, thresh, knee, att, rel) = abs : lin2db : gainComputer(strength, thresh, knee)
+  : si.onePoleSwitching(rel, att);
+
+// The detector's input: the 2-pole side-chain high-pass, faded in by `hpOn` (0 = the raw input,
+// bit for bit: a Butterworth at 20 Hz is not a bypass). The cutoff isn't smoothed: it only moves
+// what the detector hears, which the follower smooths anyway, and a smoothed cutoff would cost a
+// tan per sample.
+detector(hpHz, hpOn, x) = x + (fi.highpass(2, hpHz, x) - x) * hpOn;
+
+// Linked stereo (link = 1), from the two detector signals: each channel's gain from its own
+// detector, then both take the larger reduction (the `co.` N-channel form at link 1), so the image
+// never moves. One gain in dB, for both channels. Within 1e-4 dB of 0 it is 0, so a settled 1:1
+// (or a level that has fallen back under the knee) is exact.
+compGainLinked(strength, thresh, knee, att, rel, dl, dr) = select2(raw > -0.0001, raw, 0)
+with {
+  raw = min(dl : compGain(strength, thresh, knee, att, rel), dr : compGain(strength, thresh, knee, att, rel));
+};
+
+// ── Saturator ───────────────────────────────────────────────────────────────
+
+// A level-compensation table: 9 values in dB at Drive 0, 5, … 40 dB, read between its two nearest
+// entries. Run on the Drive knob's target (once per block), then smoothed as a gain.
+compDb(table, drive) = a + (b - a) * (d - i)
+with {
+  d = max(0, min(40, drive)) / 5;
+  i = min(7, int(d));
+  a = table : ba.selectn(9, i);
+  b = table : ba.selectn(9, i + 1);
+};
+
+// The three curves, each with a small-signal gain of 1 (so switching doesn't jump at low drive).
+// Soft: the cubic soft clip, ceiling 2/3 from |u| = 1.
+curveSoft(u) = select2(abs(u) < 1, 2 / 3 * ma.signum(u), u - u * u * u / 3);
+// Warm: tanh.
+curveWarm = padeTanh;
+// Tube: tanh with a fixed bias of 0.3, centred (silence stays 0) and normalised (slope 1 at 0).
+// Ceilings +0.775 and −1.411: the asymmetry is the even harmonics. Its DC goes after (tubeDc).
+TUBE_BIAS = 0.3;
+TUBE_CENTRE = 0.2913126124515909;      // tanh(0.3)
+TUBE_SLOPE = 0.9151369618266292;       // 1 − tanh(0.3)²
+curveTube(u) = (padeTanh(u + TUBE_BIAS) - TUBE_CENTRE) / TUBE_SLOPE;
+// The dynamic DC of Tube's asymmetric clipping, removed at 5 Hz (fi.dcblocker's ~35 Hz would thin
+// a sub). Tube only: Soft and Warm are odd-symmetric and make none.
+tubeDc = fi.dcblockerat(5);
+
+// 2× oversampling for a stateless curve `f`: a polyphase IIR half-band up (the input through two
+// all-pass chains, one per phase), `f` on both phases, the mirror half-band down (hiir, Laurent de
+// Soras). Six coefficients, transition 0.04: flat to 20.2 kHz at 48 kHz, 74.5 dB of rejection.
+// Each coefficient is a first-order all-pass at the base rate. Latency: about 1.5 samples.
+HB0 = 0.068204076045; HB1 = 0.240270357972; HB2 = 0.448676235926;
+HB3 = 0.641122367146; HB4 = 0.799997563690; HB5 = 0.934482235535;
+ap(c) = \(x).((\(yd).(c * (x - yd) + x')) ~ _);
+phaseA = ap(HB0) : ap(HB2) : ap(HB4);
+phaseB = ap(HB1) : ap(HB3) : ap(HB5);
+os2(f) = _ <: (phaseA : f), (phaseB : f) : down
+with {
+  // The later sample of each pair takes the even coefficients, the earlier one the odd ones.
+  down(early, late) = ((late : phaseA) + (early : phaseB)) * 0.5;
+};
+
+// The three curves, each through its own level compensation, weighted by the Character glide
+// (wSoft + wWarm + wTube = 1; c* are linear gains). The weights are base-rate signals, the same for
+// every sub-sample, so one weighted curve runs through one oversampling chain.
+curve(wSoft, wWarm, wTube, cSoft, cWarm, cTube, v) =
+  curveSoft(v) * cSoft * wSoft + curveWarm(v) * cWarm * wWarm + curveTube(v) * cTube * wTube;
+// Tube's DC blocker, faded in by its own weight: at wTube = 0 the sum passes untouched, so Soft and
+// Warm never get a low cut.
+tubeDcBlend(wTube, y) = y + (tubeDc(y) - y) * wTube;
+
+saturate(wSoft, wWarm, wTube, cSoft, cWarm, cTube) =
+  os2(curve(wSoft, wWarm, wTube, cSoft, cWarm, cTube)) : tubeDcBlend(wTube);
+
+// Measurement variants (the Saturator SPEC §5 comparison), not used by a module.
+saturate1(wSoft, wWarm, wTube, cSoft, cWarm, cTube) =
+  curve(wSoft, wWarm, wTube, cSoft, cWarm, cTube) : tubeDcBlend(wTube);
+saturate4(wSoft, wWarm, wTube, cSoft, cWarm, cTube) =
+  os4(curve(wSoft, wWarm, wTube, cSoft, cWarm, cTube)) : tubeDcBlend(wTube);
+
+// 4×: the 2× stream again through a half-band, run on the 96 kHz stream carried as (early, late)
+// pairs at the base rate. Inner stage: four coefficients, transition 0.125 (its passband is the
+// 0 … 24 kHz the outer stage keeps): about 77 dB.
+IB0 = 0.049551035313; IB1 = 0.193570326347; IB2 = 0.426736688756; IB3 = 0.767070072813;
+// One first-order all-pass run over two consecutive samples per tick: `early` then `late`.
+apPair(c) = core ~ _ : !, _, _
+with {
+  core(latePrev, early, late) = yl, ye, yl
+  with {
+    ye = c * (early - latePrev) + late';
+    yl = c * (late - ye) + early;
+  };
+};
+os4(f) = _ <: phaseA, phaseB : inner : down
+with {
+  // Each 96 kHz sample becomes two 192 kHz ones (the even chain first), f on all four, then the
+  // later of each pair through the even chain and the earlier through the odd one.
+  inner(e, o) = (e, o : apPair(IB0) : apPair(IB2)), (e, o : apPair(IB1) : apPair(IB3))
+    : \(ae, ao, be, bo).((bdn(f(be), f(bo)), adn(f(ae), f(ao))) :> *(0.5), *(0.5))
+  with {
+    bdn(x, y) = x, y : apPair(IB0) : apPair(IB2);
+    adn(x, y) = x, y : apPair(IB1) : apPair(IB3);
+  };
+  down(early, late) = ((late : phaseA) + (early : phaseB)) * 0.5;
+};
+
+// The Tone low-pass: a TPT state-variable stage (the Multimode Filter's core) at Q 0.71, its cutoff
+// given in octaves above 1 Hz so it can be smoothed evenly and turned into Hz without a pow call.
+toneLp(oct) = svf ~ (_, _) : !, !, _
+with {
+  fc = pow2(oct) : min(0.45 * ma.SR);
+  g = ma.PI * fc / ma.SR : tanOf;
+  k = 1.4142135623730951;
+  svf(s1, s2, x) = 2 * v1 - s1, 2 * v2 - s2, v2
+  with {
+    a1 = 1 / (1 + g * (g + k));
+    v1 = a1 * s1 + g * a1 * (x - s2);
+    v2 = s2 + g * v1;
+  };
+};
+
+//################################ one-knob modules ##########################################
+
+//---------------------------------- compressor --------------------------------------------
+// The louder of two detector inputs, as a peak level in dB: one level for both channels, so the
+// gain is linked and the image never shifts. Floored at −200 dB, never −inf.
+linkedLevelDb(l, r) = max(abs(l), abs(r)) : max(1e-10) : ba.linear2db;
+
+// The static gain reduction, positive dB, for a level in dB (Giannoulis, Massberg, Reiss, "Digital
+// Dynamic Range Compressor Design"): none below the knee, a quadratic through the knee, then
+// `strength` dB for every dB over the threshold. strength = 1 − 1/ratio, so 1:1 is exactly 0.
+// `knee` > 0. No pow: the square is a multiply.
+reduction(strength, thresh, knee, level) =
+  select3((d > -knee / 2) + (d > knee / 2), 0, strength * k * k / (2 * knee), strength * d)
+with {
+  d = level - thresh;
+  k = d + knee / 2;
+};
+
+// A one-pole follower on a positive reduction: `attPole` while it grows, `relPole` while it falls
+// (poles from ba.tau2pole; give it constants or control-rate values so exp runs per block).
+follow(attPole, relPole, x) = loop ~ _
+with {
+  loop(y) = x + (y - x) * select2(x > y, relPole, attPole);
+};
+
+// Program-dependent release: a fast follower (100 ms) and a slow one that only charges on
+// sustained reduction (300 ms attack, 800 ms release). The larger wins, so a lone transient lets
+// go fast and a dense passage lets go slowly: it neither pumps nor sticks.
+FAST_REL = ba.tau2pole(0.1);
+SLOW_ATT = ba.tau2pole(0.3);
+SLOW_REL = ba.tau2pole(0.8);
+autoRelease(attPole, x) = max(x : follow(attPole, FAST_REL), x : follow(SLOW_ATT, SLOW_REL));
+
+//---------------------------------- level meter -------------------------------------------
+// The louder channel's level for a screen to move with: a peak follower (10 ms up, 150 ms down),
+// 0 … 1 in twentieths, so a unit's reading changes, and its screen redraws, only on a real change.
+// Multiplies only: no call out of wasm.
+METER_UP = ba.tau2pole(0.01);
+METER_DOWN = ba.tau2pole(0.15);
+meter(l, r) = max(abs(l), abs(r)) : follow(METER_UP, METER_DOWN) : min(1) : *(20) : rint : /(20);
+
+// The unit's own clock, for its screen's motion: seconds in tenths, wrapping at 1000 s. The host
+// reads it only while the voice plays, a few times a second, so a picture moves then and rests
+// otherwise. Integers and a floor: no call out of wasm.
+clock = ba.time % int(1000 * ma.SR) : float : /(ma.SR) : *(10) : floor : /(10) : hbargraph("clock", 0, 1000);
+
+//---------------------------------- Warm (tanh) --------------------------------------------
+// tanh with first-order antiderivative antialiasing (ADAA): the output is the mean of tanh over
+// the step from the last input, (F(u) − F(u′)) / (u − u′), with F = log cosh. That takes the edge
+// off the harmonics a sampled curve folds back, without oversampling.
+//
+// Float32 care, since F's differences are what matter:
+// * The input is clamped to ±20 (tanh(20) is 1.0 in float32), so F never overflows: the library's
+//   aa.tanh1 uses log(cosh) and returns 0 past |x| ≈ 89.
+// * Near 0, log cosh is its series (log cosh ≈ u²/2 at u = 0.004 loses every digit to the
+//   −log 2 below): a −60 dBFS signal keeps its noise floor far under −100 dBFS.
+// * Elsewhere F = |u| − log 2 + log1p(e^(−2|u|)). When both inputs sit on the same side, past
+//   the series, the |u| parts cancel exactly: the quotient is ±1 plus the small terms' own
+//   quotient, so a slowly moving saturated signal stays clean.
+// * Under EPS of movement the quotient is ill-conditioned: tanh of the midpoint instead, from
+//   tanh(u) and its slope (the error is of order EPS²).
+// * Per sample, per channel: one exp and one log. The last sample's values are the same ones,
+//   delayed, and tanh comes from the same exp.
+WARM_CLAMP = 20;
+SERIES = 0.25;
+EPS = 0.0001;
+LOG2 = 0.6931471805599453;
+// log cosh by its series: the next term (31/14175)u^10 is under float32's step at 0.25.
+fSeries(u) = u2 * (0.5 + u2 * (-0.08333333333333333 + u2 * (0.022222222222222223 - u2 * 0.006746031746031746)))
+with { u2 = u * u; };
+// log1p without log1pf (wasm has no such import): log(1 + z) · z / ((1 + z) − 1) is exact to
+// float32's step for tiny z (Goldberg, "What every computer scientist should know…"), and z when
+// 1 + z rounds to 1.
+log1p(z) = select2(w == 1, log(w) * z / (w - 1), z) with { w = 1 + z; };
+
+warmAdaa(u) = select2(abs(du) < EPS, quotient, t - du / 2 * (1 - t * t))
+with {
+  u1 = u';
+  du = u - u1;
+  e = exp(-2 * abs(u));
+  // log(1 + e^(−2|u|)), and log cosh u (by its series near 0), for this sample and the last.
+  tl = log1p(e);
+  f = select2(abs(u) < SERIES, abs(u) - LOG2 + tl, fSeries(u));
+  sgn = select2(u > 0, -1, 1);
+  t = sgn * (1 - e) / (1 + e);
+  big = (abs(u) >= SERIES) & (abs(u1) >= SERIES) & ((u > 0) == (u1 > 0));
+  quotient = select2(big, (f - f') / du, sgn + (tl - tl') / du);
+};
+
+// The Warm curve: symmetric, so it makes no DC and needs no DC blocker.
+warm(x) = max(-WARM_CLAMP, min(WARM_CLAMP, x)) : warmAdaa;
+
+//################################ limiter ###################################################
+// The brickwall look-ahead limiter's core (Limiter SPEC §4): hold, release, two box averages, the
+// detector. Linear gain throughout (compares, multiplies, adds and one division a sample), so the
+// ceiling is a proof, not a tuning:
+//
+//   need = min(1, ceiling / peak), held = its minimum over the last H samples, rel = held let go
+//   at Release (Auto: a slower follower holds a dense passage longer), then two box averages of
+//   H/2. Every window includes its current sample, so the averages at t read rel over
+//   [t − H + 2, t] and every one of those values is ≤ the need of detector sample t − H + 1. The
+//   audio is delayed D = (H − 1) + T (T the detector's own delay) and meets exactly that gain;
+//   min(·, need@(H − 1)) makes it exact under rounding, and the clamp at the ceiling catches the
+//   last ulp of u·ceiling/|u| only.
+//
+// Exactly 1 at rest: under the ceiling need and held are 1.0, rel lands on them after a reduction
+// (its followers run on the distance left and snap within 1e-4, so they never stall short), and the
+// averages of ones are 1.
+//
+// For the One Limiter or a bus's output stage: `tp` 0 (sample peak) or 1 (true peak) is a
+// compile-time choice, the poles may be constants, the ceiling a constant.
+//
+//   g = limitGain(tp, relPole, slowPole, auto, ceiling, ul, ur);   // the gain for u@D
+//   w = limitApply(tp, ceiling, g, u);                              // u@D · g, clamped
+
+// The look-ahead window H: 1.5 ms, a whole even number of samples (72 at 48 kHz), computed once at
+// init. LIMIT_HMAX bounds it at compile time: 512 holds 192 kHz (288).
+LIMIT_HMAX = 512;
+limitHold = int(2 * rint(ma.SR * 0.00075)) : max(2) : min(LIMIT_HMAX);
+// The detector's own delay T, samples: the true-peak filter's (§4.4), none for sample peak.
+limitDetectorDelay(0) = 0;
+limitDetectorDelay(1) = 6;
+// The audio's delay D = (H − 1) + T: 77 samples at 48 kHz with true peak, 71 without.
+limitDelay(tp) = limitHold - 1 + limitDetectorDelay(tp);
+
+// ITU-R BS.1770-4 annex 2: the 48-tap 4× interpolator as four phases of 12 taps (phase 3 is phase 0
+// reversed, phase 2 phase 1). Group delay 23.5 samples at 4×: at t the phases estimate the wave at
+// t − 5.875, t − 5.625, t − 5.375 and t − 5.125.
+TP_PHASE0 = (0.0017089843750, 0.0109863281250, -0.0196533203125, 0.0332031250000, -0.0594482421875, 0.1373291015625,
+  0.9721679687500, -0.1022949218750, 0.0476074218750, -0.0266113281250, 0.0148925781250, -0.0083007812500);
+TP_PHASE1 = (-0.0291748046875, 0.0292968750000, -0.0517578125000, 0.0891113281250, -0.1665039062500, 0.4650878906250,
+  0.7797851562500, -0.2003173828125, 0.1015625000000, -0.0582275390625, 0.0330810546875, -0.0189208984375);
+tpPhase(c, u) = sum(i, 12, ba.take(i + 1, c) * u@i);
+tpPhaseRev(c, u) = sum(i, 12, ba.take(12 - i, c) * u@i);
+// One channel's true peak at t: the four estimates between t − 6 and t − 5, and the raw samples on
+// either side of them, from the delay line (phase 0 is not a delta). Every raw sample n is in it at
+// n + 6, so T = 6.
+truePeak(u) = max(max(abs(tpPhase(TP_PHASE0, u)), abs(tpPhase(TP_PHASE1, u))),
+  max(abs(tpPhaseRev(TP_PHASE1, u)), abs(tpPhaseRev(TP_PHASE0, u))))
+  : max(max(abs(u@5), abs(u@6)));
+// The linked detector: one peak for both channels.
+limitDetect(0, ul, ur) = max(abs(ul), abs(ur));
+limitDetect(1, ul, ur) = max(truePeak(ul), truePeak(ur));
+
+// The followers run on their distance from x, e = r − x, never on r itself: a float32 one-pole near 1
+// stops moving once its step is under half an ulp (0.99986 for good at Release 100 ms, further at
+// longer ones), while e keeps decaying; within 1e-4 (0.0009 dB) it snaps to 0, so r lands on x
+// exactly. x's own move comes in as x′ − x (0 on the first sample: a fresh unit starts at x and
+// doesn't fade in).
+limitStep(x) = select2(1 - 1', x' - x, 0);
+limitSnap(e) = select2(abs(e) < 1e-4, e, 0);
+// A gain follower: down to x at once, back up toward it with pole p.
+limitRelease(p, x) = x + (limitStep(x) : (+ : min(0) : *(p) : limitSnap) ~ _);
+// Auto's slow follower: down toward x with the 300 ms pole (only a sustained reduction reaches it),
+// up with `p` (4 × Release).
+limitSlow(p, x) = x + (limitStep(x) : (+ : \(e).(e * select2(e > 0, p, SLOW_ATT)) : limitSnap) ~ _);
+
+// A box average of the last n samples, the current one included: a tree sum (ba.slidingSump), never a
+// running one (a float32 integrator minus its delayed copy drifts).
+limitBox(n) = ba.slidingSump(n, LIMIT_HMAX / 2) / n;
+
+// The gain to apply to u@D, linked. relPole: Release's pole; slowPole: 4 × Release's; auto: the
+// Manual (0) / Auto (1) glide; c: the ceiling, linear, as it is now (each sample is limited for the
+// ceiling it entered with: need reads it T late, limitApply D late).
+// The hold and the averages run on the reduction (1 − gain): their delay lines start at 0, which is
+// no reduction, so a fresh unit starts at unity; 1 − (1 − x) is exact at 1, the only value neutral needs.
+limitGain(tp, relPole, slowPole, auto, c, ul, ur) = min(avg, needAt)
+with {
+  H = limitHold;
+  half = int(H / 2);
+  // The ceiling T late (1 until the first one has arrived: the delay line starts at 0).
+  T = limitDetectorDelay(tp);
+  // A NaN or an infinity from upstream reads as a huge peak (wasm's max passes NaN through, and a NaN
+  // in the followers' feedback would latch the gain for good): the gain dips for that window, then lets go.
+  peak = limitDetect(tp, ul, ur) : \(d).(select2(d < 1e30, 1e30, d));
+  need = min(1, max(c@T, ba.time < T) / max(peak, 1e-9));
+  held = 1 - (1 - need : ba.slidingMax(H, LIMIT_HMAX));
+  fast = limitRelease(relPole, held);
+  rel = min(fast + (min(fast, limitSlow(slowPole, held)) - fast) * auto, held);
+  avg = 1 - (1 - rel : limitBox(half) : limitBox(half));
+  // The need of the very sample this gain multiplies; 1 before the first one has arrived.
+  needAt = max(need@(H - 1), ba.time < H - 1);
+};
+
+// u@D · g, clamped at the ceiling it was limited for (c@D): a moving ceiling is a smooth reduction,
+// never a hard clip. A NaN that came in leaves as silence (wasm's max and min pass NaN through), so
+// nothing after the limiter (its own meter, the bus) can latch it.
+limitApply(tp, c, g, u) = u@D * g : max(0 - cD) : min(cD) : \(y).(select2(abs(y) < 1e30, 0, y))
+with {
+  D = limitDelay(tp);
+  cD = c@D;
+};
+
+// What a limiter's screen reads, one owner for both modules:
+// reduction — the gain applied, linear 0 … 1, through a meter follower (down at once, up over 150 ms)
+//   so a reduction one sample long is still seen; exactly 1 once it has let go.
+// levels — the output's peak (10 ms up, 150 ms down) in thousandths of full scale: fine enough that a
+//   needle at a −1 dB ceiling reads −1 dB (0.891), coarse enough that a steady sound doesn't redraw.
+limitReading(g) = limitRelease(ba.tau2pole(0.15), g) : hbargraph("reduction", 0, 1);
+limitLevel(yl, yr) = max(abs(yl), abs(yr)) : follow(METER_UP, METER_DOWN) : min(1) : *(1000) : rint
+  : hbargraph("levels", 0, 1000);

@@ -1,14 +1,35 @@
 # Orbiters
 
-Regenerative music playground for [Plantasia Space](https://plantasia.space) worlds. An orbiter is a playable audio scene: track playback with an effects rack, parameter routing driven by touch, sensors, LFOs, keyboard, or MIDI, a Three.js world render, and multiplayer transport sync over WebRTC.
+Intelligent music players and meta-musical instruments for [Plantasia Space](https://plantasia.space) worlds.
 
-Built with [Three.js](https://threejs.org/), [Tone.js](https://tonejs.github.io/), [Vite](https://vite.dev/), and the [`entangled-worlds-orbiters-shared`](https://www.npmjs.com/package/entangled-worlds-orbiters-shared) npm package.
+Orbiters explore where digital and physical worlds meet. Together they form a global network of music tools that use algorithmic approaches to help people listen and create, and take control of their sound. They are made for anyone, regardless of musical training or technical knowledge: to reawaken auditory awareness and push what musical creation and exploration can be.
+
+An orbiter is a playable audio scene: an instrument or track player, a rack of audio and MIDI effects, parameters you map to touch, phone sensors, LFOs, keyboard or MIDI, a Three.js world, and a transport that stays in sync with other players.
 
 <p align="center">
-  <img src="docs/orbiter-world-cards.gif" alt="An orbiter session — a world render with the cards drawer open to switch what plays" />
+  <img src="https://herbarium.plantasia.space/docs/en/media/collections/interact/multi-orbiter-view.jpg" alt="Two orbiters on one stage, an audio player and a drum sequencer, with the cards drawer open below" width="720" />
 </p>
 
-[DEMO PLAY MODE](https://orbiter.plantasia.space/) & [DEMO EDIT MODE](https://orbiter.plantasia.space/?mode=edit)
+**Use it:** [plantasia.space](https://plantasia.space) · **Learn it:** [docs.plantasia.space/docs/orbiters](https://docs.plantasia.space/docs/orbiters)
+
+## What's inside
+
+- **Instruments** — track player, sampler, granular, subtractive, FM, wavetable, analog and 8-bit synths, drum and percussion synths.
+- **Effects rack** — audio effects (filters, delays, reverbs, dynamics, modulation, pitch) and MIDI effects (arpeggiator, chord, scale, step and drum sequencers, and more).
+- **Control** — map any parameter to an axis, touch, a phone used as a sensor remote, the nine LFOs of the Cosmic LFO, the keyboard, or MIDI.
+- **Together** — several orbiters on one stage, and live sessions where every player's transport stays in sync.
+
+<p align="center">
+  <img src="docs/orbiter-studio.jpg" alt="Orbiter Studio: a track player into a reverb, its amount mapped to the X axis of the world" width="720" />
+</p>
+
+## Built with
+
+- The [Web Audio API](https://developer.mozilla.org/docs/Web/API/Web_Audio_API) with AudioWorklets; instruments and effects written in [Faust](https://faust.grame.fr/) and compiled to WebAssembly
+- [Signalsmith Stretch](https://signalsmith-audio.co.uk/code/stretch/) for time-stretch and pitch-shift
+- [ONNX Runtime Web](https://onnxruntime.ai/docs/tutorials/web/) to run generative audio models in the browser
+- [Three.js](https://threejs.org/) for the worlds, [React](https://react.dev/) with [`plantasia.space-design`](https://www.npmjs.com/package/plantasia.space-design) for the UI, [Vite](https://vite.dev/) to build
+- [`entangled-worlds-orbiters-shared`](https://www.npmjs.com/package/entangled-worlds-orbiters-shared) for world rendering and the musical clock and transport
 
 ## Requirements
 
@@ -30,7 +51,7 @@ npm run build          # production build into dist/
 npm test               # Vitest, single run
 npm run test:coverage  # Vitest with coverage
 npm run lint           # ESLint
-npm run docs           # JSDoc API docs
+npm run typecheck      # TypeScript, no emit
 ```
 
 Both variables are substituted into `index.html` at build time and have no in-code defaults. `VITE_HERBARIUM_BASE` (base URL for icon/audio assets) fails the build loudly when missing — that's deliberate (an unset var would otherwise silently leak `%VITE_HERBARIUM_BASE%` into asset URLs). `VITE_API_BASE` (Plantasia Space API base) does not fail loudly: when unset, API calls resolve against the literal `%VITE_API_BASE%` token and 404.
@@ -85,7 +106,7 @@ With both in place, `npm run dev` serves `https://local.plantasia.space:5173` au
 
 ## Developing the shared package locally
 
-Orbiters consumes the [`entangled-worlds-orbiters-shared`](https://www.npmjs.com/package/entangled-worlds-orbiters-shared) package from npm. Day-to-day you can rely on the published version; to work on the shared package itself, clone [its repository](https://github.com/plantasia-space-org/entangled-worlds-orbiters-shared) next to this one and link it into this workspace:
+Orbiters consumes the [`entangled-worlds-orbiters-shared`](https://www.npmjs.com/package/entangled-worlds-orbiters-shared) package from npm. Day-to-day you can rely on the published version; to work on the shared package itself, clone [its repository](https://github.com/plantasia-space/entangled-worlds-orbiters-shared) next to this one and link it into this workspace:
 
 ```bash
 # In a sibling checkout of the shared library
@@ -106,14 +127,10 @@ Once linked, `npm run dev` will hot-reload changes from the shared package. Run 
 - `src/world/` — Three.js scene and render loop
 - `src/core/` — parameter routing (`ParameterManager`), orbiter modes, stack utils
 - `src/sync/` — multiplayer transport sync (`SyncCoordinator`, WebRTC)
-- `src/input/` — sensors, cosmic LFO, keyboard, camera, MIDI learn
+- `src/input/` — sensors, the LFO bank (the nine LFOs of the Cosmic LFO panel), keyboard, camera, MIDI learn
 - `src/api/`, `src/auth/` — API client and Firebase/session auth
 - `src/ui/react/` — the React UI (sole UI surface; regions + studio edit panel)
 - `tests/` — Vitest suite
-
-<p align="center">
-  <img src="docs/multi-orbiter.gif" alt="Four orbiters playing together in one session, transports in sync" />
-</p>
 
 ## License
 

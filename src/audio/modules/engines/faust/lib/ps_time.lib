@@ -1,0 +1,182 @@
+//################################## ps_time.lib ##########################################
+// Musical time on the audio thread: the transport's beat, per sample, for every
+// compiled module. Audio modules read it for their own modulators (a synced LFO, a synced delay);
+// MIDI generators read it for their steps. Every unit in an Orbiter reads the same one, so they
+// share one phase with no audio routing between them.
+//
+//   tm = library("ps_time.lib");
+//   lfo = tm.phase(1, 4) : sinOf;          // one cycle per sixteenth
+//   click = tm.step(1, 4);                 // 1 on the sample each sixteenth starts
+//
+// ## Where the time comes from
+//
+// The module owns no clock. The JS transport is the only authority: it sends the worklet a message
+// when something changes (play, pause, stop, seek, loop, tempo), and the worklet's anchor layer
+// (`engines/faust/musicalTime.ts`) writes the controls below at the start of every 128-sample
+// block, and again on the exact sample a change or a loop wrap lands. Between two writes this
+// library counts samples from the last one. Nobody else writes them: they are hidden, tagged
+// `ps_time`, and never become AudioParams.
+//
+// ## Precision
+//
+// * Beats are never accumulated. The position is always `anchor + samples since × rate`, and the
+//   anchor is rewritten every block, so the count never exceeds one block.
+// * The anchor arrives as two numbers: `whole`, the beat index (an exact integer), and `frac`, the
+//   position inside that beat (0 … 1). A single float32 phase wrapped at 64 beats resolves 7.6e-6
+//   beats: 0.18 samples at 120 BPM, but 176 samples at 1 BPM, the tempo floor. Split, the fraction
+//   resolves 6e-8 beats at any wrap, which stays under 0.25 samples down to 1 BPM.
+// * `whole` wraps at WRAP beats (2^11 · 3^2 · 5 · 7). A cycle stays continuous across the wrap
+//   when WRAP is a whole number of its lengths: every bar of 2 … 10, 12, 14, 15, 16 … beats, the
+//   triplets and the dotted values. At 120 BPM the wrap comes every 89 hours.
+// * Every cycle length is a fraction of beats, n / d, both integers, d ≤ 24: `whole · d` stays an
+//   exact float32 integer (≤ 2^24), so no product ever rounds.
+//
+// No `fmod`: in wasm it is a call out to JavaScript. `floor` is one native instruction.
+//##########################################################################################
+
+declare name "ps_time";
+declare version "1.0.0";
+declare author "Plantasia Space";
+
+ma = library("maths.lib");
+ba = library("basics.lib");
+
+WRAP = 645120;
+
+//---------------------------------- the anchor (written by the worklet) -------------------
+// Hidden and tagged: the anchor layer finds them by the `ps_time` key, wherever the module's
+// groups put them (a composed voice has one set per slot, and all are written).
+tick      = nentry("psTimeTick[ps_time:tick][hide:1]", 0, 0, 1, 1);
+anchorW   = nentry("psTimeWhole[ps_time:whole][hide:1]", 0, 0, 645119, 1);
+anchorF   = nentry("psTimeFrac[ps_time:frac][hide:1]", 0, 0, 1, 0.000001);
+rateIn    = nentry("psTimeRate[ps_time:rate][hide:1]", 0, 0, 1, 0.000001);
+running   = nentry("psTimeRunning[ps_time:running][hide:1]", 0, 0, 1, 1);
+epoch     = nentry("psTimeEpoch[ps_time:epoch][hide:1]", 0, 0, 1048575, 1);
+barN      = nentry("psTimeBarN[ps_time:barN][hide:1]", 4, 1, 256, 1);
+barD      = nentry("psTimeBarD[ps_time:barD][hide:1]", 1, 1, 8, 1);
+// The free LFOs' seconds (below): whole and the part of one, and whether they are a room's.
+secW      = nentry("psTimeSecW[ps_time:secW][hide:1]", 0, 0, 262143, 1);
+secF      = nentry("psTimeSecF[ps_time:secF][hide:1]", 0, 0, 1, 0.000001);
+shared    = nentry("psTimeShared[ps_time:shared][hide:1]", 0, 0, 1, 1);
+
+//---------------------------------- the clock (written by the note layer) -----------------
+// A generator whose Rate follows another dimension's hits (clockPlayer.ts) reads these instead of its
+// note value. On each hit's frame the note layer writes, for that slot only: the hit number (it rises
+// on every hit: the step strikes), the hit count since beat 0 (the step), the span to the next hit in
+// beats (0: no clock, the note value), and the hit's beat in ticks of 1/24 (where its note started).
+// Only a module that reads them has them (FAUST makes a control only where it is read).
+clockHit   = nentry("psClockHit[ps_time:clockHit][hide:1]", 0, 0, 1048575, 1);
+clockCount = nentry("psClockCount[ps_time:clockCount][hide:1]", 0, 0, 16777215, 1);
+clockSpan  = nentry("psClockSpan[ps_time:clockSpan][hide:1]", 0, 0, 4096, 0.000001);
+clockTick  = nentry("psClockTick[ps_time:clockTick][hide:1]", 0, 0, 15482879, 1);
+
+//---------------------------------- helpers ----------------------------------------------
+// x mod n for exact integers x ≥ 0, n > 0: the quotient may round across a multiple, so the
+// result is folded back once. Exact while n · floor(x / n) < 2^24.
+imod(x, n) = m + n * (m < 0) - n * (m >= n) with { m = x - n * floor(x / n); };
+// y mod n for a small y ≥ 0 (under a few n): the same fold, without the exactness claim.
+fmodSmall(y, n) = m + n * (m < 0) - n * (m >= n) with { m = y - n * floor(y / n); };
+
+// Samples since the last anchor write: 0 on the sample it lands (the tick flips), then 1, 2, …
+since = select2(tick != tick', _ + 1, 0) ~ _;
+
+//---------------------------------- the run -----------------------------------------------
+// Beats per sample, from the tempo: sent while stopped too, so a synced delay keeps its time.
+// Before the first message it reads 120 BPM.
+rate = select2(rateIn > 0, 2.0 / ma.SR, rateIn);
+
+// The tempo, in BPM.
+bpm = rate * ma.SR * 60;
+
+// Where the transport is, as beat index (0 … WRAP-1) and fraction of that beat (0 … 1).
+// Stopped or paused, it holds where the anchor put it.
+position = w, f
+with {
+  advanced = anchorF + running * rate * since;
+  carry = floor(advanced);
+  w = imod(anchorW + carry, WRAP);
+  f = advanced - carry;
+};
+whole = position : _, !;
+frac = position : !, _;
+
+// 1 on the sample the transport's epoch changes: a seek, a pause or a stop. A loop wrap is not
+// one: the position jumps back, but everything in time stays in time.
+jump = epoch != epoch';
+
+// Samples since the last jump, saturating at `cap` (exact while cap < 2^24): 0 on the sample of the
+// jump; from the unit's start it counts up from 1. Something written into a delay line d samples ago was written
+// after the jump when d ≤ sinceJump(cap): an echo drops what was pending at a seek, a pause or a
+// stop without clearing its buffer (noteEcho.dsp).
+sinceJump(cap) = (\(c).(select2(jump, min(cap, c + 1), 0))) ~ _;
+
+// The clock: on while a span is written; a hit strikes on the sample its number changes (running).
+clocked = clockSpan > 0;
+clockStrike = running * (clockHit != clockHit');
+// Beats since the last hit, exact: whole · 24 is a whole number of ticks, so the difference is taken
+// in integers before the beat's fraction joins it (a wrap of the beat index between the two folds back).
+CLOCK_TICKS = 24;
+clockSince = d / CLOCK_TICKS + frac
+with {
+  raw = int(whole) * CLOCK_TICKS - int(clockTick);
+  d = raw + WRAP * CLOCK_TICKS * (raw < 0 - WRAP * CLOCK_TICKS / 2);
+};
+// How far into the span the transport is (0 at the hit, 1 at the next one, as a step's u).
+clockU = clockSince / max(1e-6, clockSpan);
+
+// The phase (0 … 1) of a cycle n / d beats long, counted from beat 0.
+phase(n, d) = fmodSmall(imod(whole * d, n) + frac * d, n) / n;
+
+// The phase of the current beat and bar (the bar follows the meter the transport sends).
+beat = frac;
+bar = phase(barN, barD);
+
+// 1 on the sample a step n / d beats long starts, while running.
+// A module that also counts which step it is on must take its trigger from that count instead
+// (`s != s'`): computed apart, the two round a sample apart off a whole number of samples per step,
+// and the trigger reads the step before (stepSequencer.dsp, `boundary`).
+// Play, and landing after a seek, start on the next step: they trigger only when they land
+// exactly on a boundary. A loop wrap continues from the loop start.
+step(n, d) = running * (wrapped * (1 - jump) + onBoundary * (jump + starting > 0))
+with {
+  p = phase(n, d);
+  wrapped = p < p';
+  onBoundary = p == 0;
+  starting = running * (1 - running');
+};
+
+// Which step (0 … count-1) of a pattern of `count` steps, each n / d beats long.
+stepIndex(n, d, count) = floor(fmodSmall(imod(whole * d, n * count) + frac * d, n * count) / n);
+
+// The note values a Rate picks from (src/audio/notes/timing.ts NOTE_VALUES): 8, 4, 2 and 1 bars of
+// the meter, then 1/2 … 1/32T, longest first. Note value i is noteN(i) / noteD(i) beats.
+noteN(i) = ba.selectn(17, i, 8 * barN, 4 * barN, 2 * barN, barN, 2, 3, 4, 1, 3, 2, 1, 3, 1, 1, 1, 1, 1);
+noteD(i) = ba.selectn(17, i, barD, barD, barD, barD, 1, 2, 3, 1, 4, 3, 2, 8, 3, 4, 6, 8, 12);
+
+// n / d beats in samples, at the current tempo (a synced delay's time).
+samples(n, d) = n / d / rate;
+
+//---------------------------------- the free LFOs' seconds --------------------------------
+// A free LFO (in Hz, not on the beat) counts seconds, not beats, so a tempo change never moves it.
+// They run at one second a second, stopped or not. Alone they count from where the transport last
+// started or jumped; in a room (`shared` 1), from the room's session clock, the same on every peer.
+// The anchor writes them every block, like the beat; they wrap at 2^18 s (about 73 hours), where a
+// free LFO jumps once, on every peer alike.
+//
+// `cycles(hz)` is where an `hz` cycle stands at those seconds: how many it has run (mod 65536, for a
+// random shape's draw) and its phase (0 … 1). hz · seconds in float32 would be off by whole cycles
+// after a few minutes, so it is split: hz = k / 256 + b (k an integer), and k · secW is taken in
+// integers mod 2^24 (secW in two parts, so no product leaves 32 bits); b · secW stays under 1024, the
+// rest under hz. Phase within 1e-4 of a cycle at the wrap, exact counts. Control rate but the last term.
+cycles(hz) = c, p
+with {
+  k = int(floor(hz * 256));
+  w = int(secW);
+  m = ((((k * (w >> 10)) & 16383) << 10) + k * (w & 1023)) & 16777215;
+  bw = (hz - k / 256.0) * w;
+  tail = hz * (secF + since / ma.SR);
+  r = (m & 255) / 256.0;
+  f = r + (bw - floor(bw)) + (tail - floor(tail));
+  p = f - floor(f);
+  c = ((m >> 8) + int(floor(bw)) + int(floor(tail)) + int(floor(f))) & 65535;
+};

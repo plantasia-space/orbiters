@@ -1,0 +1,153 @@
+//################################## ps_moddelay.lib #####################################
+// The modulated-delay core shared by the Flanger (`ps.flanger`), the One Flanger
+// (`ps.oneFlanger`), the Frequency and Pitch shifters (their audio-rate phasors, sine and split), the
+// One Auto-panner (the Chop's edge) and the Vibrato (`ps.vibrato`: `sway`): short lines read through a
+// third-order Lagrange interpolator, a two-part phasor (a shifter's: not an LFO), a sine read with
+// interpolation, the splitting low cut, the flanger's level law and a vibrato's swaying read. What
+// sways a read is an LFO of the Orbiter's bank or a module's own fixed rate, the no-jump way
+// (`ps_synth.lib`'s `glide`, `glideHz`, `glideBeats`).
+//
+//   psmd = library("ps_moddelay.lib");
+//
+// Specs: ps-fe/planning/audio-modules/audio-effects/flanger/SPEC.md §3, §5 (and chorus/SPEC.md §3.3, §5,
+// vibrato/SPEC.md §3.3)
+//
+// ## Two parts, so slow rates don't get lost
+//
+// A plain float32 accumulator rounds away a tiny increment once the phase is near 1 (8 bars at
+// 1 BPM advanced 1.7 % too far over a minute, Chorus SPEC §3.3). Here `n` counts whole 1/4096
+// cycles (an integer, exact in float32) and `f` the part of one, in units 4096 times bigger than the
+// phase: the phase is (n + f) / 4096.
+//##########################################################################################
+
+declare name "ps_moddelay";
+declare version "1.0.0";
+declare author "Plantasia Space";
+
+import("stdfaust.lib");
+psmb = library("ps_mixbus.lib");
+
+// Each line holds 2^11 floats: 21.3 ms at 96 kHz, above the Flanger's longest read (20 ms + the
+// interpolator's 2 samples). 8 KiB per line. Above 96 kHz the read is held inside the line.
+N = 2048;
+// The shortest read: the Lagrange-3 interpolator's guard.
+FLOOR = 2;
+
+// A read's delay time, its slope held under SLOPE samples a sample: a read moves through the line at
+// 1 − Δd a sample, so past 1 it runs backwards (a square's edge, a deep sweep at 21 Hz: the sound
+// reversed, a click at the turn). Held at 0.9, the read slows to a tenth and speeds up to 1.9× at
+// most, and catches up with the time asked as soon as the sweep allows. Starts on the time asked.
+// Every read of a line goes through it, here (`lineN`) and in ps_chorus.lib (`psch.line`): the
+// Flanger's, the Vibrato's, the Chorus's and the One modules' sweeps never reverse, with no cap of
+// their own.
+SLOPE = 0.9;
+slewRead(d) = d : (\(y, x).(select2(1 - 1', y + max(0 - SLOPE, min(SLOPE, x - y)), x))) ~ _;
+
+// A line read `d` samples late, fractional, third-order Lagrange (a swaying linear read dulls and
+// grains the top, at the same cost), the read slewed (`slewRead`).
+// `lineN` takes the line's length (a power of two), for a read that needs more room (the Vibrato).
+lineN(n, d) = de.fdelay3(n, max(FLOOR, min(n - 3, slewRead(d))));
+line(d) = lineN(N, d);
+
+wrap(x) = x - floor(x);
+
+//---------------------------------- the phasor (a shifter's) -------------------------------
+Q = 4096;
+// One step of the two-part accumulator: `u` cycles more. It may be negative: slightly under a lock,
+// and on purpose for the Frequency shifter's downshift, whose phasor runs backwards. Any |u·Q| < Q
+// wraps right (the shifter's worst, 5 000 Hz at 44.1 kHz, is 464).
+step(u, n, f) = n2, f2
+with {
+  a = f + u * Q;
+  c = floor(a);
+  f2 = a - c;
+  m = n + c;
+  n2 = m + Q * (m < 0) - Q * (m >= Q);
+};
+
+// A free phasor, 0 … 1, `inc` cycles per sample. Starts at 0.
+phasor(inc) = (\(n, f).(step(inc, n, f))) ~ (_, _) : \(n, f).((n + f) / Q);
+
+// A phasor pulled onto `target` (0 … 1): each sample it moves `inc` plus `k` times the shortest way
+// to the target (−½ … ½ of a cycle), caught up exponentially (τ = 1 / (k · SR) seconds), never jumped.
+// `k` 0: free. The Frequency shifter's Spread phasor, pulled back to 0.
+locked(inc, target, k) = (\(n, f).(step(inc + k * err((n + f) / Q), n, f))) ~ (_, _) : \(n, f).((n + f) / Q)
+with {
+  err(p) = wrap(target - p + 0.5) - 0.5;
+};
+
+//---------------------------------- the sine ----------------------------------------------
+// A sine of a phase, from a 2048-point table read linearly: `ps_synth.lib`'s `sine` steps from one
+// point to the next, which moves a swept read by up to 1.8 samples at 48 kHz (a zipper on a comb).
+S = 2048;
+tab(i) = rdtable(S + 1, sin(2 * ma.PI * ba.time / S), i);
+sineLin(p) = tab(i) + (tab(i + 1) - tab(i)) * (q - i)
+with {
+  q = wrap(p) * S;
+  i = int(q);
+};
+
+//---------------------------------- an edge's width ---------------------------------------
+// A square's edge as a width w = sin(π·e/2) (e the share of the cycle spent in its two edges),
+// smoothed: G = 1 / w is the clip that gives it on a sine read `lead` = w / 2π early (the One
+// Auto-panner's Chop). What is smoothed is the width, not G: at a narrow edge w ∝ the rate, so a rate
+// jump keeps the edge's steepness (smoothing G, ∝ 1/f, overshot it by the ratio of the two rates).
+edgeWidth(e) = max(0.0001, sin(ma.PI * e / 2)) : psmb.smoo;
+
+//---------------------------------- the low cut that splits -------------------------------
+// What the effect reads: the input above `hz` (a 4-pole Butterworth high-pass), crossfaded out by
+// `on` (0: the input itself, bit for bit). The module mixes `x + (wet − hp(x))·mix`, so below the cut
+// the sound passes dry at every Dry/wet. Four poles, not two: with two, a 50 Hz sine under a 200 Hz
+// cut came out +0.56 dB at Feedback +95 % (the flange of what leaks through rings); the Chorus found
+// the same. The coefficients come from the unsmoothed control (block rate).
+hp(hz) = fi.highpass(4, hz);
+split(hz, on, x) = x + (hp(hz, x) - x) * on;
+
+//---------------------------------- the flanger's level -----------------------------------
+// The comb's input scaled so that feedback `g` (−0.95 … 0.95) doesn't raise the level: (1 − g)^up
+// positive, (1 − g²)^down negative (a negative comb's notch sits on the bass, where most of the energy
+// is, so it needs far less). The One Flanger uses 0.7 and 0.25 (Flanger SPEC §3.3); the Flanger slides
+// them with Time (0.7 and 0.345 at 1.2 ms, its .dsp). Its pow runs per block: give it unsmoothed controls.
+comp(up, down, g) = select2(g < 0, pow(1 - g, up), pow(1 - g * g, down));
+
+// One side of a classic flanger: `h` into a line `d` samples late, fed back by `fb` (|fb| ≤ 0.95,
+// the read's gain ≤ 1: it can't run away). The loop runs one sample longer than the line (`~`).
+flange(d, fb, k, h) = h * k : (+ : line(d)) ~ *(fb);
+
+// Through-zero (Flanger SPEC §3.6): the dry `D0` samples late, an inverted copy on its own line
+// swept around it. The loop feeds back the flange itself, s = late(h) − y, not the line: at the
+// crossing s decays to 0, so the sum cancels at every feedback. Returns s.
+throughZero(D0, d, fb, h) = (\(sp).(h @ D0 - (h + fb * sp : line(d)))) ~ _;
+
+//---------------------------------- the swaying read --------------------------------------
+// A vibrato's read (Vibrato SPEC §3.3): d = B + A·cos θ, with no latency where there is no swing.
+// `k` is the speed swing asked (cents · ln 2 / 1200, smoothed and snapped to 0 by the module), `inc`
+// the LFO's cycles per sample (> 0), `c` = cos θ (a `sineLin` read a quarter cycle on). Returns the
+// base B and the read d, in samples.
+// * The swing A asked is k / (2π·inc), held to `amax`.
+// * B slews (S samples a sample) towards the guard plus the swing, or to 0 exactly at k = 0. S is ⅛ of
+//   the deepest speed swing held since B last stood on its target (at least 0.003): B's own motion is a
+//   pitch of at most ⅛ of a depth just heard, a deep cut drains in about 2½ cycles (a fixed 0.003 took
+//   18 s after 300 ct at 1 Hz), and once drained S is the current depth's again.
+// * A grows at most S a sample, only into the room B leaves above the guard: the vibrato fades in.
+// * A shrinks at once, and each step down moves B by −ΔA·cos θ: the read stays where it was, so a
+//   Depth cut or a Rate jump is never heard as a pitch spike, and the read never drops below the
+//   guard. Late after a deep cut (B up to 2 + 2A), it drains at S.
+// Below the guard the module crossfades to the dry by B / FLOOR; at B = 0 it passes the dry itself.
+// `amax` is the swing's ceiling in samples, which the line it reads must hold (2·amax + FLOOR + 3).
+// One division per sample, no call.
+sway(amax, k, inc, c) = state ~ (_, _, _) : \(B, A, M).(B, B + A * c)
+with {
+  w2 = 2 * ma.PI * inc;
+  kc = min(k, amax * w2);
+  Ar = kc / w2;
+  T = select2(k > 0, 0, FLOOR + Ar);
+  state(B0, A0, M0) = B1, A1, M1
+  with {
+    M1 = select2(B0 > T, kc, max(M0, kc));
+    S = max(0.003, 0.125 * M1);
+    Bs = B0 + max(0 - S, min(S, T - B0));
+    A1 = max(0, min(Ar, min(A0 + S, Bs - FLOOR)));
+    B1 = Bs - min(0, A1 - A0) * c;
+  };
+};

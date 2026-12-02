@@ -9,25 +9,20 @@
  * the scene; this sits in it.
  *
  * Four views, chosen from the header Information menu:
- *   - MONITOR — the audio-engine label + live value for the SELECTED dimension's axes (x/y/z). This
- *     is NOT the x/y/z rotation (that's the knobs); it's the audio parameter each rotation drives,
- *     mapped into the effect's domain. The value reflects the REAL parameter state (the `monitor`
- *     surface maps ParameterManager's live normalized value, not a stale rack default), so it's
- *     correct from load. We show only the active dimension's axes, mirroring the legacy monitor.
+ *   - MONITOR — what the SELECTED dimension's axes (x/y/z) drive in its module chain. Nothing is
+ *     drawn here for it: its screens and lines are columns over the knobs (see CrossMonitor).
  *   - TRACK / ENTANGLED-WORLD / ORBITER — static metadata rows (the `info` surface).
  *
  * Open/close + active view live in `infoPanelStore` (shared with the HeaderBar menu, its sibling).
  */
-import { useEngineMonitor, useEngineInfo, useEngineDims } from '../../../react/engine/EngineContext';
+import { useEngineInfo } from '../engine/EngineContext';
 import {
   useEngineSubscription,
   useEngineSnapshot,
-} from '../../../react/engine/useEngineSubscription';
+} from '../engine/useEngineSubscription';
 import { type InfoMode } from './infoPanelStore';
 import { useInfoPanelStore } from './InfoPanelStoreContext';
-import { getT } from '../../../i18n/index.js';
-
-const AXIS_ORDER = ['x', 'y', 'z'] as const;
+import { getT } from '../../../i18n/index';
 
 /** i18n key for each info view's display name (shared with the header Information menu). */
 const MODE_LABEL_KEYS: Record<InfoMode, string> = {
@@ -42,30 +37,6 @@ interface Row {
   key: string;
   label: string;
   value: string;
-}
-
-/** Engine Monitor rows for the SELECTED dimension only: per axis/slot, the audio module label +
- *  its live value. Returns null when the monitor source isn't wired (audio not up yet).
- *
- *  The selected dimension comes from the `dims` surface (what the dimension selector itself reads),
- *  NOT the snapshot's `activeDimensionId` — that one comes off the audio engine's `_effectsMeta`,
- *  which lags the UI switch, so the monitor stayed stuck on dimension I. `dims.subscribe` forces a
- *  re-render on switch; the snapshot already carries every dimension's values, so we just re-select. */
-function useMonitorRows(): Row[] | null {
-  const monitor = useEngineMonitor();
-  const dims = useEngineDims();
-  useEngineSubscription(dims);
-  const { dimensions } = useEngineSnapshot(monitor, () => monitor.getSnapshot());
-  if (!dimensions.length) return null;
-  const activeId = dims.active();
-  const active = dimensions.find((d) => d.dimensionId === activeId) ?? dimensions[0];
-  return AXIS_ORDER.flatMap((axis) =>
-    (active.axes[axis] ?? []).map((r) => ({
-      key: `${axis}${r.slot}`,
-      label: `[${axis}${r.slot}] ${r.label ?? '—'}`,
-      value: r.value === null ? '—' : r.formatted,
-    })),
-  );
 }
 
 /** Static metadata rows (Track / Entangled World / Orbiter). The orbiter view follows the active
@@ -92,14 +63,6 @@ function Rows({ rows, empty }: { rows: Row[]; empty: string }) {
   );
 }
 
-function MonitorView() {
-  const rows = useMonitorRows();
-  if (rows === null) {
-    return <p className="orbiters-react-ui__info-empty">Engine monitor unavailable.</p>;
-  }
-  return <Rows rows={rows} empty="No effects loaded." />;
-}
-
 function InfoTagsView({ mode }: { mode: InfoMode }) {
   return <Rows rows={useTagRows(mode)} empty="No information available." />;
 }
@@ -109,7 +72,8 @@ export function InfoPanel() {
   const infoStore = useInfoPanelStore();
   useEngineSubscription(infoStore);
   const mode = infoStore.getMode();
-  if (!mode) return null;
+  // The monitor's own view is over the knobs, not in this panel.
+  if (!mode || mode === 'monitor') return null;
 
   return (
     <div
@@ -120,7 +84,7 @@ export function InfoPanel() {
       role="dialog"
       aria-label={`${getT()(MODE_LABEL_KEYS[mode])} information`}
     >
-      {mode === 'monitor' ? <MonitorView /> : <InfoTagsView mode={mode} />}
+      <InfoTagsView mode={mode} />
     </div>
   );
 }

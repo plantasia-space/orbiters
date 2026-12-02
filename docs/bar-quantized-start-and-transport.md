@@ -92,12 +92,16 @@ The today-slice orchestration temporarily reads the shared timeline (`syncCoordi
 
 ## Manual audio offset (per-device latency calibration) — shipped
 
+> Now called the **network offset**. It has a partner, the **Orbiter offset** (`src/sync/orbiterOffset.ts`):
+> one number per Orbiter, saved with its track settings, that moves only that Orbiter against the others
+> on the same device. The two add up in `outputLeadMsFor`, and every path below reads that sum.
+
 **What it is.** A single per-device number, in milliseconds, that shifts *when this device's audio
 leaves the speaker* relative to the shared beat grid. A **positive** offset fires this device's
 audio **earlier**; a negative offset fires it later. Default is `0` (no shift). It is a per-**device**
 value (all voices/orbiters on the device share it), not per-track or per-session.
 
-**Where it lives / how it is applied.** The value is owned by `src/config/audioOffset.js`
+**Where it lives / how it is applied.** The value is owned by `src/config/audioOffset.ts`
 (`getManualAudioOffsetMs()` / `setManualAudioOffsetMs()`), resolved once per load in this order:
 `?audioOffset=<ms>` URL param → `localStorage['audioOffsetMs']` → `0`, clamped to ±500 ms.
 
@@ -161,7 +165,7 @@ orbitersAudioOffset.set(90)   // fire 90 ms earlier on this device (persisted)
 orbitersAudioOffset.get()     // read the current offset (ms)
 ```
 
-This mirrors the SYNC clock/killgate reference control (`src/clock-killgate/*`), whose copy reads:
+This mirrors the control on the sync spike that validated it, whose copy reads:
 *"Manual audio offset (ms) — fires this device's clicks earlier — dial until two devices line up
 acoustically."*
 
@@ -174,7 +178,7 @@ so a routing trick can't hide the click; muting during a recording is the honest
 behavior. Owner: a single `metronome` instance (`src/audio/metronome.js`) — one per device, not per voice,
 so a multi-orbiter realm never stacks clicks. Clock: the global `Tone.Transport` (the playback clock), so
 the click is always in time with what this device hears; a small look-ahead pump arms each upcoming beat's
-click on the audio clock. On/off is a per-device preference (`src/config/metronome.js`, `?metronome=1` /
+click on the audio clock. On/off is a per-device preference (`src/config/metronome.ts`, `?metronome=1` /
 `localStorage.metronomeEnabled` / `window.orbitersMetronome`). Verified live: clicks land on the beat
 (0.5 s apart at 120 bpm) with the downbeat accent following the meter (4/4 → every 4, 3/4 → every 3).
 
@@ -184,7 +188,7 @@ The meter (4/4, 3/4, 6/8) is a **per-track** musical property, **saved and loade
 tempo** — through the same per-track `sync` settings (`PUT /me/users/configurations/track-settings/:id`, the
 `trackUserSettingsPersistence` debounce, resolved on load with canonical → per-user precedence). Owner:
 `SyncCoordinator` (`meter` getter + `setMeter`), seeded at `initSync` from `resolveTrackMeterFromTrackData`
-(kept app-side, `src/sync/meter.js`, so no shared-package publish). Commit mirrors tempo:
+(kept app-side, `src/sync/meter.ts`, so no shared-package publish). Commit mirrors tempo:
 `commitTrackMeterFromUi` → `syncCoordinator.setMeter` + `saveActiveTrackSyncSettings`.
 
 The engine works in `sharedBeatsPerBar` = quarter-note beats per bar = numerator × 4 ÷ denominator (4/4 → 4,
@@ -209,15 +213,15 @@ The **today slice** above narrows (1) to the minimum we can ship safely in one s
 
 ## Current state (accurate)
 
-- **Shared timeline.** `SyncCoordinator` (`src/sync/SyncCoordinator.js`) owns `{ bpm, epoch }` where `epoch` is a `performance.now()` timestamp at beat 0. `getCurrentBeat(now)` returns the current shared beat. This is our source of truth for cross-orbiter alignment. Note: this timeline is **not** mapped onto `Tone.Transport.position` or `Tone.Transport.seconds` — scheduling against Tone's transport does **not** give us shared-epoch quantization.
+- **Shared timeline.** `SyncCoordinator` (`src/sync/SyncCoordinator.ts`) owns `{ bpm, epoch }` where `epoch` is a `performance.now()` timestamp at beat 0. `getCurrentBeat(now)` returns the current shared beat. This is our source of truth for cross-orbiter alignment. Note: this timeline is **not** mapped onto `Tone.Transport.position` or `Tone.Transport.seconds` — scheduling against Tone's transport does **not** give us shared-epoch quantization.
 - **Transport.** `TransportController` (`src/audio/transport/index.js`) only handles BPM / start / stop / seek for `Tone.Transport`. It does not read from or project onto the shared timeline. `Tone.Transport.start()` anchors to wall-clock at the moment of the call.
 - **Sync-aware alignment on play.** `AudioEngineAdapter.play()` already calls `await this._alignWrapPlaybackPosition({ force: true })` before `transport.start()` (AudioEngineAdapter.js:724). That in turn uses `WrapGridState.computeAlignedSourcePositionMs()` → `getSourceAudioTimeSec()` with `syncCoordinator.getCurrentBeat()` to snap the audio file position to "where the shared beat says we should be." So alignment **is** sync-aware today — the thing missing is deferring the actual `audio.play()` until a bar boundary.
 - **Two playback backends.**
   - `PlayerPlayback` (Tone.Player, buffered) — `triggerPlay()` accepts `earliestStartTime` and schedules into `Tone.now() + lookAhead` space (`src/audio/playback/player.js:191`). Supports future-scheduled starts.
   - `StreamingPlayer` (`HTMLMediaElement`) — `triggerPlay()` calls `audio.play()` immediately (`src/audio/playback/streamingPlayer.js:649`). No scheduling API. Mobile typically uses this backend. This is the harder case.
 - **Grid marker.** `WrapGridState` stores `gridMarkerTimeSec` (the source-time of the track's beat 1). Already present and used by alignment math.
-- **Track BPM.** `resolveTrackBpmFromTrackData` resolves on load. `syncCoordinator.setTrackBpm(...)` fires `sync-bpm-change` which tempoPitch modules handle.
-- **Tempo rate ownership.** `toneTempoPitch` (`src/audio/effects/toneTempoPitch/v1/factory.js`) is the single owner of playback rate when a tempo effect is configured; `_syncWrapPlaybackRate` in `AudioEngineAdapter` short-circuits when any tempo-managed target exists (`AudioEngineAdapter.js:1447`). **We must not introduce a second rate owner** — this is an existing project invariant.
+- **Track BPM.** `resolveTrackBpmFromTrackData` resolves on load.
+- **Tempo rate ownership.** A running audio player instrument (`src/audio/modules/instruments/audioPlayer/`) is the single owner of its track's playback rate; `_syncWrapPlaybackRate` in `AudioEngineAdapter` stands down while one runs. **We must not introduce a second rate owner** — this is an existing project invariant.
 
 ## Proposed design
 
@@ -276,7 +280,7 @@ Recommendation: **A1 for v1.** A2 matters only when the track BPM equals the ses
 
 **Revised diagnosis.** The earlier claim that `handleBpmChange` doesn't drive a rate commit was wrong — it does, via `handleSyncChange` → `applyEffectivePlaybackRate` (`factory.js:187-189`). The real failure modes are narrower:
 
-1. **Construction-time seed.** The tempoPitch factory reads `window.__orbitersSync` once at construction (`factory.js:197-209`). If the effect is built *before* `sync/init.js` populates `window.__orbitersSync`, the initial `sharedState.baseRate`/`syncEnabled`/`sourceType` come from defaults (1, false, 'manual'). A subsequent `sync-bpm-change` updates them, but any `applyValue` call *between* construction and that first event uses the wrong baseRate.
+1. **Construction-time seed.** The tempoPitch factory reads `window.__orbitersSync` once at construction (`factory.js:197-209`). If the effect is built *before* `sync/init.ts` populates `window.__orbitersSync`, the initial `sharedState.baseRate`/`syncEnabled`/`sourceType` come from defaults (1, false, 'manual'). A subsequent `sync-bpm-change` updates them, but any `applyValue` call *between* construction and that first event uses the wrong baseRate.
 2. **Inactive module.** `applyEffectivePlaybackRate` early-returns when `!isActive` (`factory.js:78`). If the configured module for an axis is not the active one when a BPM event arrives, that event never commits a rate. When the user later switches the active module, the new active module needs to commit the current effective rate — it does so in `setIsActive`, but only from *its* last input, not from the shared state's current truth.
 3. **Automation bridge pre-start.** `automationBridge.ramp` schedules on the Tone clock. Before `Tone.Transport` is running / before `Tone.start()` has resolved the audio context, a ramp may be enqueued and not applied. Direct `setPlaybackRate` (fallback path) runs immediately; ramp path may not.
 

@@ -1,152 +1,138 @@
 /**
  * @file src/ui/react/regions/CosmicLfoPanel.tsx
- * @description The per-axis Cosmic LFO control stack (strategy §5, reuse-map #3).
+ * @description The per-axis Cosmic LFO control stack: one World axis's connection to its own LFO of
+ * the voice's bank, and that LFO.
  *
- * MODEL: the legacy cosmic controls are NOT a separate panel box. In
- * index.html they are hidden children of each `.xyz-column` (the column with the jam-base
- * axis knob + value), which PanelManager reveals when COSMIC_LFO is active. So this is a
- * per-axis STACK rendered INSIDE `XYZControls`' axis column (gated to `cosmic-lfo`), NOT a
- * standalone region.
+ * MODEL: the stack is not a separate panel box. It renders INSIDE `XYZControls`' axis column (the
+ * column with the axis knob + value) while the Cosmic LFO panel is active; while the axis's LFO output
+ * is on elsewhere the column keeps only its hexagon (`usePanelLayers`).
  *
- * This component is the ONE place that constructs the cosmic panel. The legacy logic was
- * scattered (index.html markup + PanelManager show/hide + CosmicLFO `_toggleManualControls`
- * / `_setMultiplierVisibility` DOM toggling); here it collapses into a single source-driven
- * render. The MODULATION SOURCE is the pivot:
- *   - a DISCRETE source (Cosmic LFO / Stellar Luminosity / Frequency CPD / Mass — the
- *     world-data sources) → show the ×0.5 / ×2 frequency MULTIPLIERS;
- *   - the MANUAL source → show a CONTINUOUS frequency KNOB (the "extra knob") the user
- *     dials in `[COSMIC_FREQ_MIN, COSMIC_FREQ_MAX]`.
- * The source list + the `isManualSource` fork come from the shared catalog
- * (`cosmic/cosmicSources`), the SAME model the legacy `CosmicLFO.js` reads — no duplication.
+ * The bank has nine LFOs, 1cX … 3cZ: one name everywhere (`lfoName`). A Cosmic column IS its LFO: an
+ * axis is the direct mapping of its own (dimension II's Y reads 2cY) and has no input; only a module's
+ * parameters pick an LFO. Every control here is a parameter (`lfoBankModel.ts`), followed in the
+ * active dimension like the axis knob, which is the LFO's home, and learning MIDI as the column's:
+ *   - this AXIS's connection: the Offset, the hexagon (its output on/off);
+ *   - its LFO's own controls: Depth, Shape, the rate in, the rate (Hz knob, Beats menu, or a body's
+ *     ×½ / ×2 steps). A module reading the same LFO shows and moves the same values.
  *
- * Visual order (top→bottom, matching the legacy DOM + the reference captures):
- * amplitude (Depth) knob → waveform glyph → source glyph → [multipliers | manual freq knob]
- * → ƒ frequency monitor → cosmic enable toggle (hexagon).
- *
- * WIRED (the cosmic panel drives the live CosmicLFO):
- *   - amplitude → `${axis}-cosmic-amplitude` (Knob) + the CosmicLFO PM amplitude bridge
- *   - manual frequency → `${axis}-cosmic-frequency` (Knob, log) + the freq bridge (manual mode)
- *   - frequency monitor → `${axis}-cosmic-frequency` (Param, readout)
- *   - source / waveform selects + cosmic enable toggle → the `cosmic` EngineContext surface
- *     (`setFrequencySource` / `setWaveform` / `start`·`stop`), re-read on the surface's change
- *     subscription so they track the legacy chrome, dimension switches, and world-data seeding
- *   - ×0.5/×2 multiplier kicks → `cosmic.triggerKick` (its effect reflects on the freq knob/monitor via
- *     the freq bridge and rides the multi-focus broadcast policy)
- *
- * Remaining deferred: per-OPTION MIDI-learn on the select/kick controls (needs the lib
- * ActionButtonGroup per-option DOM hook).
+ * Visual order (top→bottom): [Depth | Offset] → Shape screen → [Shape | rate in] → rate slot → ƒ (the
+ * rate the LFO runs at) → hexagon (the LFO's name: `1cX`, `2cY`).
  */
-import { useCallback, useEffect, useState } from 'react';
-import { ActionButtonGroup } from 'plantasia.space-design/react';
+import { forwardRef, useCallback, useEffect, useMemo, useRef, useState, type ButtonHTMLAttributes } from 'react';
+import {
+  ActionButtonGroup,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from 'plantasia.space-design/react';
+import { Param } from 'plantasia.space-design/react/arrow';
+import { ModuleScreen } from 'plantasia.space-design/react/module-components';
 import { Icon } from 'plantasia.space-design/icons';
 import {
   ParameterizedKnob,
-  ParameterizedParam,
   ParameterizedKick,
+  useParameter,
   useToggle,
   useStepSelect,
   useOrbiterColors,
   kickColors,
-} from '../../../react/parameters';
-import { useEngineCosmic } from '../../../react/engine/EngineContext';
+} from '../parameters';
+import { useEngineLfo, useEngineParams } from '../engine/EngineContext';
 import { AxisEnableToggle } from './AxisEnableToggle';
-import { cosmicKickComponentId } from './cosmicKickIds';
 import {
-  COSMIC_SOURCES,
-  COSMIC_WAVEFORMS,
-  isManualSource,
-} from '../../../input/cosmic/cosmicSources';
-import { COSMIC_FREQ_MIN, COSMIC_FREQ_MAX } from '../../../input/cosmicFrequencyParam.js';
+  DEFAULT_LFO_VALUES,
+  LFO_HINTS,
+  MAX_HZ,
+  MIN_HZ,
+  RATE_IN_CATALOG,
+  isPlanet,
+  lfoHome,
+  lfoName,
+  lfoParam,
+  type LfoDefinitionField,
+  type LfoId,
+  type LfoRateIn,
+  type LfoValues,
+} from '../../../input/lfoBankModel';
+import { lfoOnParam } from '../../../input/enableParams';
+import { isToggleOn } from '../../../audio/modules/toggleDriver';
+import { LFO_RATES, LFO_SHAPES, LFO_SHAPE_NAMES, draw, edgeAt, lfoRateName, shapeAt } from '../../../sync/lfoClock';
+import { AXIS_ROTATION_CONSTRAINTS, getPriority } from '../../../config/Constants';
+import { getT } from '../../../i18n/index';
 import { usePortalContainer } from '../PortalContainerProvider';
-import { useNavViewportState } from './useNavViewportState';
+import { useStageSize } from './stageSize';
+import { tutorialSignal } from '../../../utils/tutorialSignal';
 
 type Axis = 'x' | 'y' | 'z';
 
-/** Source + waveform options for the `ActionButtonGroup` dropdowns, sourced from the
-    shared catalog. `kind: 'select'` makes each a single-selection item (like the header
-    info menu); the icon is the design-lib glyph. */
-const SOURCE_OPTIONS = COSMIC_SOURCES.map((s) => ({
-  value: s.key,
-  label: s.label,
+/** What a hand writes the stack's parameters with: the hexagon's own press weight. */
+const WRITE_PRIORITY = getPriority('webaudio-knob');
+
+/** The rate-in options for the `ActionButtonGroup` dropdown, from the bank's one catalog. */
+const RATE_IN_OPTIONS = RATE_IN_CATALOG.map((entry) => ({
+  value: entry.key,
+  label: entry.label,
+  i18nKey: entry.i18nKey,
   kind: 'select' as const,
-  icon: <Icon name={s.libIcon} />,
-}));
-const WAVEFORM_OPTIONS = COSMIC_WAVEFORMS.map((w) => ({
-  value: w.key,
-  label: w.label,
-  kind: 'select' as const,
-  icon: <Icon name={w.libIcon} />,
+  icon: <Icon name={entry.libIcon} />,
 }));
 
-/**
- * Source / waveform selection, bridged to the live CosmicLFO through the `cosmic`
- * EngineContext surface. The select drives `setSource`/`setWaveform` (which change
- * the actual sound), and re-reads on the surface's change subscription so it tracks the
- * legacy chrome, a dimension switch, or world-data seeding. The pick is also applied
- * optimistically so the UI is instant. Source/waveform are strings (not PM params), hence a
- * surface rather than `useParameter`.
- */
-function useCosmicSource(axis: Axis): [string, (next: string) => void] {
-  const cosmic = useEngineCosmic();
-  const [value, setValue] = useState<string>(() => cosmic.getSource(axis));
-  useEffect(() => {
-    const read = () => setValue(cosmic.getSource(axis));
-    read();
-    return cosmic.subscribe(read);
-  }, [cosmic, axis]);
-  const select = useCallback(
-    (next: string) => {
-      cosmic.setSource(axis, next);
-      setValue(next);
-    },
-    [cosmic, axis],
-  );
-  return [value, select];
+/** What the stack shows of the bank for one axis: its own LFO. */
+interface AxisLfo {
+  /** The axis's own LFO in the active dimension. */
+  id: LfoId;
+  values: LfoValues;
+  /** The rate it runs at, Hz. */
+  hz: number;
+  rateIns: readonly LfoRateIn[];
+  /** The World carries the body this LFO's rate in names (else it runs on its Hz). */
+  bodyKnown: boolean;
 }
 
-function useCosmicWaveform(axis: Axis): [string, (next: string) => void] {
-  const cosmic = useEngineCosmic();
-  const [value, setValue] = useState<string>(() => cosmic.getWaveform(axis));
+/** Re-read on the bank's change event and a dimension switch: event-driven, never per frame. */
+function useAxisLfo(axis: Axis): AxisLfo {
+  const lfo = useEngineLfo();
+  const read = useCallback((): AxisLfo => {
+    const id = lfo.lfoOf(axis);
+    const values = lfo.definition(id);
+    const bodies = lfo.bodyRates();
+    return {
+      id,
+      values,
+      hz: lfo.rateHz(id),
+      rateIns: lfo.rateIns(),
+      bodyKnown: isPlanet(values.rateIn) && typeof bodies[values.rateIn] === 'number',
+    };
+  }, [lfo, axis]);
+  const [state, setState] = useState(read);
   useEffect(() => {
-    const read = () => setValue(cosmic.getWaveform(axis));
-    read();
-    return cosmic.subscribe(read);
-  }, [cosmic, axis]);
-  const select = useCallback(
-    (next: string) => {
-      cosmic.setWaveform(axis, next);
-      setValue(next);
-    },
-    [cosmic, axis],
-  );
-  return [value, select];
+    const update = () => setState(read());
+    update();
+    return lfo.subscribe(update);
+  }, [lfo, read]);
+  return state;
 }
 
-/** Cosmic enable (on/off) for the axis' active dimension, via the `cosmic` surface. */
-function useCosmicEnabled(axis: Axis): [boolean, (on: boolean) => void] {
-  const cosmic = useEngineCosmic();
-  const [enabled, setEnabled] = useState<boolean>(() => cosmic.isEnabled(axis));
-  useEffect(() => {
-    const read = () => setEnabled(cosmic.isEnabled(axis));
-    read();
-    return cosmic.subscribe(read);
-  }, [cosmic, axis]);
-  const toggle = useCallback(
-    (on: boolean) => {
-      cosmic.setEnabled(axis, on);
-      setEnabled(on);
-    },
-    [cosmic, axis],
-  );
-  return [enabled, toggle];
+/** Write the LFO's fields at its home, as a hand's commit (one gesture, several values). */
+function useLfoWriter(id: LfoId): (writes: ReadonlyArray<readonly [LfoDefinitionField, number]>) => void {
+  const params = useEngineParams();
+  const writer = useMemo(() => ({ source: `LfoPanel:${id}` }), [id]);
+  return useCallback((writes) => {
+    const { axis, dimensionId } = lfoHome(id);
+    for (const [field, value] of writes) {
+      params.setDimensionValue(lfoParam(axis, field), dimensionId, value, writer, WRITE_PRIORITY, { updateIntent: 'commit' });
+    }
+  }, [params, writer, id]);
 }
 
 /**
- * Glyph selector built from the lib `ActionButtonGroup` — the SAME normalized dropdown
- * the header info/more buttons use (Bruna: match the "More" button style), NOT a bespoke
- * Select. `showSelectedAsIcon` keeps the chosen glyph in the trigger; the menu opens
- * upward (`placement="top"`) since the cosmic stack sits low on screen. Shown un-dimmed
- * (no `NotWired`) to match the header dropdowns; audio wiring is still deferred.
+ * The rate-in selector, from the lib `ActionButtonGroup` — the same dropdown the header info/more
+ * buttons use. `showSelectedAsIcon` keeps the chosen glyph in the trigger; it opens upward
+ * (`placement="top"`) since the stack sits low on screen. Single-CC stepped-select MIDI on its one
+ * trigger, firing the same `onChange` as a menu pick.
  */
 function GlyphSelect({
   value,
@@ -157,28 +143,21 @@ function GlyphSelect({
 }: {
   value: string;
   onChange: (next: string) => void;
-  options: typeof SOURCE_OPTIONS | typeof WAVEFORM_OPTIONS;
+  options: typeof RATE_IN_OPTIONS;
   ariaLabel: string;
-  /** Legacy scoped MIDI key (e.g. `${axis}.waveform`); enables single-CC stepped-select MIDI. */
   midiComponentId?: string;
 }) {
-  // The cycle ActionButtonGroup has no per-OPTION DOM target, so its single trigger is the
-  // one learn target. A learned CC steps across the options by value → index (deduped per index),
-  // firing the SAME `onChange` as a menu pick so MIDI and the menu converge on the live CosmicLFO.
   const portalContainer = usePortalContainer();
   const { triggerProps } = useStepSelect({
     componentId: midiComponentId,
     count: options.length,
-    // Defensive: the dispatcher clamps to its registration-time count, which equals
-    // `options.length` here — but guard against a one-render skew if a select ever gets a
-    // DYNAMIC option list (a shorter list + a stale higher index would otherwise throw on `.value`).
     onSelectIndex: (index) => {
       const option = options[index];
       if (option) onChange(option.value);
     },
   });
   return (
-    <div className="orbiters-react-ui__cosmic-glyph">
+    <div className="orbiters-react-ui__cosmic-glyph" title={LFO_HINTS.rateIn}>
       <ActionButtonGroup
         options={options}
         value={value}
@@ -194,173 +173,287 @@ function GlyphSelect({
   );
 }
 
-/** Amplitude (Depth) → `${axis}-cosmic-amplitude` (0..1). PM-wired; audio read is deferred. */
-function DepthKnob({ axis }: { axis: Axis }) {
+type KnobName = 'depth' | 'shape' | 'offset';
+/** The axis's range: the Offset is an axis value. */
+const AXIS_RANGE = AXIS_ROTATION_CONSTRAINTS as { min: number; max: number; equilibrium?: number };
+const AXIS_MID = (AXIS_RANGE.min + AXIS_RANGE.max) / 2;
+const AXIS_HALF = (AXIS_RANGE.max - AXIS_RANGE.min) / 2;
+/** The Shape knob's stops, as knob marks (0 … 1). */
+const SHAPE_MARKS = LFO_SHAPES.map((_, i) => i / (LFO_SHAPES.length - 1));
+/** A knob's MIDI component key, the scoped identity in `uiComponents`' blueprints. */
+const KNOB_MIDI: Record<KnobName, string> = { depth: 'Depth', shape: 'Shape', offset: 'Offset' };
+
+/**
+ * Each knob's range and how it sits on the circle. A plain knob, not the axis knob's star: a ring, so
+ * it reads as a knob at 0 too. Depth fills the whole turn at full. Offset is an axis value and reads
+ * as the axis knob does: its middle at the top, filling from there either way. Shape leaves a gap at
+ * the bottom between its first stop and its last. Offset's double-click goes back to the axis's rest
+ * (its middle), not to the knob's minimum.
+ */
+const KNOB_RANGE: Record<KnobName, { min: number; max: number; step: number; sweep?: number; origin?: 'center'; defaultValue?: number }> = {
+  depth: { min: 0, max: 1, step: 0.001 },
+  offset: { min: AXIS_RANGE.min, max: AXIS_RANGE.max, step: 0.1, origin: 'center', defaultValue: AXIS_RANGE.equilibrium ?? AXIS_MID },
+  shape: { min: 0, max: 1, step: 0.001, sweep: 300 },
+};
+
+/** The Shape knob's name where it sits: a stop's name on a stop, "Shape" between two. */
+function shapeName(shape: number): string {
+  const at = shape * (LFO_SHAPES.length - 1);
+  const stop = Math.round(at);
+  return Math.abs(at - stop) < 0.04 ? LFO_SHAPE_NAMES[LFO_SHAPES[stop]] : 'Shape';
+}
+
+/** One of the stack's knobs, this axis's parameter in the active dimension (its LFO's for Depth and Shape). */
+function StackKnob({ axis, knob, label, marks, hint }: { axis: Axis; knob: KnobName; label: string; marks?: number[]; hint: string }) {
+  const [c1] = useOrbiterColors();
   return (
-    <div className="orbiters-react-ui__cosmic-cell">
+    <div className="orbiters-react-ui__cosmic-cell" title={hint}>
       <ParameterizedKnob
-        rootParam={`${axis}-cosmic-amplitude`}
-        min={0}
-        max={1}
-        step={0.01}
+        rootParam={lfoParam(axis, knob)}
+        {...KNOB_RANGE[knob]}
         sensitivity={0.15}
-        aria-label={`${axis} cosmic depth`}
-        midi={{ componentId: `${axis}CosmicAmplitudeKnob` }}
+        rose={false}
+        marks={marks}
+        colors={`${c1};rgba(255, 255, 255, 0.35);transparent;${c1};${c1}`}
+        aria-label={`${axis} LFO ${KNOB_MIDI[knob].toLowerCase()}: ${label}`}
+        midi={{ componentId: `${axis}Lfo${KNOB_MIDI[knob]}Knob` }}
       />
-      <span className="orbiters-react-ui__cosmic-label">Depth</span>
+      <span className="orbiters-react-ui__cosmic-label">{label}</span>
     </div>
   );
 }
 
-/** MANUAL-mode frequency knob — the "extra knob" shown ONLY when the source is `manual`
-    (legacy `${axis}CosmicManualKnob`). Continuous, log-scaled `${axis}-cosmic-frequency`. */
-function ManualFrequencyKnob({ axis }: { axis: Axis }) {
+const SCREEN_POINTS = 96;
+/** Two cycles on the screen. */
+const SCREEN_CYCLES = 2;
+/** The screen's edges, as at 2.5 Hz: steep enough to read as edges, wide enough to be seen. */
+const SCREEN_EDGE = edgeAt(2.5);
+
+/**
+ * The Shape screen: two cycles of what the LFO makes of the axis (its Shape at its Depth, swung around
+ * this axis's Offset, clipped at the axis's ends), the width of the Shape and rate-in row it sits
+ * above. The plot is the axis's range. Random draws a fixed set of values, so the picture holds still.
+ */
+function ShapeScreen({ axis, depth, shape, offset }: { axis: Axis; depth: number; shape: number; offset: number }) {
+  const [c1] = useOrbiterColors();
+  const layers = useMemo(() => {
+    const center = (offset - AXIS_MID) / AXIS_HALF;
+    const samples = Array.from({ length: SCREEN_POINTS + 1 }, (_, i) => {
+      const u = (i / SCREEN_POINTS) * SCREEN_CYCLES;
+      const cycle = Math.floor(u);
+      const phase = u - cycle;
+      const v = shapeAt(shape, phase, SCREEN_EDGE, draw(0, 0, cycle), draw(0, 0, cycle - 1), phase) * depth;
+      return Math.max(-1, Math.min(1, center + v));
+    });
+    return [{ role: 'signal' as const, samples }];
+  }, [depth, shape, offset]);
   return (
-    <div className="orbiters-react-ui__cosmic-cell">
+    <ModuleScreen
+      className="orbiters-react-ui__cosmic-screen"
+      layers={layers}
+      range={{ min: -1, max: 1 }}
+      bare
+      textless
+      plotHeight={40}
+      colors={`${c1};${c1}`}
+      aria-label={`${axis} LFO shape`}
+    />
+  );
+}
+
+/**
+ * The trigger every menu of the stack opens from: its value at the ƒ readout's size, then a chevron.
+ * The lib menu's `asChild` trigger hands it its ref and handlers.
+ */
+const MenuTrigger = forwardRef<HTMLButtonElement, { value: string; ariaLabel: string } & ButtonHTMLAttributes<HTMLButtonElement>>(
+  function MenuTrigger({ value, ariaLabel, ...rest }, ref) {
+    return (
+      <button ref={ref} type="button" {...rest} className="orbiters-react-ui__cosmic-rate" aria-label={ariaLabel}>
+        <span className="orbiters-react-ui__cosmic-rate-value">{value}</span>
+        <svg className="orbiters-react-ui__cosmic-rate-chevron" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+    );
+  },
+);
+
+/** Hz: the LFO's own rate, a continuous log knob. */
+function HzKnob({ axis }: { axis: Axis }) {
+  return (
+    <div className="orbiters-react-ui__cosmic-cell" title={LFO_HINTS.hz}>
       <ParameterizedKnob
-        rootParam={`${axis}-cosmic-frequency`}
-        min={COSMIC_FREQ_MIN}
-        max={COSMIC_FREQ_MAX}
+        rootParam={lfoParam(axis, 'hz')}
+        min={MIN_HZ}
+        max={MAX_HZ}
         step={0.001}
         log
         sensitivity={0.15}
-        aria-label={`${axis} manual cosmic frequency`}
-        midi={{ componentId: `${axis}CosmicManualKnob` }}
+        aria-label={`${axis} LFO rate in Hz`}
+        midi={{ componentId: `${axis}LfoHzKnob` }}
       />
-      <span className="orbiters-react-ui__cosmic-label">Freq</span>
+      <span className="orbiters-react-ui__cosmic-label">Hz</span>
     </div>
   );
 }
 
-/** DISCRETE-mode ×0.5 / ×2 frequency multipliers (legacy `${axis}Cosmic1`/`Cosmic2`,
-    `.freq-multiplier-btn-lfo`). The kick Switch renders the ◄ ► triangles natively. Shown
-    opaque (no `NotWired` dim); audio wiring still deferred. */
-function CosmicMultipliers({ axis }: { axis: Axis }) {
-  // A kick is a momentary ACTION — apply the ×0.5 / ×2 frequency multiplier on the
-  // per-axis CosmicLFO (legacy labels `${axis}Cosmic1`/`Cosmic2`). Click and inbound MIDI both arrive
-  // here via ParameterizedKick's single `onTrigger`; multi-focus broadcast lives in the cosmic facade.
-  const cosmic = useEngineCosmic();
-  const onMultiplier = useCallback(
-    (kind: 'half' | 'double') => {
-      const label = kind === 'half' ? `${axis}Cosmic1` : `${axis}Cosmic2`;
-      cosmic.triggerKick(axis, label);
-    },
-    [cosmic, axis],
-  );
+/** A body's rate an octave down or up (×½ / ×2): the bank steps the LFO, in every focused voice. */
+function OctaveKicks({ axis, id }: { axis: Axis; id: LfoId }) {
+  const lfo = useEngineLfo();
+  const kick = useCallback((step: -1 | 1) => lfo.kick(id, step), [lfo, id]);
   // Kick idle = brilliant orbiter primary; the press flashes a brighter tint then settles.
-  // Kept live across theme edits (see the canvas-widget note in `parameters`).
   const [c1] = useOrbiterColors();
   return (
-    <div className="orbiters-react-ui__cosmic-multipliers">
-      {/* D1: the kick's scoped MIDI identity is the LEGACY component key (via
-          `cosmicKickComponentId`) so metadata resolves — letting the learn go LAYERED,
-          `_clearLegacyWidgetMappingsForComponent` drop the stale WAC `${axis}Cosmic1/2`
-          mapping, and inheritance bind. The previous `${axis}.cosmic-kick-1/2` had no
-          metadata entry → all three no-op'd. Element-id fallback stays as a net. */}
+    <div className="orbiters-react-ui__cosmic-multipliers" title={LFO_HINTS.octave}>
       <ParameterizedKick
-        componentId={cosmicKickComponentId(axis, 'half')}
-        onTrigger={() => onMultiplier('half')}
+        componentId={`${axis}.lfo-octave-down`}
+        onTrigger={() => kick(-1)}
         direction="left"
         colors={kickColors(c1)}
-        aria-label={`${axis} frequency ×0.5`}
+        aria-label={`${axis} LFO rate ×0.5`}
       />
       <ParameterizedKick
-        componentId={cosmicKickComponentId(axis, 'double')}
-        onTrigger={() => onMultiplier('double')}
+        componentId={`${axis}.lfo-octave-up`}
+        onTrigger={() => kick(1)}
         direction="right"
         colors={kickColors(c1)}
-        aria-label={`${axis} frequency ×2`}
+        aria-label={`${axis} LFO rate ×2`}
       />
     </div>
   );
 }
 
-/** Cosmic enable (hexagon) — the per-axis `${axis}CosmicLFO` radio (`.xyz-cosmic-lfo`).
-    The SAME shared control as the Sensors panel toggle, with a `cX/cY/cZ` label. Wired to the
-    `cosmic` surface (CosmicLFO.start/stop on the active dimension). */
-function CosmicEnableToggle({ axis }: { axis: Axis }) {
-  const [enabled, setEnabled] = useCosmicEnabled(axis);
-  // Make the hexagon MIDI-mappable. componentId is the LEGACY cosmic-enable key
-  // (`${axis}.cosmic-toggle`, uiId `${axis}CosmicLFO`) so metadata resolves → the learn goes
-  // layered (it is DIMENSION-scoped, per-axis-per-dim), `_clearLegacyWidgetMappingsForComponent`
-  // drops the stale WAC mapping, and inheritance binds. A MIDI press (rising edge) FLIPS the enable
-  // via the SAME `setEnabled` as a click, so MIDI and the hexagon converge on CosmicLFO.start/stop.
-  const { midiProps } = useToggle({ componentId: `${axis}.cosmic-toggle`, value: enabled, onToggle: setEnabled });
+/**
+ * Beats: the rate as a note value of the tempo, from the one Beats table (`LFO_RATES`). The lib
+ * `DropdownMenu` with a radio group, under the stack's own trigger (the rate at the ƒ readout's size,
+ * then a chevron), in the slot the Hz knob and the ×½ / ×2 steps use.
+ */
+function BeatsPicker({ axis, values, write }: { axis: Axis; values: LfoValues; write: (writes: ReadonlyArray<readonly [LfoDefinitionField, number]>) => void }) {
+  const portalContainer = usePortalContainer();
+  const current = lfoRateName(values.beats);
+  return (
+    <div className="orbiters-react-ui__cosmic-cell" title={LFO_HINTS.beats}>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <MenuTrigger value={current} ariaLabel={`${axis} LFO rate in beats`} />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent side="top" align="center" container={portalContainer}>
+          <DropdownMenuLabel>Rate</DropdownMenuLabel>
+          <DropdownMenuRadioGroup value={current} onValueChange={(id) => write([['beats', LFO_RATES.findIndex((rate) => rate.id === id)]])}>
+            {LFO_RATES.map((rate) => (
+              <DropdownMenuRadioItem key={rate.id} value={rate.id}>{rate.id}</DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <span className="orbiters-react-ui__cosmic-label">Rate</span>
+    </div>
+  );
+}
+
+/**
+ * The axis's LFO output (the hexagon): the voice's `x-lfo-on` parameter in the active dimension, so
+ * MIDI, a room peer and this hexagon flip the same value, and the bank follows it. Its label is the
+ * name of the axis's own LFO, the one it switches in (`1cX` on dimension I's X).
+ *
+ * Exported because it outlives its own panel: while the output is on the axis column keeps this
+ * hexagon on screen without the rest of the stack. It carries a MIDI id, so exactly ONE of the two
+ * forms may be mounted at a time; `usePanelLayers` guarantees that.
+ */
+export function CosmicEnableToggle({ axis }: { axis: Axis }) {
+  const state = useAxisLfo(axis);
+  const param = useParameter(lfoOnParam(axis), { priority: WRITE_PRIORITY });
+  const on = isToggleOn(param.value);
+  const flip = useCallback((next: boolean) => param.onCommit(next ? 1 : 0), [param]);
+  // The World's own data starts moving the axis: the output turned on with its rate from a body the
+  // World has, or the rate turned to one while it is on. Told on the change, not on mounting.
+  const worldData = on && state.bodyKnown;
+  const wasWorldData = useRef(worldData);
+  useEffect(() => {
+    if (worldData && !wasWorldData.current) tutorialSignal('orbiter-world-data-on');
+    wasWorldData.current = worldData;
+  }, [worldData]);
+  const { midiProps } = useToggle({ componentId: `${axis}.lfo-on`, value: on, onToggle: flip });
   return (
     <AxisEnableToggle
-      label={`c${axis.toUpperCase()}`}
-      aria-label={`${axis} cosmic LFO enable`}
-      value={enabled}
-      onToggle={setEnabled}
+      label={lfoName(state.id)}
+      aria-label={`${axis} LFO output (${lfoName(state.id)})`}
+      value={on}
+      onToggle={flip}
       midiProps={midiProps}
     />
   );
 }
 
 /**
- * The per-axis cosmic-LFO stack, rendered inside `XYZControls`' axis column when the
- * COSMIC_LFO panel is active. The column is bottom-anchored (`.orbiters-react-ui__xyz`),
- * so adding this stack grows the column UPWARD: the axis knob + value rise, the cosmic
- * controls fill below them, the hexagon enable toggle sits at the bottom.
+ * The per-axis stack, rendered inside `XYZControls`' axis column while the Cosmic LFO panel is
+ * active. The column is bottom-anchored, so the stack grows it UPWARD: the axis knob + value rise,
+ * the stack fills below them, the hexagon sits at the bottom.
  *
- * The selected SOURCE owns the panel's two modes: `manual` → continuous frequency knob,
- * any discrete source → ×0.5/×2 multipliers (the single fork the whole panel pivots on).
+ * The LFO's rate in owns the rate slot: Hz → the Hz knob; Beats → the Beats menu; a body of
+ * the World → its ×½ / ×2 steps (a body the World lacks runs on Hz, and shows the Hz knob).
  */
 export function CosmicAxisStack({ axis }: { axis: Axis }) {
-  const [waveform, setWaveform] = useCosmicWaveform(axis);
-  const [source, setSource] = useCosmicSource(axis);
-  const { isMobile } = useNavViewportState();
-  const manual = isManualSource(source);
+  const lfo = useEngineLfo();
+  const state = useAxisLfo(axis);
+  const offset = useParameter(lfoParam(axis, 'offset'), { priority: WRITE_PRIORITY });
+  const write = useLfoWriter(state.id);
+  const narrow = useStageSize().w === 'narrow';
+  const values = state.values ?? DEFAULT_LFO_VALUES;
+  const options = useMemo(() => {
+    const t = getT();
+    return RATE_IN_OPTIONS
+      .filter((o) => state.rateIns.includes(o.value) || o.value === values.rateIn)
+      .map((o) => ({ ...o, label: t(o.i18nKey, { defaultValue: o.label }) as string }));
+  }, [state.rateIns, values.rateIn]);
+  const setRateIn = useCallback((next: string) => lfo.setRateIn(state.id, next as LfoRateIn), [lfo, state.id]);
+  const mode = values.rateIn === 'beats' ? 'beats' : state.bodyKnown ? 'body' : 'hz';
 
   return (
-    <div className="orbiters-react-ui__cosmic-stack" data-axis={axis}>
-      <DepthKnob axis={axis} />
+    <div className="orbiters-react-ui__cosmic-stack" data-axis={axis} data-tutorial="orbiter-world-data">
+      {/* Depth (the LFO's) and Offset (this axis's), side by side. */}
+      <div className="orbiters-react-ui__cosmic-pair">
+        <StackKnob axis={axis} knob="depth" label="Depth" hint={LFO_HINTS.depth} />
+        <StackKnob axis={axis} knob="offset" label="Offset" hint={LFO_HINTS.offset} />
+      </div>
 
-      {/* Matching the legacy reduced-screen layout (Bruna): the waveform + modulation-source
-          glyphs sit SIDE-BY-SIDE rather than stacked, so the stack reclaims a row of vertical space —
-          letting the Depth knob stay legible on short viewports instead of shrinking to nothing. */}
+      <ShapeScreen axis={axis} depth={values.depth} shape={values.shape} offset={Number(offset.value ?? AXIS_MID)} />
       <div className="orbiters-react-ui__cosmic-glyphs">
-        {/* Waveform glyph — single-CC stepped-select MIDI under the legacy `${axis}.waveform` key. */}
-        <GlyphSelect
-          value={waveform}
-          onChange={setWaveform}
-          options={WAVEFORM_OPTIONS}
-          ariaLabel={`${axis} waveform`}
-          midiComponentId={`${axis}.waveform`}
-        />
-
-        {/* Modulation source glyph — the pivot that selects the mode below. Single-CC stepped-select
-            MIDI under the legacy `${axis}.exo-source` key (uiId `${axis}-exo-lfo-dropdown`). */}
-        <GlyphSelect
-          value={source}
-          onChange={setSource}
-          options={SOURCE_OPTIONS}
-          ariaLabel={`${axis} modulation source`}
-          midiComponentId={`${axis}.exo-source`}
-        />
+        <StackKnob axis={axis} knob="shape" label={shapeName(values.shape)} marks={SHAPE_MARKS} hint={LFO_HINTS.shape} />
+        <div className="orbiters-react-ui__cosmic-cell">
+          <GlyphSelect
+            value={values.rateIn}
+            onChange={setRateIn}
+            options={options}
+            ariaLabel={`${axis} LFO rate in`}
+            midiComponentId={`${axis}.lfo-rate-in`}
+          />
+          <span className="orbiters-react-ui__cosmic-label">Source</span>
+        </div>
       </div>
 
-      {/* SOURCE-DRIVEN MODE: manual → extra continuous frequency knob; discrete →
-          ×0.5/×2 multipliers. This is the centralised two-part logic the legacy spread
-          across PanelManager + CosmicLFO DOM toggling. The slot has a CONSTANT height
-          (sized for the taller knob+label) so every column lines up whether it shows a
-          knob or the multipliers — fixing the legacy mixed-mode misalignment. */}
+      {/* The rate slot, at a CONSTANT height so every column lines up whichever mode it shows. The
+          ×½ / ×2 steps stay out of Beats on purpose: a rate is picked from the list, and a ×2 on top
+          of it would mean the label no longer says what is heard. */}
       <div className="orbiters-react-ui__cosmic-mode-slot">
-        {manual ? <ManualFrequencyKnob axis={axis} /> : <CosmicMultipliers axis={axis} />}
+        {mode === 'hz' && <HzKnob axis={axis} />}
+        {mode === 'beats' && <BeatsPicker axis={axis} values={values} write={write} />}
+        {mode === 'body' && <OctaveKicks axis={axis} id={state.id} />}
       </div>
 
-      {/* Read-only frequency monitor — the legacy `cosmic-lfo-${axis}-freq` ƒ readout;
-          mirrors `${axis}-cosmic-frequency` (effective LFO frequency). */}
-      <ParameterizedParam
-        rootParam={`${axis}-cosmic-frequency`}
+      {/* The rate the LFO runs at: derived (its rate in, the World, the tempo), read-only. */}
+      <Param
+        className="orbiters-react-ui__cosmic-monitor"
         label="ƒ"
-        precision={isMobile ? 3 : 4}
+        value={state.hz}
+        min={MIN_HZ}
+        max={MAX_HZ}
+        precision={narrow ? 3 : 4}
         readOnly
-        bidirectional
-        aria-label={`${axis} cosmic frequency monitor`}
+        aria-label={`${axis} LFO rate monitor`}
       />
 
-      {/* Cosmic enable (hexagon) — `${axis}CosmicLFO` radio. Visual; audio wiring TODO. */}
+      {/* The hexagon: this axis's output on/off. It outlives the panel: see `CosmicEnableToggle`. */}
       <CosmicEnableToggle axis={axis} />
     </div>
   );

@@ -8,49 +8,38 @@
  *    (it reads the `info`/`monitor` engine surfaces); here we only emit the view telemetry the legacy
  *    `handleInformationDropdown` did. The old monitor-visible gate is dropped — `getMonitorVisible`
  *    has no readers (dead state).
- *  - MORE menu: midi (enter MIDI-learn), tooltips (toggle), share (copy track link), fullscreen.
+ *  - MORE menu: midi (enter MIDI-learn), share (copy track link), fullscreen, screen capture.
  *
- * Ported from `ButtonGroup.handleInformationDropdown` / `handleMoreDropdown` (+ helpers). Plain TS so
- * any layer can call it; the real handlers (clipboard, fullscreen, telemetry) come along unchanged.
+ * Ported from `ButtonGroup.handleInformationDropdown` / `handleMoreDropdown` (+ helpers). Plain TS; the
+ * engine reads (track/world ids, MIDI learn) come in from the caller's EngineContext, never a global.
  */
-import { Constants } from '../../../config/Constants.js';
-import { getCurrentOrbiter } from '../../Interaction.js';
-import notifications from '../../../core/AppNotifications.js';
-import { toggleControlTooltips } from '../../controlTooltips.js';
-import { voiceRegistry } from '../../../voice/VoiceRegistry.js';
+import { isLocalEntryId } from '../../../local/localAudioIds';
+import { getT } from '../../../i18n/index';
+import { getWorldInteractionModeFromUrl } from '../../../utils/urlParams';
+import { Constants } from '../../../config/Constants';
+import notifications from '../../../core/AppNotifications';
+import {
+  isPerformanceModeEnabled,
+} from '../../../config/performanceMode';
+import type { EngineInfo, EngineMidi, EngineTile, EngineView } from '../engine/engineTypes';
+import { openLightSettings } from '../../../light/lightOutGate';
 
-/** Track id for share/telemetry — read off the focused orbiter's combined config (the
- *  per-voice source, replacing the removed Constants.TRACK_ID/TRACK_DATA single-current globals). */
-function resolveCurrentTrackId(): string | null {
-  const orbiter = getCurrentOrbiter() as
-    | { trackData?: { track?: { trackId?: string }; trackId?: string } }
-    | null;
-  const candidates = [
-    orbiter?.trackData?.track?.trackId,
-    orbiter?.trackData?.trackId,
-  ];
-  return candidates.find((v): v is string => typeof v === 'string' && v.trim().length > 0) ?? null;
-}
+/** The slice of this tile's EngineContext the MORE actions need: each action is a play capability. */
+export type HeaderActionEngine = {
+  voiceId: string | null;
+  midi: Pick<EngineMidi, 'toggleLearnMode'>;
+  view: EngineView;
+  tile: Pick<EngineTile, 'closeStage'>;
+};
 
-/** World id for the world-view telemetry. */
-function resolveCurrentWorldId(): string | null {
-  const orbiter = getCurrentOrbiter() as
-    | { trackData?: { entangledWorld?: { worldId?: string }; worldId?: string } }
-    | null;
-  const candidates = [
-    orbiter?.trackData?.entangledWorld?.worldId,
-    orbiter?.trackData?.worldId,
-  ];
-  return candidates.find((v): v is string => typeof v === 'string' && v.trim().length > 0) ?? null;
-}
-
-function buildShareUrl(trackId: string): string | null {
+/** The platform's page for what the voice plays: an audio's, or an Orbiter's. */
+function buildShareUrl(entity: 'track' | 'orbiter', id: string): string | null {
   const base = (Constants.ROOT_BASE as string | undefined)
     || (typeof window !== 'undefined' ? window.location?.origin : '')
     || '';
   const sanitizedBase = typeof base === 'string' && base.trim().length ? base.replace(/\/+$/, '') : '';
   if (!sanitizedBase) return null;
-  return `${sanitizedBase}/track/${encodeURIComponent(trackId)}`;
+  return `${sanitizedBase}/${entity}/${encodeURIComponent(id)}`;
 }
 
 function emitShareTelemetry(trackId: string | null, method: string): void {
@@ -81,14 +70,21 @@ function copyShareLink(shareUrl: string, trackId: string | null): void {
   promptShareLink(shareUrl, trackId);
 }
 
-/** Copy the current track's share link (clipboard, with a prompt fallback). */
-export function shareCurrentTrack(): void {
-  const trackId = resolveCurrentTrackId();
-  if (!trackId) {
+/**
+ * Copy the share link of what the voice plays (clipboard, with a prompt fallback): its audio's, or,
+ * for an Orbiter playing on its own, the Orbiter's.
+ */
+export function shareTrack(trackId: string | null, orbiterId: string | null = null): void {
+  // A file on this machine has no page anywhere; a link to it would name a machine-local id.
+  if (isLocalEntryId(trackId)) {
+    notifications.showToast(getT()('studio.local.noShare'), 'info');
+    return;
+  }
+  if (!trackId && !orbiterId) {
     notifications.showToast('Unable to find a track to share.', 'warning');
     return;
   }
-  const shareUrl = buildShareUrl(trackId);
+  const shareUrl = trackId ? buildShareUrl('track', trackId) : buildShareUrl('orbiter', orbiterId!);
   if (!shareUrl) {
     notifications.showToast('Share link could not be generated.', 'warning');
     return;
@@ -96,25 +92,14 @@ export function shareCurrentTrack(): void {
   copyShareLink(shareUrl, trackId);
 }
 
-/** The element to fullscreen for a voice. In a shared realm (feed / collection / multi) each voice
- *  owns a `.multi-orbiter-cell` (its `themeRoot`); fullscreen must fill the screen with THAT cell (the
- *  ViewportCompositor moves the shared canvas into it and solo-renders the voice), not root's
- *  whole page. Single-orbiter has no cell (`themeRoot` null), so it falls back to `documentElement` —
- *  which IS the orbiter's page standalone/in an iframe (byte-identical to before). */
-function resolveFullscreenTarget(voiceId?: string | null): HTMLElement {
-  const entry = voiceId != null ? voiceRegistry.get(voiceId) : voiceRegistry.getActive();
-  const cell = (entry as { themeRoot?: unknown } | null)?.themeRoot;
-  return cell instanceof HTMLElement ? cell : document.documentElement;
-}
-
-/** Toggle fullscreen (with iOS new-tab + edit-mode handling). Must run inside a user gesture. In a
- *  shared realm, pass the owning voice's id so the RIGHT voice's cell fills the screen. */
-export async function toggleFullscreen(voiceId?: string | null): Promise<void> {
+/** Toggle fullscreen (with iOS new-tab + edit-mode handling) for one element. Must run inside a user
+ *  gesture. Exit is target-agnostic — whatever is fullscreen is what leaves it. */
+async function toggleFullscreenFor(target: HTMLElement): Promise<void> {
   const doc = document as Document & {
     webkitFullscreenElement?: Element;
     webkitExitFullscreen?: () => Promise<void>;
   };
-  const el = resolveFullscreenTarget(voiceId) as HTMLElement & {
+  const el = target as HTMLElement & {
     webkitRequestFullscreen?: () => Promise<void>;
   };
   const isFullscreen = doc.fullscreenElement || doc.webkitFullscreenElement;
@@ -129,9 +114,7 @@ export async function toggleFullscreen(voiceId?: string | null): Promise<void> {
     return;
   }
 
-  const urlParams = new URLSearchParams(window.location.search);
-  const worldMode = urlParams.get('worldMode') || urlParams.get('mode') || '';
-  const isEditMode = worldMode.toLowerCase() === 'edit';
+  const isEditMode = getWorldInteractionModeFromUrl() === 'edit';
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as { MSStream?: unknown }).MSStream;
 
   if (isIOS && !isEditMode) {
@@ -156,19 +139,19 @@ export async function toggleFullscreen(voiceId?: string | null): Promise<void> {
   }
 }
 
-/** Enter (toggle) MIDI-learn mode. `toggleMidiLearnMode` (Interaction.js) activates Web MIDI access via
- *  `MIDIController.activateMIDI()` on first use — no WAC dependency — then flips learn mode. Runs from a
- *  user gesture (the menu click) so the permission prompt is allowed. */
-export async function enterMidiLearn(): Promise<void> {
-  const toggleFn = (window as { __orbitersToggleMidiLearnMode?: () => Promise<void> | void })
-    .__orbitersToggleMidiLearnMode;
-  if (typeof toggleFn === 'function') {
-    try {
-      await toggleFn();
-    } catch (error) {
-      console.error('[headerActions] Failed to toggle MIDI Learn mode:', error);
-    }
-  }
+/** Toggle fullscreen for ONE voice's cell. In a shared realm (feed / collection / multi) each voice
+ *  owns a `.multi-orbiter-cell`; fullscreen must fill the screen with THAT cell (the ViewportCompositor
+ *  moves the shared canvas into it and solo-renders the voice), not the whole page. Single-orbiter has
+ *  no cell, so it falls back to `documentElement`, which IS the orbiter's page standalone/in an iframe. */
+export async function toggleFullscreen(tile: Pick<EngineTile, 'cell'>): Promise<void> {
+  await toggleFullscreenFor(tile.cell() ?? document.documentElement);
+}
+
+/** Toggle fullscreen for the WHOLE shell — every orbiter plus the chrome around them. The collection's
+ *  Options menu is a view-level control, so it must never resolve to one voice's cell the way the
+ *  per-orbiter More menu does; the document element is the shell. */
+export async function toggleShellFullscreen(): Promise<void> {
+  await toggleFullscreenFor(document.documentElement);
 }
 
 /** React info value → telemetry infoType (monitor has none, matching legacy `infoTypeMap`). */
@@ -179,34 +162,46 @@ const INFO_TELEMETRY_TYPE: Record<string, string> = {
 };
 
 /** Emit the info-panel-viewed telemetry for a chosen info view (the React InfoPanel owns the display). */
-export function handleInfoAction(value: string): void {
+export function handleInfoAction(value: string, info: Pick<EngineInfo, 'trackId' | 'worldId'>): void {
   if (typeof window === 'undefined') return;
   const infoType = INFO_TELEMETRY_TYPE[value];
   if (!infoType) return;
   window.dispatchEvent(new CustomEvent('orbiters:info-panel-viewed', {
     detail: {
       infoType,
-      trackId: resolveCurrentTrackId(),
-      worldId: infoType === 'world' ? resolveCurrentWorldId() : null,
+      trackId: info.trackId(),
+      worldId: infoType === 'world' ? info.worldId() : null,
     },
   }));
 }
 
-/** Run a MORE-menu action (midi / tooltips / share / fullscreen). `voiceId` (a shared-realm tile's
- *  owning voice) scopes fullscreen to THAT voice's cell; omitted single-orbiter uses the active voice. */
-export function handleMoreAction(value: string, voiceId?: string | null): void {
+/** Run a MORE-menu action (midi / performance mode / share / fullscreen / screen capture) for this tile's
+ *  engine; fullscreen fills the screen with THAT voice's cell. */
+export function handleMoreAction(value: string, engine: HeaderActionEngine): void {
   switch (value) {
     case 'midi':
-      void enterMidiLearn();
+      // Activates Web MIDI on first use, then flips learn mode; the menu click is the user gesture
+      // the permission prompt needs. The toggle reports its own failures.
+      void engine.midi.toggleLearnMode();
       break;
-    case 'tooltips':
-      toggleControlTooltips();
+    case 'performanceMode':
+      engine.view.setPerformanceMode(!isPerformanceModeEnabled());
       break;
     case 'share':
-      shareCurrentTrack();
+      engine.view.share();
       break;
     case 'fullscreen':
-      void toggleFullscreen(voiceId);
+      engine.view.toggleFullscreen();
+      break;
+    case 'screenCapture':
+      engine.view.openCapture();
+      break;
+    case 'light':
+      openLightSettings();
+      break;
+    case 'closeOrbiter':
+      // Clears this Orbiter's stage back to a placeholder (offered only on a stage that can close).
+      engine.tile.closeStage();
       break;
     default:
       console.warn(`[headerActions] Unknown more action: ${value}`);
